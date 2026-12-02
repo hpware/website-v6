@@ -1,6 +1,7 @@
 ---
 // Shared page for a blog post or food review.
-// Wide screens: a sticky left column (back link, meta, table of contents) next to the article.
+// Wide screens: a sticky left column (back link, meta, table of contents) next to the article,
+// both inside the same column as the header so their edges line up.
 // Narrow screens: everything stacks, with the meta under the title.
 // The "meta" slot holds the dates (blog) or the review info box (food).
 import type { ImageMetadata, MarkdownHeading } from "astro";
@@ -63,10 +64,10 @@ const meta = await Astro.slots.render("meta");
     description={description}
 >
     <div
-        class="mx-auto max-w-3xl xl:grid xl:max-w-none xl:grid-cols-[1fr_minmax(0,48rem)_1fr] xl:gap-12"
+        class="mx-auto max-w-4xl lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12"
     >
-        <aside class="hidden xl:col-start-1 xl:row-start-1 xl:block xl:justify-self-end">
-            <div class="sticky top-28 flex w-56 flex-col gap-8 text-sm">
+        <aside class="hidden lg:col-start-1 lg:row-start-1 lg:block">
+            <div class="sticky top-28 flex flex-col gap-8 text-sm">
                 <Link href={backHref} class="w-fit text-muted-foreground">
                     <ChevronLeft class="h-5 w-5" />{T("返回")}
                 </Link>
@@ -99,14 +100,14 @@ const meta = await Astro.slots.render("meta");
             </div>
         </aside>
 
-        <article class="min-w-0 pb-3 xl:col-start-2 xl:row-start-1">
+        <article class="min-w-0 pb-3 lg:col-start-2 lg:row-start-1">
             <header>
-                <Link href={backHref} class="text-sm text-muted-foreground xl:hidden">
+                <Link href={backHref} class="text-sm text-muted-foreground lg:hidden">
                     <ChevronLeft class="h-5 w-5" />{T("返回")}
                 </Link>
                 <h1
                     data-article-title
-                    class="mt-4 text-4xl leading-tight font-bold xl:mt-0"
+                    class="mt-4 text-4xl leading-tight font-bold lg:mt-0"
                 >
                     {title}
                 </h1>
@@ -117,7 +118,7 @@ const meta = await Astro.slots.render("meta");
                         </p>
                     )
                 }
-                <div class="xl:hidden"><Fragment set:html={meta} /></div>
+                <div class="lg:hidden"><Fragment set:html={meta} /></div>
             </header>
 
             {

@@ -83,17 +83,20 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                         </span>
                     </a>
                 ))}
-                <a
-                    href={languageUrl}
-                    lang={otherLocale}
-                    hreflang={otherLocale}
-                    aria-label={`${T("語言")}: ${languageLabel}`}
-                    title={languageLabel}
-                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-all duration-200 hover:bg-foreground/10"
-                >
-                    <Languages class="size-5" aria-hidden="true" />
-                </a>
-                <ThemeToggle locale={locale} />
+                <!-- Icon buttons sit flush: their 44px hit areas already space the icons. -->
+                <div class="flex items-center">
+                    <a
+                        href={languageUrl}
+                        lang={otherLocale}
+                        hreflang={otherLocale}
+                        aria-label={`${T("語言")}: ${languageLabel}`}
+                        title={languageLabel}
+                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-all duration-200 hover:bg-foreground/10"
+                    >
+                        <Languages class="size-5" aria-hidden="true" />
+                    </a>
+                    <ThemeToggle locale={locale} />
+                </div>
             </div>
 
             <div class="-mr-3 flex items-center md:hidden">

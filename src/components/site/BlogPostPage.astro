@@ -45,7 +45,9 @@ const link = (entry: CollectionEntry<"blog"> | undefined) =>
             <FormattedDate date={post.data.pubDate} locale={locale} />
         </div>
         {
-            post.data.updatedDate && (
+            // Only worth showing when it differs from the publish date.
+            post.data.updatedDate &&
+                post.data.updatedDate.toDateString() !== post.data.pubDate.toDateString() && (
                 <div class="flex items-center gap-1.5">
                     <CalendarSync class="h-4 w-4" />
                     <FormattedDate date={post.data.updatedDate} locale={locale} />
