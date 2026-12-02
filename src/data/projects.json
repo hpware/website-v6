@@ -1,0 +1,537 @@
+[
+  {
+    "id": "projects",
+    "title": "Current projects",
+    "description": null,
+    "items": [
+      {
+        "slug": "hong-chiao",
+        "title": "虹橋校務系統代理的東東",
+        "description": "新的校務系統太醜太難用所以這是使用學校校務系統所提供的 JSON 或 HTML 並把它使用 Headless chrome + tRPC 全部導入到 Shadcn/UI 的 UI 介面進行使用",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "App",
+            "url": "https://tpcu-sw.yhw.tw"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/hong_chiao"
+          }
+        ]
+      },
+      {
+        "slug": "basic-cert-signer",
+        "title": "Basic Cert Signer (Core services)",
+        "description": "給我家 HomeLab 破破的憑證發放系統 (我現在還在用)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/basic-cert-signer"
+          }
+        ]
+      },
+      {
+        "slug": "logs",
+        "title": "Logs",
+        "description": "就...一個紀錄的平台",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "App",
+            "url": "https://log.yachts"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/log"
+          }
+        ]
+      },
+      {
+        "slug": "raycast-taiwan-bus",
+        "title": "台灣公車 Raycast 插件",
+        "description": "一個 Demo \"ktshia\" 的程式!",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/raycast-taiwan-bus-tdx"
+          }
+        ]
+      },
+      {
+        "slug": "ktshia-bus",
+        "title": "Ktshia (或 kt-chia)",
+        "description": "一個 All in one 的公車 API!",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/ktshia"
+          }
+        ]
+      },
+      {
+        "slug": "website-v5",
+        "title": "ofc V5 網站",
+        "description": "2025 版的",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://v5.yuanhau.com"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/yuanhau-v5-maybe"
+          }
+        ]
+      },
+      {
+        "slug": "news-analyze",
+        "title": "News Analyze",
+        "description": "當時做的新聞比較的東西，結果跑到翻譯然後 Reverse Engineer Line News...",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/news-analyze"
+          }
+        ]
+      },
+      {
+        "slug": "md-viewer",
+        "title": "Markdown 瀏覽器 (mdViewer)",
+        "description": "當是用的 Markdown renderer, 然後我那時候還是蠻喜歡 text-content:center 的 😅",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "App",
+            "url": "https://md.yhw.tw"
+          },
+          {
+            "label": "About",
+            "url": "https://md.yhw.tw/?u=https://mdviewer.yuanhau.com/mds/about.md"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/mdrenderer"
+          }
+        ]
+      },
+      {
+        "slug": "website-v4",
+        "title": "ofc v4 網站",
+        "description": "2024 版的 (用 Nuxt 做的專案)",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://v4-1-3.yuanhau.com"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/yuanhau-v4.1"
+          }
+        ]
+      },
+      {
+        "slug": "website-v3",
+        "title": "ofc v3 網站",
+        "description": "2024 版的 (OG)",
+        "isUnmaintained": true,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/hpware-vue-v3"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "older-projects",
+    "title": "Older projects",
+    "description": "Moved over from the v4 website. Most of these are no longer maintained.",
+    "items": [
+      {
+        "slug": "yuanhau-v4-1-3",
+        "title": "yuanhau-v4.1.3",
+        "description": "這個網站！！！！",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://yuanhau.com/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/yuanhau-v4.1"
+          }
+        ]
+      },
+      {
+        "slug": "url-shortener",
+        "title": "網址縮短器 (尚未完成)",
+        "description": "沒有 Description",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/URLSHortener"
+          }
+        ]
+      },
+      {
+        "slug": "mc-on-zeabur",
+        "title": "在 Zeabur 上架 MC",
+        "description": "因為我有付Zeabur，但我發現沒有人在上面架MC伺服器，所以我就做了一個模板",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://zeabur.com/templates/2PTYC1"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/mc-on-zeabur"
+          }
+        ]
+      },
+      {
+        "slug": "weather-api-server",
+        "title": "氣象局 Weather API Proxy",
+        "description": "就那樣",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/weather-api-server"
+          }
+        ]
+      },
+      {
+        "slug": "bio-yhw",
+        "title": "我的 Bio",
+        "description": "這個是我是用 Astro 製作的網站 ( Also 沒有屁用)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://bio.yhw.tw/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/bio-yhw"
+          }
+        ]
+      },
+      {
+        "slug": "lovemusic-astro",
+        "title": "lovemusic.asia Astro 版",
+        "description": "使用 Astro 製作 (這個是我用 Astro 做的 )",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": []
+      },
+      {
+        "slug": "md-api-backend",
+        "title": "MD Api 後台",
+        "description": "這個程式是我在Hack Club 做的，我也拿到了一個 RasPi 😃",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/md-api-backend"
+          }
+        ]
+      },
+      {
+        "slug": "shlink-client-mobile",
+        "title": "IOS 的 Shlink 管理系統 (尚未完成)",
+        "description": "沒有 Description",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/ShlinkClient-Mobile"
+          }
+        ]
+      },
+      {
+        "slug": "gongkesai-server",
+        "title": "工科賽伺服器教學",
+        "description": "沒有 Description",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://gs06.edu.yhw.tw/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/gongkesai-server-06-vite"
+          }
+        ]
+      },
+      {
+        "slug": "yuanhau-v4",
+        "title": "yuanhau-v4 與 v4.1",
+        "description": "就是這個網站，我從頭到尾都沒有想過會有第四版，但這個網站更改了我對前端與後端的眼界 (CSS 也比較好)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/yuanhau-v4.1/tree/a57dcd1852795721eb22e2be5b7b8c2148dadfb7"
+          }
+        ]
+      },
+      {
+        "slug": "lovemusic-mobile",
+        "title": "lovemusic.asia 手機版",
+        "description": "給手機的 (沒有屁用)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://app.lovemusic.asia/"
+          }
+        ]
+      },
+      {
+        "slug": "order-app",
+        "title": "食物點餐程式",
+        "description": "使用 Ionic + n8n + Google Sheets (對沒有聽錯)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://orderapp.pages.dev/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/order-app"
+          }
+        ]
+      },
+      {
+        "slug": "linux-install-script",
+        "title": ".sh 安裝腳本",
+        "description": "這個是我給我自己簡單的自動安裝 Debian 和 Ubuntu 的程式",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://old.hwtw.cc/script/linux-install.txt"
+          }
+        ]
+      },
+      {
+        "slug": "hwtwcc-v3",
+        "title": "hwtw.cc 第三版",
+        "description": "使用 Vue 製作",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://hwtw.cc/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/hwtwcc-vue"
+          }
+        ]
+      },
+      {
+        "slug": "v3-php-backend",
+        "title": "V3's PHP 後台",
+        "description": "這個是在我在寫 hpware-vue-v3 的後台前所寫的PHP",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://dash.yuanh.xyz/"
+          },
+          {
+            "label": "Code",
+            "url": "https://archive.yhw.tw/php/dash.yuanh.xyz/"
+          }
+        ]
+      },
+      {
+        "slug": "hpware-vue-v3",
+        "title": "hpware-vue-v3",
+        "description": "這個網站的由來來自我的第二版網站被我在嘗試加入Router 時壞掉了所以我就又做一個新的",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://yuanh.xyz/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/hpware-vue-v3"
+          }
+        ]
+      },
+      {
+        "slug": "yuanhau-wp",
+        "title": "yuanhau WP",
+        "description": "一個 WordPress 網站",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://wp.yuanhau.com/"
+          }
+        ]
+      },
+      {
+        "slug": "site-v2",
+        "title": "hpware's Vue Site",
+        "description": "這個網站是我第一個使用VueJS 寫的網站，也是為什麼我會一直寫VueJS (這個沒有 Router)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://v2.yuanh.xyz/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/site-v2"
+          }
+        ]
+      },
+      {
+        "slug": "lovemusic-v1",
+        "title": "lovemusic.asia v1",
+        "description": "使用純HTML寫作 (因為這個我差點變成 React Dev，但因為我根本不懂什麼是Router，所以沒有發生)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": []
+      },
+      {
+        "slug": "adguard-block-list",
+        "title": "AdGuard Block List",
+        "description": "這個來源自我想使用AdGuard，然後我很懶只想加一個List而來的",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/adguard-block-list"
+          }
+        ]
+      },
+      {
+        "slug": "ef7h-first-site",
+        "title": "ef7h 的第一個網站",
+        "description": "這個網站的程式來源來自 bbb.bb 的",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://3002.hwtw.cc/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/old-site"
+          }
+        ]
+      },
+      {
+        "slug": "hwtwcc-v2",
+        "title": "hwtw.cc 第二版",
+        "description": "比較好看一點",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://old.hwtw.cc/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/hwtwcc"
+          }
+        ]
+      },
+      {
+        "slug": "hwtwcc-v1",
+        "title": "hwtw.cc 第一版",
+        "description": "這個是我在會考壓力下寫的一個超難看的網站，這個網站的複製來源是 salc1.com (變成2002的感覺)",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://legacy-net-a3s.pages.dev/"
+          }
+        ]
+      },
+      {
+        "slug": "testconnectcenter",
+        "title": "會考倒數",
+        "description": "這是我第一個，也是我最後一個使用 .NET Core 8 的網站，這個也是我第一次嘗試不使用純HTML寫的網站",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://testconnectcenter.azurewebsites.net/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/testconnectcenter"
+          }
+        ]
+      },
+      {
+        "slug": "hwweb-blog",
+        "title": "hwweb 部落格首頁",
+        "description": "這是我第一次嘗試寫HTML的程式",
+        "isUnmaintained": false,
+        "categories": [],
+        "links": [
+          {
+            "label": "Website",
+            "url": "https://old-hwweb-website.pages.dev/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/thehwtw/wncx"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,4 +1,6 @@
 ---
 export const prerender = true;
-return Astro.redirect("/zh-TW/contributions/#projects", 301);
+import ProjectsPage from "../../components/site/ProjectsPage.astro";
 ---
+
+<ProjectsPage locale="zh-TW" />

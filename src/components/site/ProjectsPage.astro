@@ -1,0 +1,32 @@
+---
+// Things Howard has built, current ones first, then the ones moved over from the v4 website.
+import data from "../../data/projects.json";
+import ContributionSections, {
+    type ContributionSection,
+} from "../ContributionSections.astro";
+import Layout from "../../layouts/Default.astro";
+import { createTranslator, type Locale } from "../../i18n";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const sections = data as ContributionSection[];
+---
+
+<Layout
+    locale={locale}
+    translationPath="/projects/"
+    title={T("專案")}
+    description={T("Howard 做過的專案，包含舊版網站上的作品。")}
+>
+    <div class="mx-auto max-w-4xl">
+        <h1 class="text-3xl font-bold">{T("專案")}</h1>
+        <p class="mt-2 text-sm text-muted-foreground">
+            {T("我做過或維護過的東西。")}
+        </p>
+        <ContributionSections locale={locale} sections={sections} />
+    </div>
+</Layout>

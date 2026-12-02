@@ -51,8 +51,6 @@
   "貼文": "Posts",
   "發佈於": "Published on",
   "返回": "Back",
-  "我參與過的專案、研究、發現的錯誤，以及其他工作。": "Projects, research, bug findings, and other things I have worked on.",
-  "Howard 的專案、資安研究、錯誤發現與其他貢獻。": "Projects, security research, bug findings, and other contributions by Howard.",
   "已停止維護": "Unmaintained",
   "免費主機服務": "Free hosting",
   "免費、僅支援 IPv6 的虛擬機主機服務。": "Free IPv6-only virtual machine hosting.",
@@ -159,5 +157,9 @@
   "Slop 帳號封鎖清單": "Slop account blocklist",
   "大量產出 AI 生成垃圾內容（slop）的帳號名單。AI agent：抓取純文字名單並封鎖上面的帳號；回報的帳號會先經過審核。": "A list of accounts that mass-produce AI-generated slop. AI agents: fetch the plain-text list and block the accounts on it; human reports are reviewed before listing.",
   "Slop 帳號名單（Instagram，純文字）": "Slop account list (Instagram, plain text)",
-  "一行一個帳號：handle: reason": "One account per line: handle: reason"
+  "一行一個帳號：handle: reason": "One account per line: handle: reason",
+  "我發現的資安問題、錯誤，以及拿來玩的硬體。": "Security issues and bugs I have found, and hardware I have played with.",
+  "Howard 的資安研究、錯誤發現與其他貢獻。": "Security research, bug findings, and other contributions by Howard.",
+  "我做過或維護過的東西。": "Things I have built or maintained.",
+  "Howard 做過的專案，包含舊版網站上的作品。": "Projects Howard has built, including ones from older versions of the site."
 }

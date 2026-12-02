@@ -69,8 +69,8 @@
         },
         {
             "source": "/projects",
-            "destination": "/zh-TW/contributions/#projects",
-            "permanent": true
+            "destination": "/zh-TW/projects/",
+            "permanent": false
         },
         {
             "source": "/",
