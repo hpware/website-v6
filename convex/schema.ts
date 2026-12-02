@@ -1,6 +1,16 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+// A photo's camera info, read from its EXIF when uploading (see src/lib/camera.ts).
+export const cameraValidator = v.object({
+  make: v.optional(v.string()),
+  model: v.optional(v.string()),
+  focal_length: v.optional(v.number()), // mm, 35mm-equivalent when the camera records it
+  f_number: v.optional(v.number()),
+  exposure_time: v.optional(v.number()), // seconds
+  iso: v.optional(v.number()),
+});
+
 export default defineSchema({
   blog: defineTable({
     title: v.string(),
@@ -64,6 +74,7 @@ export default defineSchema({
     name: v.string(),
     description: v.optional(v.string()),
     image_url: v.string(),
+    camera: v.optional(cameraValidator),
     sort_order: v.number(),
     created_at: v.union(v.number(), v.string()), // Can be number (new) or string (legacy from PostgreSQL)
   })

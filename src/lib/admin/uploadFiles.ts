@@ -1,7 +1,8 @@
 // Browser helper: asks the server to sign uploads, then PUTs each file straight to S3.
+import { toCamera, type Camera } from "../camera";
 import { postJson } from "./postJson";
 
-export type Uploaded = { key: string; publicUrl: string; name: string };
+export type Uploaded = { key: string; publicUrl: string; name: string; camera?: Camera };
 
 type SignedUpload = { key: string; uploadUrl: string; publicUrl: string };
 
@@ -26,6 +27,17 @@ async function heicToJpeg(file: File) {
 function renamed(name: string, type: string) {
     const extension = type.split("/")[1].replace("jpeg", "jpg");
     return `${name.replace(/\.[^.]*$/, "")}.${extension}`;
+}
+
+/** Reads the camera info, which has to come from the original: shrinking drops the EXIF. */
+async function readCamera(file: File) {
+    if (!file.type.startsWith("image/") && !isHeic(file)) return undefined;
+    // Only loaded when needed, like the HEIC converter.
+    const { default: exifr } = await import("exifr");
+    const tags: unknown = await exifr
+        .parse(file, ["Make", "Model", "FocalLength", "FocalLengthIn35mmFormat", "FNumber", "ExposureTime", "ISO"])
+        .catch(() => undefined); // No EXIF, or a format exifr can't read.
+    return toCamera(tags);
 }
 
 /** Shrinks a photo in the browser. Anything it can't make smaller is returned as is. */
@@ -61,8 +73,10 @@ export async function uploadFiles(
 ): Promise<Uploaded[]> {
     // One at a time, since decoding several large photos at once uses a lot of memory.
     const files: File[] = [];
+    const cameras: (Camera | undefined)[] = [];
     for (const [index, file] of selected.entries()) {
         onProgress?.(`Preparing ${index + 1} / ${selected.length}...`);
+        cameras.push(await readCamera(file));
         files.push(await shrinkImage(isHeic(file) ? await heicToJpeg(file) : file));
     }
 
@@ -86,7 +100,7 @@ export async function uploadFiles(
                 throw new Error(`Uploading ${file.name} failed${response ? ` (${response.status})` : ""}. Is CORS set up on the bucket?`);
             }
             onProgress?.(`Uploading ${++done} / ${files.length}...`);
-            return { key: upload.key, publicUrl: upload.publicUrl, name: file.name };
+            return { key: upload.key, publicUrl: upload.publicUrl, name: file.name, camera: cameras[index] };
         }),
     );
 }

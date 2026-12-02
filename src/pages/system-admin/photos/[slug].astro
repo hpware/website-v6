@@ -16,6 +16,17 @@ import {
     text,
 } from "../../../lib/admin/utils";
 import { setToast } from "../../../lib/admin/session";
+import { toCamera } from "../../../lib/camera";
+
+/** The hidden "cameras" field: JSON of photo URL -> camera info. Bad JSON just means no camera info. */
+function parseCameras(json: string): Record<string, unknown> {
+    try {
+        const value: unknown = JSON.parse(json || "{}");
+        return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+    } catch {
+        return {};
+    }
+}
 
 const slug = Astro.params.slug ?? "";
 const base = `/system-admin/photos/${slug}`;
@@ -70,9 +81,13 @@ if (Astro.request.method === "POST") {
             case "add-photos": {
                 // One photo per line: "URL" or "URL | alt text".
                 const lines = text(form, "photos").split("\n").map((line) => line.trim()).filter(Boolean);
+                // Camera info for uploaded photos, by URL (filled in by the upload script below).
+                const cameras = parseCameras(text(form, "cameras"));
                 const photos = lines.map((line) => {
                     const [url = "", ...alt] = line.split("|");
-                    return { image_url: requireHttpUrl(url.trim(), "Each photo"), name: alt.join("|").trim() };
+                    const image_url = requireHttpUrl(url.trim(), "Each photo");
+                    const camera = toCamera(cameras[image_url]);
+                    return { image_url, name: alt.join("|").trim(), ...(camera && { camera }) };
                 });
                 for (const photo of photos) {
                     await convex.mutation(api.galleries.addImage, { secret, gallery_id: id, ...photo });
@@ -213,6 +228,7 @@ const metaRunning = pack.meta_job?.status === "running";
         </div>
 
         <form method="post" class="admin-card mt-4 flex flex-col gap-3" data-add-photos>
+            <input type="hidden" name="cameras" data-cameras />
             <label class="admin-label">
                 Add photos by URL
                 <textarea
@@ -318,6 +334,12 @@ const metaRunning = pack.meta_job?.status === "running";
             // Hand the new URLs to the "add by URL" form, which saves them to Convex.
             const textarea = addForm.querySelector("textarea");
             if (textarea) textarea.value = uploaded.map((file) => file.publicUrl).join("\n");
+            const cameras = addForm.querySelector<HTMLInputElement>("[data-cameras]");
+            if (cameras) {
+                cameras.value = JSON.stringify(
+                    Object.fromEntries(uploaded.map((file) => [file.publicUrl, file.camera])),
+                );
+            }
             status.textContent = "Uploaded, adding to the pack...";
             addForm.requestSubmit(addSubmit);
         } catch (error) {

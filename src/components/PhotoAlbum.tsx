@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Camera as CameraIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { describeCamera } from "../lib/camera";
 import type { Photo } from "../lib/photoPacks";
 
 type Props = {
@@ -94,6 +95,7 @@ export default function PhotoAlbum({ photos, labels }: Props) {
     }
 
     const viewingPhoto = viewing !== null ? photos[viewing] : null;
+    const camera = viewingPhoto?.camera ? describeCamera(viewingPhoto.camera) : null;
 
     return (
         <>
@@ -127,7 +129,7 @@ export default function PhotoAlbum({ photos, labels }: Props) {
                         role="dialog"
                         aria-modal="true"
                         aria-label={viewingPhoto.alt ?? `${viewing + 1} / ${photos.length}`}
-                        className="photo-pack-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 sm:p-16"
+                        className="photo-pack-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 pb-28 sm:px-16 sm:pt-16"
                         onClick={() => setViewing(null)}
                     >
                         {failed === viewing ? (
@@ -195,11 +197,28 @@ export default function PhotoAlbum({ photos, labels }: Props) {
                                 >
                                     <ChevronRight className="size-6" />
                                 </button>
-                                <span className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-3 py-1 text-sm text-white">
-                                    {viewing + 1} / {photos.length}
-                                </span>
                             </>
                         )}
+                        {/* Camera info (when the photo has it) and the photo counter, under the photo. */}
+                        <div
+                            className="fixed inset-x-4 bottom-4 flex flex-col items-center gap-2 text-center text-white"
+                            onClick={(event) => event.stopPropagation()}
+                        >
+                            {camera && (camera.body || camera.settings) && (
+                                <p className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-sm">
+                                    <CameraIcon className="size-4 shrink-0 text-white/60" aria-hidden="true" />
+                                    {camera.body && <span className="font-medium">{camera.body}</span>}
+                                    {camera.settings && (
+                                        <span className="text-white/60 tabular-nums">{camera.settings}</span>
+                                    )}
+                                </p>
+                            )}
+                            {photos.length > 1 && (
+                                <span className="rounded-full bg-white/10 px-3 py-1 text-sm">
+                                    {viewing + 1} / {photos.length}
+                                </span>
+                            )}
+                        </div>
                     </div>,
                     document.body,
                 )}
