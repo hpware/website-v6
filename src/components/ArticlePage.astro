@@ -67,26 +67,32 @@ const meta = await Astro.slots.render("meta");
         class="mx-auto max-w-2xl xl:grid xl:max-w-none xl:grid-cols-[1fr_minmax(0,44rem)_1fr] xl:gap-12"
     >
         <aside class="hidden xl:col-start-1 xl:row-start-1 xl:block xl:justify-self-end">
-            <div class="sticky top-28 flex w-52 flex-col gap-8 text-sm">
+            <div class="sticky top-28 flex max-h-[calc(100vh-8rem)] w-56 flex-col text-sm">
                 <Link href={backHref} class="w-fit text-muted-foreground">
-                    <ChevronLeft class="h-5 w-5" />{T("返回")}
+                    <ChevronLeft class="h-4 w-4" />{T("返回")}
                 </Link>
-                <div class="[&>*]:mt-0"><Fragment set:html={meta} /></div>
+                <div class="mt-4 [&>*]:mt-0"><Fragment set:html={meta} /></div>
                 {
                     showToc && (
-                        <nav aria-labelledby="toc-heading">
-                            <p id="toc-heading" class="mb-3 font-bold">
+                        <nav
+                            aria-labelledby="toc-heading"
+                            class="mt-6 flex min-h-0 flex-col border-t border-foreground/10 pt-6"
+                        >
+                            <p
+                                id="toc-heading"
+                                class="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase"
+                            >
                                 {T("目錄")}
                             </p>
-                            <ul class="flex flex-col border-l border-foreground/10">
+                            <ul class="-mr-2 overflow-y-auto pr-2 text-[13px] leading-snug">
                                 {toc.map((heading) => (
                                     <li>
                                         <a
                                             href={`#${heading.slug}`}
                                             data-toc-link
                                             class:list={[
-                                                "-ml-px block border-l border-transparent py-1 pr-2 text-muted-foreground transition-colors hover:text-foreground aria-[current=true]:border-primary aria-[current=true]:text-foreground",
-                                                heading.depth === 3 ? "pl-7" : "pl-4",
+                                                "relative block rounded-md py-1.5 pr-2 text-muted-foreground transition-colors before:absolute before:top-1/2 before:left-0 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity hover:text-foreground aria-[current=true]:text-foreground aria-[current=true]:before:opacity-100",
+                                                heading.depth === 3 ? "pl-6" : "pl-3",
                                             ]}
                                         >
                                             {heading.text}
