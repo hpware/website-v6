@@ -1,0 +1,48 @@
+---
+// A project drawn as a book spine, standing side-on: same tint as its cover,
+// title running down the spine. Used on the Older projects shelf.
+import type { ContributionItem } from "../lib/contributions";
+import { bookHue, spineSize } from "../lib/projects";
+
+interface Props {
+    project: ContributionItem;
+}
+
+const { project } = Astro.props;
+const size = spineSize(project.slug);
+---
+
+<div
+    title={project.title}
+    style={{
+        "--hue": bookHue(project.slug),
+        height: `calc(var(--book-height) * ${size.height})`,
+        width: `${size.width}rem`,
+    }}
+    class="book-spine flex items-center justify-center rounded-t-sm rounded-b-[2px] py-3 shadow-md shadow-black/20"
+>
+    <span
+        class="max-h-full overflow-hidden text-xs font-semibold text-ellipsis whitespace-nowrap [writing-mode:vertical-rl] sm:text-sm"
+    >
+        {project.title}
+    </span>
+</div>
+
+<style>
+    .book-spine {
+        --tint: oklch(0.62 0.09 var(--hue));
+        /* Two bands near the ends, like the lettering frame on a real spine. */
+        background:
+            linear-gradient(
+                to bottom,
+                transparent 0.5rem,
+                color-mix(in oklab, var(--tint) 70%, transparent) 0.5rem 0.625rem,
+                transparent 0.625rem calc(100% - 0.625rem),
+                color-mix(in oklab, var(--tint) 70%, transparent)
+                    calc(100% - 0.625rem) calc(100% - 0.5rem),
+                transparent calc(100% - 0.5rem)
+            ),
+            color-mix(in oklab, var(--tint) 18%, var(--color-background));
+        border: 1px solid color-mix(in oklab, var(--tint) 30%, transparent);
+    }
+</style>

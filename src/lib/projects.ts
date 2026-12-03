@@ -22,3 +22,12 @@ function hash(text: string) {
 export function bookHue(slug: string) {
     return (hash(slug) % 12) * 30;
 }
+
+/** Size of a project's spine: its height as a share of the shelf (0.8-1) and its width in rem. */
+export function spineSize(slug: string) {
+    const value = hash(slug) >> 4;
+    return {
+        height: 0.8 + (value % 5) * 0.05,
+        width: 2.25 + ((value >> 3) % 4) * 0.25,
+    };
+}

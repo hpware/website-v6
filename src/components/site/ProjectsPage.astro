@@ -1,9 +1,10 @@
 ---
 // Things Howard has built, as a bookshelf: one shelf per section, one book per
-// project, shown cover-out so the titles stay readable. Each book opens the
-// project's own page.
+// project. Current projects face out (cover), older ones stand side-on (spine).
+// Each book opens the project's own page.
 import Layout from "../../layouts/Default.astro";
 import ProjectCover from "../ProjectCover.astro";
+import ProjectSpine from "../ProjectSpine.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { projectSections } from "../../lib/projects";
 
@@ -28,7 +29,9 @@ const T = createTranslator(locale);
         </p>
 
         {
-            projectSections.map((section) => (
+            projectSections.map((section) => {
+                const spines = section.id === "older-projects";
+                return (
                 <section class="mt-12" aria-labelledby={`${section.id}-heading`}>
                     <h2 id={`${section.id}-heading`} class="text-xl font-bold">
                         {section.title}
@@ -39,24 +42,34 @@ const T = createTranslator(locale);
                         </p>
                     )}
 
-                    <ul class="bookshelf mt-2 flex flex-wrap gap-x-5 px-3">
+                    <ul
+                        class:list={[
+                            "bookshelf mt-2 flex flex-wrap px-3",
+                            spines ? "spines gap-x-1" : "gap-x-5",
+                        ]}
+                    >
                         {section.items.map((item) => (
                             <li class="flex h-[var(--row)] items-end pb-[var(--plank)]">
                                 <a
                                     href={localizedPath(locale, `/project/${item.slug}/`)}
                                     class="block transition-transform duration-200 hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
                                 >
-                                    <ProjectCover
-                                        locale={locale}
-                                        project={item}
-                                        class="w-24 sm:w-32"
-                                    />
+                                    {spines ? (
+                                        <ProjectSpine project={item} />
+                                    ) : (
+                                        <ProjectCover
+                                            locale={locale}
+                                            project={item}
+                                            class="w-24 sm:w-32"
+                                        />
+                                    )}
                                 </a>
                             </li>
                         ))}
                     </ul>
                 </section>
-            ))
+                );
+            })
         }
     </div>
 </Layout>
@@ -65,7 +78,8 @@ const T = createTranslator(locale);
     .bookshelf {
         /* Cover height (3:4 of its width) + a little headroom + the plank. */
         --plank: 0.375rem;
-        --row: calc(8rem + 1.25rem + var(--plank));
+        --book-height: 8rem;
+        --row: calc(var(--book-height) + 1.25rem + var(--plank));
         /* A thin shelf under every row of books, however many rows they wrap to. */
         background: repeating-linear-gradient(
             to bottom,
@@ -75,9 +89,18 @@ const T = createTranslator(locale);
         );
     }
 
+    /* Spines stand taller than covers so their titles fit. */
+    .bookshelf.spines {
+        --book-height: 11rem;
+    }
+
     @media (width >= 40rem) {
         .bookshelf {
-            --row: calc(10.667rem + 1.25rem + var(--plank));
+            --book-height: 10.667rem;
+        }
+
+        .bookshelf.spines {
+            --book-height: 14rem;
         }
     }
 </style>
