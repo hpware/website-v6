@@ -1,5 +1,5 @@
 // Shape of the Contributions and Projects JSON files.
-export interface ContributionLink {
+interface ContributionLink {
     label: string;
     url: string;
 }

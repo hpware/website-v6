@@ -9,13 +9,16 @@ interface Props {
     locale: Locale;
     project: ContributionItem;
     class?: string;
+    /** Hide it from screen readers when the title is already on the page. */
+    decorative?: boolean;
 }
 
-const { locale, project, class: className } = Astro.props;
+const { locale, project, class: className, decorative } = Astro.props;
 const T = createTranslator(locale);
 ---
 
 <div
+    aria-hidden={decorative ? "true" : undefined}
     style={{ "--hue": bookHue(project.slug) }}
     class:list={[
         "book-cover flex aspect-[3/4] flex-col justify-between rounded-r-md rounded-l-sm py-2.5 pr-2.5 pl-4 sm:py-3 sm:pr-3 sm:pl-5 shadow-md shadow-black/20",
@@ -27,7 +30,7 @@ const T = createTranslator(locale);
     </span>
     {
         project.isUnmaintained && (
-            <span class="text-[10px] text-muted-foreground sm:text-[11px]">
+            <span class="text-[10px] text-foreground/75 sm:text-[11px]">
                 {T("已停止維護")}
             </span>
         )

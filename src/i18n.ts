@@ -4,7 +4,7 @@ export const locales = ["en", "zh-TW"] as const;
 
 export type Locale = (typeof locales)[number];
 
-type Message = keyof typeof english;
+export type Message = keyof typeof english;
 type TranslationVariant = "default" | "short";
 export type Translator = (
     message: Message,

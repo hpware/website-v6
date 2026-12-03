@@ -205,7 +205,18 @@ const meta = await Astro.slots.render("meta");
                 for (const entry of entries) {
                     if (!entry.isIntersecting) continue;
                     links.forEach((link) => link.removeAttribute("aria-current"));
-                    linkFor.get(entry.target.id)?.setAttribute("aria-current", "true");
+                    const active = linkFor.get(entry.target.id);
+                    if (!active) continue;
+                    active.setAttribute("aria-current", "true");
+                    // A long TOC scrolls by itself: keep the active entry in sight
+                    // (moving only the list, never the page).
+                    const list = active.closest("ul");
+                    if (!list) continue;
+                    const listBox = list.getBoundingClientRect();
+                    const linkBox = active.getBoundingClientRect();
+                    if (linkBox.top < listBox.top) list.scrollTop -= listBox.top - linkBox.top;
+                    else if (linkBox.bottom > listBox.bottom)
+                        list.scrollTop += linkBox.bottom - listBox.bottom;
                 }
             },
             { rootMargin: "-96px 0px -70% 0px" },

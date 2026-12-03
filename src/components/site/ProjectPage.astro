@@ -5,7 +5,7 @@ import Link from "../Link.astro";
 import Pill from "../Pill.astro";
 import ProjectCover from "../ProjectCover.astro";
 import Layout from "../../layouts/Default.astro";
-import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import { createTranslator, localizedPath, type Locale, type Message } from "../../i18n";
 import type { ContributionItem } from "../../lib/contributions";
 import { projectSections } from "../../lib/projects";
 
@@ -38,6 +38,7 @@ const tags = [
 
         <div class="mt-8 flex flex-col gap-10 sm:flex-row sm:items-start">
             <ProjectCover
+                decorative
                 locale={locale}
                 project={project}
                 class="w-36 shrink-0 sm:w-48"
@@ -45,7 +46,7 @@ const tags = [
 
             <div class="min-w-0">
                 {shelf && (
-                    <p class="text-sm text-muted-foreground">{shelf.title}</p>
+                    <p class="text-sm text-muted-foreground">{T(shelf.title as Message)}</p>
                 )}
                 <h1 class="mt-1 text-3xl leading-tight font-bold">
                     {project.title}

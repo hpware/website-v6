@@ -1,7 +1,7 @@
 [
   {
     "id": "projects",
-    "title": "Current projects",
+    "title": "目前的專案",
     "description": null,
     "items": [
       {
@@ -162,8 +162,8 @@
   },
   {
     "id": "older-projects",
-    "title": "Older projects",
-    "description": "Moved over from the v4 website. Most of these are no longer maintained.",
+    "title": "較舊的專案",
+    "description": "從 v4 網站搬過來的，大部分都沒有在維護了。",
     "items": [
       {
         "slug": "yuanhau-v4-1-3",
