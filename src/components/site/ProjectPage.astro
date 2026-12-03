@@ -3,10 +3,11 @@
 import { ArrowUpRight, ChevronLeft } from "@lucide/astro";
 import Link from "../Link.astro";
 import Pill from "../Pill.astro";
+import ProjectCover from "../ProjectCover.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import type { ContributionItem } from "../../lib/contributions";
-import { bookLook, projectSections } from "../../lib/projects";
+import { projectSections } from "../../lib/projects";
 
 interface Props {
     locale: Locale;
@@ -15,7 +16,6 @@ interface Props {
 
 const { locale, project } = Astro.props;
 const T = createTranslator(locale);
-const look = bookLook(project.slug);
 const shelf = projectSections.find((section) =>
     section.items.some((item) => item.slug === project.slug),
 );
@@ -37,18 +37,11 @@ const tags = [
         </Link>
 
         <div class="mt-8 flex flex-col gap-10 sm:flex-row sm:items-start">
-            <div
-                aria-hidden="true"
-                style={{ "--book": look.color }}
-                class:list={[
-                    "cover flex aspect-[3/4] w-32 shrink-0 items-end rounded-r-md rounded-l-sm p-4 text-white shadow-lg sm:w-52",
-                    project.isUnmaintained && "saturate-50",
-                ]}
-            >
-                <span class="line-clamp-4 text-lg leading-snug font-bold">
-                    {project.title}
-                </span>
-            </div>
+            <ProjectCover
+                locale={locale}
+                project={project}
+                class="w-36 shrink-0 sm:w-48"
+            />
 
             <div class="min-w-0">
                 {shelf && (
@@ -87,17 +80,3 @@ const tags = [
         </div>
     </div>
 </Layout>
-
-<style>
-    .cover {
-        /* Front cover: a darker strip by the spine, then the cloth colour. */
-        background:
-            linear-gradient(
-                to right,
-                rgb(0 0 0 / 0.3) 0 0.5rem,
-                rgb(255 255 255 / 0.15) 0.5rem 0.625rem,
-                transparent 0.625rem
-            ),
-            var(--book);
-    }
-</style>

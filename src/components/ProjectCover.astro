@@ -1,0 +1,49 @@
+---
+// A project drawn as a book cover: a muted tint of the book's colour, a darker
+// spine strip on the left, and the title. Used on the bookshelf and project pages.
+import type { ContributionItem } from "../lib/contributions";
+import { createTranslator, type Locale } from "../i18n";
+import { bookHue } from "../lib/projects";
+
+interface Props {
+    locale: Locale;
+    project: ContributionItem;
+    class?: string;
+}
+
+const { locale, project, class: className } = Astro.props;
+const T = createTranslator(locale);
+---
+
+<div
+    style={{ "--hue": bookHue(project.slug) }}
+    class:list={[
+        "book-cover flex aspect-[3/4] flex-col justify-between rounded-r-md rounded-l-sm py-2.5 pr-2.5 pl-4 sm:py-3 sm:pr-3 sm:pl-5 shadow-md shadow-black/20",
+        className,
+    ]}
+>
+    <span class="line-clamp-4 text-xs leading-snug sm:text-sm font-semibold">
+        {project.title}
+    </span>
+    {
+        project.isUnmaintained && (
+            <span class="text-[10px] text-muted-foreground sm:text-[11px]">
+                {T("已停止維護")}
+            </span>
+        )
+    }
+</div>
+
+<style>
+    .book-cover {
+        --tint: oklch(0.62 0.09 var(--hue));
+        background:
+            linear-gradient(
+                to right,
+                color-mix(in oklab, var(--tint) 70%, transparent) 0 0.5rem,
+                transparent 0.5rem
+            ),
+            color-mix(in oklab, var(--tint) 18%, var(--color-background));
+        border: 1px solid color-mix(in oklab, var(--tint) 30%, transparent);
+    }
+</style>
