@@ -1,9 +1,8 @@
 ---
 // Security findings and hardware tinkering. Projects have their own page (ProjectsPage).
 import data from "../../data/contributions.json";
-import ContributionSections, {
-    type ContributionSection,
-} from "../ContributionSections.astro";
+import ContributionSections from "../ContributionSections.astro";
+import type { ContributionSection } from "../../lib/contributions";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
 

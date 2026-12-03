@@ -73,6 +73,11 @@
             "permanent": false
         },
         {
+            "source": "/project/:slug",
+            "destination": "/zh-TW/project/:slug/",
+            "permanent": false
+        },
+        {
             "source": "/",
             "has": [
                 {

@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { api } from "../../convex/_generated/api";
 import { convex } from "../lib/convex";
+import { allProjects } from "../lib/projects";
 
 const SITE = "https://v6.yuanhau.com";
 
@@ -91,6 +92,11 @@ export const GET: APIRoute = async () => {
       priority: 0.8,
     },
     {
+      url: absoluteUrl(`/${locale}/projects/`),
+      changefreq: "monthly" as const,
+      priority: 0.8,
+    },
+    {
       url: absoluteUrl(`/${locale}/tokens/`),
       changefreq: "daily" as const,
       priority: 0.5,
@@ -116,6 +122,16 @@ export const GET: APIRoute = async () => {
         lastmod: post.data.updatedDate ?? post.data.pubDate,
         changefreq: "monthly" as const,
         priority: 0.6,
+      })),
+    ),
+  );
+
+  entries.push(
+    ...LOCALES.flatMap((locale) =>
+      allProjects.map((project) => ({
+        url: absoluteUrl(`/${locale}/project/${project.slug}/`),
+        changefreq: "yearly" as const,
+        priority: 0.5,
       })),
     ),
   );

@@ -1,29 +1,9 @@
 ---
-// Titled sections of cards: used by the Contributions and Projects pages.
+// Titled sections of cards for the Contributions page.
 import Link from "./Link.astro";
 import Pill from "./Pill.astro";
 import { createTranslator, type Locale } from "../i18n";
-
-export interface ContributionLink {
-    label: string;
-    url: string;
-}
-
-export interface ContributionItem {
-    slug: string;
-    title: string;
-    description: string;
-    isUnmaintained?: boolean;
-    categories: string[];
-    links: ContributionLink[];
-}
-
-export interface ContributionSection {
-    id: string;
-    title: string;
-    description: string | null;
-    items: ContributionItem[];
-}
+import type { ContributionSection } from "../lib/contributions";
 
 interface Props {
     locale: Locale;

@@ -1,11 +1,9 @@
 ---
-// Things Howard has built, current ones first, then the ones moved over from the v4 website.
-import data from "../../data/projects.json";
-import ContributionSections, {
-    type ContributionSection,
-} from "../ContributionSections.astro";
+// Things Howard has built, as a bookshelf: one shelf per section, one book per
+// project. Each book opens the project's own page.
 import Layout from "../../layouts/Default.astro";
-import { createTranslator, type Locale } from "../../i18n";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import { bookLook, projectSections } from "../../lib/projects";
 
 interface Props {
     locale: Locale;
@@ -13,7 +11,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const sections = data as ContributionSection[];
 ---
 
 <Layout
@@ -27,6 +24,82 @@ const sections = data as ContributionSection[];
         <p class="mt-2 text-sm text-muted-foreground">
             {T("我做過或維護過的東西。")}
         </p>
-        <ContributionSections locale={locale} sections={sections} />
+
+        {
+            projectSections.map((section) => (
+                <section class="mt-12" aria-labelledby={`${section.id}-heading`}>
+                    <h2 id={`${section.id}-heading`} class="text-xl font-bold">
+                        {section.title}
+                    </h2>
+                    {section.description && (
+                        <p class="mt-1 text-sm text-muted-foreground">
+                            {section.description}
+                        </p>
+                    )}
+
+                    {/* Every row is 16rem tall; the background draws a shelf
+                        plank under each one, however many rows the books wrap to. */}
+                    <ul class="bookshelf mt-6 flex flex-wrap items-end gap-x-1 px-2">
+                        {section.items.map((item) => {
+                            const look = bookLook(item.slug);
+                            return (
+                                <li class="flex h-64 items-end pb-3">
+                                    <a
+                                        href={localizedPath(locale, `/project/${item.slug}/`)}
+                                        title={item.title}
+                                        style={{
+                                            "--book": look.color,
+                                            height: `${look.height}rem`,
+                                            width: `${look.width}rem`,
+                                        }}
+                                        class:list={[
+                                            "book flex items-center justify-center rounded-t-sm rounded-b-[2px] py-4 text-sm font-medium text-white transition-transform duration-200 hover:-translate-y-2 focus-visible:-translate-y-2",
+                                            item.isUnmaintained && "saturate-50",
+                                        ]}
+                                    >
+                                        <span class="max-h-full overflow-hidden text-ellipsis whitespace-nowrap [writing-mode:vertical-rl]">
+                                            {item.title}
+                                        </span>
+                                    </a>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            ))
+        }
     </div>
 </Layout>
+
+<style>
+    .bookshelf {
+        /* A plank at the bottom of every 16rem row. */
+        background: repeating-linear-gradient(
+            to bottom,
+            transparent 0 calc(16rem - 0.75rem),
+            color-mix(in oklab, var(--color-foreground) 18%, transparent)
+                calc(16rem - 0.75rem) 16rem
+        );
+        border-radius: 2px;
+    }
+
+    .book {
+        /* Spine with a bit of roundness and two gold bands near the ends. */
+        background:
+            linear-gradient(
+                to bottom,
+                transparent 0.75rem,
+                rgb(255 255 255 / 0.35) 0.75rem 0.875rem,
+                transparent 0.875rem calc(100% - 0.875rem),
+                rgb(255 255 255 / 0.35) calc(100% - 0.875rem) calc(100% - 0.75rem),
+                transparent calc(100% - 0.75rem)
+            ),
+            linear-gradient(
+                to right,
+                rgb(0 0 0 / 0.25),
+                rgb(255 255 255 / 0.08) 35%,
+                rgb(0 0 0 / 0.2)
+            ),
+            var(--book);
+    }
+</style>
