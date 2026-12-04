@@ -4,7 +4,7 @@
 // Each book opens the project's own page.
 import Layout from "../../layouts/Default.astro";
 import ProjectBook from "../ProjectBook.astro";
-import { createTranslator, localizedPath, type Locale, type Message } from "../../i18n";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { bookSize, projectSections } from "../../lib/projects";
 
 interface Props {
@@ -17,7 +17,7 @@ const bookHref = (slug: string) => localizedPath(locale, `/project/${slug}/`);
 // Two piles side by side (on phones, one above the other).
 const intoPiles = <Item,>(items: Item[]) => {
     const half = Math.ceil(items.length / 2);
-    return [items.slice(0, half), items.slice(half)];
+    return [items.slice(0, half), items.slice(half)].filter((pile) => pile.length > 0);
 };
 ---
 
@@ -27,7 +27,7 @@ const intoPiles = <Item,>(items: Item[]) => {
     title={T("專案")}
     description={T("Howard 做過的專案，包含舊版網站上的作品。")}
 >
-    <div class="mx-auto max-w-4xl">
+    <div class="shelves mx-auto max-w-4xl">
         <h1 class="text-3xl font-bold">{T("專案")}</h1>
         <p class="mt-2 text-sm text-muted-foreground">
             {T("我做過或維護過的東西。")}
@@ -39,12 +39,11 @@ const intoPiles = <Item,>(items: Item[]) => {
                 return (
                 <section class="mt-12" aria-labelledby={`${section.id}-heading`}>
                     <h2 id={`${section.id}-heading`} class="text-xl font-bold">
-                        {/* Shelf names in projects.json are zh-TW translation keys. */}
-                        {T(section.title as Message)}
+                        {T(section.title)}
                     </h2>
                     {section.description && (
                         <p class="mt-1 text-sm text-muted-foreground">
-                            {T(section.description as Message)}
+                            {T(section.description)}
                         </p>
                     )}
 
@@ -89,9 +88,12 @@ const intoPiles = <Item,>(items: Item[]) => {
 </Layout>
 
 <style>
+    .shelves {
+        --plank: 0.375rem;
+    }
+
     .bookshelf {
         /* Book height + a little headroom + the plank. */
-        --plank: 0.375rem;
         --book-height: 11rem;
         --row: calc(var(--book-height) + 1.25rem + var(--plank));
         /* A thin shelf under every row of books, however many rows they wrap to. */
@@ -111,7 +113,7 @@ const intoPiles = <Item,>(items: Item[]) => {
 
     /* The piles sit on the same thin shelf; side by side it reads as one plank. */
     .pile {
-        border-bottom: 0.375rem solid
+        border-bottom: var(--plank) solid
             color-mix(in oklab, var(--color-foreground) 14%, transparent);
     }
 </style>

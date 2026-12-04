@@ -50,8 +50,8 @@ const tabs = [
 // The tab for the current section ("/" only matches the homepage itself).
 // A single project's page (/project/x/) belongs to the Projects tab.
 const currentPath = localizedPath(locale, translationPath).replace(
-    /\/project\//,
-    "/projects/",
+    /^(\/[^/]+)\/project\//,
+    "$1/projects/",
 );
 const isCurrent = (url: string) =>
     url === localizedPath(locale, "/")

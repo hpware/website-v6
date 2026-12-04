@@ -1,11 +1,26 @@
 // Projects data for the bookshelf (/projects/) and each project's page (/project/[slug]/).
 import data from "../data/projects.json";
+import english from "../locales/en/ui.json";
+import type { Message } from "../i18n";
 import type {
     ContributionItem,
     ContributionSection,
 } from "./contributions";
 
-export const projectSections = data as ContributionSection[];
+// Shelf names in projects.json are zh-TW text that doubles as the translation key.
+function shelfMessage(text: string): Message {
+    if (!(text in english))
+        throw new Error(
+            `projects.json: "${text}" has no English translation in src/locales/en/ui.json`,
+        );
+    return text as Message;
+}
+
+export const projectSections = (data as ContributionSection[]).map((section) => ({
+    ...section,
+    title: shelfMessage(section.title),
+    description: section.description && shelfMessage(section.description),
+}));
 
 export const allProjects: ContributionItem[] = projectSections.flatMap(
     (section) => section.items,

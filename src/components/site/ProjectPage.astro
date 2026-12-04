@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronLeft } from "@lucide/astro";
 import Link from "../Link.astro";
 import Pill from "../Pill.astro";
 import Layout from "../../layouts/Default.astro";
-import { createTranslator, localizedPath, type Locale, type Message } from "../../i18n";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import type { ContributionItem } from "../../lib/contributions";
 import { bookHue, projectSections } from "../../lib/projects";
 
@@ -44,7 +44,7 @@ const tags = [
                 {
                     shelf && (
                         <p class="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                            {T(shelf.title as Message)}
+                            {T(shelf.title)}
                         </p>
                     )
                 }
@@ -60,7 +60,7 @@ const tags = [
                         </div>
                     )
                 }
-                <p class="mt-auto hidden pt-10 text-center text-xs text-muted-foreground md:block">1</p>
+                <p aria-hidden="true" class="mt-auto hidden pt-10 text-center text-xs text-foreground/70 md:block">1</p>
             </div>
 
             <div class="page right flex flex-col rounded-b-lg p-8 md:min-h-[26rem] md:rounded-r-lg md:rounded-bl-none md:p-10">
@@ -85,7 +85,7 @@ const tags = [
                         </ul>
                     )
                 }
-                <p class="mt-auto hidden pt-10 text-center text-xs text-muted-foreground md:block">2</p>
+                <p aria-hidden="true" class="mt-auto hidden pt-10 text-center text-xs text-foreground/70 md:block">2</p>
             </div>
         </article>
     </div>
@@ -100,7 +100,7 @@ const tags = [
 
     .page {
         --paper: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
-        --fold: rgb(0 0 0 / 0.16);
+        --fold: color-mix(in oklab, var(--color-foreground) 12%, transparent);
         background: var(--paper);
     }
 
