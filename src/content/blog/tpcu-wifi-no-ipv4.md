@@ -19,4 +19,4 @@ IP 位置 (IP Address): `120.102.56.XX` 或 `120.102.57.XX` 只要沒有跳 「�
 
 ## 如果你是電算:
 
-拜托修好，你的 DHCP 我每次用都沒有 IPv4 位置， `TPCU`, `eduroam` 與 `TANetRoaming` 全部都一樣，然後拜託用一下 RFC1918 好不好
+你的 DHCP 我每次用都沒有 IPv4 位置， `TPCU`, `eduroam` 與 `TANetRoaming` 全部都一樣，拜託用一下私有的 IPv4 網段好不好 學生用的手機不需要公開的網段 😑
