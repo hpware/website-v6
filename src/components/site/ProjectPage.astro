@@ -1,7 +1,8 @@
 ---
 // One project from the bookshelf, drawn as its book lying open: the left page
-// has the title and status, the right page the description and links.
-import { ArrowUpRight, ChevronLeft } from "@lucide/astro";
+// has the title and status, the right page the description and links. Below
+// it, the books on either side of it on the same shelf.
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft } from "@lucide/astro";
 import Link from "../Link.astro";
 import Pill from "../Pill.astro";
 import Layout from "../../layouts/Default.astro";
@@ -19,10 +20,16 @@ const T = createTranslator(locale);
 const shelf = projectSections.find((section) =>
     section.items.some((item) => item.slug === project.slug),
 );
-const tags = [
-    ...project.categories,
-    ...(project.isUnmaintained ? [T("已停止維護")] : []),
-];
+const shelfItems = shelf?.items ?? [];
+const index = shelfItems.findIndex((item) => item.slug === project.slug);
+const previous = shelfItems[index - 1];
+const next = shelfItems[index + 1];
+const bookHref = (slug: string) => localizedPath(locale, `/project/${slug}/`);
+
+// The live site (App / Website) is what most visitors want, so it gets a real
+// button; the rest (source code, about pages) stay as a small list.
+const liveLink = project.links.find((link) => ["App", "Website"].includes(link.label));
+const otherLinks = project.links.filter((link) => link !== liveLink);
 ---
 
 <Layout
@@ -31,7 +38,7 @@ const tags = [
     title={project.title}
     description={project.description}
 >
-    <div class="mx-auto max-w-4xl">
+    <div class="mx-auto max-w-3xl">
         <Link href={localizedPath(locale, "/projects/")} class="text-sm text-muted-foreground">
             <ChevronLeft class="h-4 w-4" />{T("專案")}
         </Link>
@@ -40,7 +47,7 @@ const tags = [
             style={{ "--hue": bookHue(project.slug) }}
             class="open-book mt-8 grid rounded-xl p-2 shadow-xl shadow-black/20 sm:p-3 md:grid-cols-2"
         >
-            <div class="page left flex flex-col rounded-t-lg p-8 md:min-h-[26rem] md:rounded-l-lg md:rounded-tr-none md:p-10">
+            <div class="page left rounded-t-lg p-7 md:rounded-l-lg md:rounded-tr-none md:p-9">
                 {
                     shelf && (
                         <p class="text-xs font-medium tracking-wider text-muted-foreground uppercase">
@@ -48,28 +55,47 @@ const tags = [
                         </p>
                     )
                 }
-                <h1 class="mt-4 text-3xl leading-tight font-bold sm:text-4xl">
-                    {project.title}
-                </h1>
+                <h1 class="mt-3 text-3xl leading-tight font-bold">{project.title}</h1>
+                <p class="mt-4 flex items-center gap-2 text-sm">
+                    <span
+                        aria-hidden="true"
+                        class:list={[
+                            "size-2 rounded-full",
+                            project.isUnmaintained ? "bg-foreground/35" : "bg-emerald-500",
+                        ]}
+                    />
+                    {project.isUnmaintained ? T("已停止維護") : T("還在維護")}
+                </p>
                 {
-                    tags.length > 0 && (
+                    project.categories.length > 0 && (
                         <div class="mt-4 flex flex-wrap gap-1.5">
-                            {tags.map((tag) => (
+                            {project.categories.map((tag) => (
                                 <Pill>{tag}</Pill>
                             ))}
                         </div>
                     )
                 }
-                <p aria-hidden="true" class="mt-auto hidden pt-10 text-center text-xs text-foreground/70 md:block">1</p>
             </div>
 
-            <div class="page right flex flex-col rounded-b-lg p-8 md:min-h-[26rem] md:rounded-r-lg md:rounded-bl-none md:p-10">
+            <div class="page right rounded-b-lg p-7 md:rounded-r-lg md:rounded-bl-none md:p-9">
                 <p class="text-lg leading-8">{project.description}</p>
 
                 {
-                    project.links.length > 0 && (
-                        <ul class="mt-8 flex flex-col gap-3 text-sm">
-                            {project.links.map((link) => (
+                    liveLink && (
+                        <a
+                            href={liveLink.url}
+                            class="mt-6 inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                        >
+                            {T("打開")} {liveLink.label}
+                            <ArrowUpRight class="h-4 w-4" />
+                        </a>
+                    )
+                }
+
+                {
+                    otherLinks.length > 0 && (
+                        <ul class="mt-6 flex flex-col gap-3 text-sm">
+                            {otherLinks.map((link) => (
                                 <li>
                                     {/* Like a table of contents: label, dotted leader, arrow. */}
                                     <a
@@ -85,9 +111,35 @@ const tags = [
                         </ul>
                     )
                 }
-                <p aria-hidden="true" class="mt-auto hidden pt-10 text-center text-xs text-foreground/70 md:block">2</p>
             </div>
         </article>
+
+        {
+            (previous || next) && (
+                <nav class="mt-10 grid gap-3 sm:grid-cols-2">
+                    {previous ? (
+                        <a href={bookHref(previous.slug)} class="card-soft px-5 py-4">
+                            <span class="flex items-center gap-1 text-sm text-muted-foreground">
+                                <ArrowLeft class="h-4 w-4" />
+                                {T("上一本")}
+                            </span>
+                            <span class="mt-1 block">{previous.title}</span>
+                        </a>
+                    ) : (
+                        <span class="hidden sm:block" />
+                    )}
+                    {next && (
+                        <a href={bookHref(next.slug)} class="card-soft px-5 py-4 text-right">
+                            <span class="flex items-center justify-end gap-1 text-sm text-muted-foreground">
+                                {T("下一本")}
+                                <ArrowRight class="h-4 w-4" />
+                            </span>
+                            <span class="mt-1 block">{next.title}</span>
+                        </a>
+                    )}
+                </nav>
+            )
+        }
     </div>
 </Layout>
 
@@ -100,21 +152,26 @@ const tags = [
 
     .page {
         --paper: color-mix(in oklab, var(--color-foreground) 4%, var(--color-background));
-        --fold: color-mix(in oklab, var(--color-foreground) 12%, transparent);
+        --fold: rgb(0 0 0 / 0.12);
         background: var(--paper);
     }
 
-    /* Phones: the pages stack, so the fold runs across the middle. */
-    .left {
-        background: linear-gradient(to top, var(--fold), transparent 1.5rem), var(--paper);
+    /* A dark page needs a deeper shadow for the fold to show. */
+    :global(.dark) .page {
+        --fold: rgb(0 0 0 / 0.45);
     }
 
+    /* Phones: the pages stack, with a thin crease between them. */
     .right {
-        background: linear-gradient(to bottom, var(--fold), transparent 1.5rem), var(--paper);
+        border-top: 1px solid color-mix(in oklab, var(--color-foreground) 12%, transparent);
     }
 
     /* Wider screens: the pages sit side by side with the fold down the middle. */
     @media (width >= 48rem) {
+        .right {
+            border-top: 0;
+        }
+
         .left {
             background: linear-gradient(to left, var(--fold), transparent 2.5rem), var(--paper);
         }

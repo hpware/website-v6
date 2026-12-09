@@ -5,6 +5,7 @@
 import Layout from "../../layouts/Default.astro";
 import ProjectBook from "../ProjectBook.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import type { ContributionItem } from "../../lib/contributions";
 import { bookSize, projectSections } from "../../lib/projects";
 
 interface Props {
@@ -14,11 +15,25 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const bookHref = (slug: string) => localizedPath(locale, `/project/${slug}/`);
-// Two piles side by side (on phones, one above the other).
-const intoPiles = <Item,>(items: Item[]) => {
-    const half = Math.ceil(items.length / 2);
-    return [items.slice(0, half), items.slice(half)].filter((pile) => pile.length > 0);
+// Splits items into `parts` runs of (nearly) equal length, dropping empty ones.
+const splitEvenly = <Item,>(items: Item[], parts: number) => {
+    const size = Math.ceil(items.length / parts);
+    return Array.from({ length: parts }, (_, index) =>
+        items.slice(index * size, (index + 1) * size),
+    ).filter((part) => part.length > 0);
 };
+// Current projects: a group still being worked on and one that isn't, each made
+// of piles of at most 5 books so the piles stay about the same height.
+const intoGroups = (items: ContributionItem[]) =>
+    [
+        { label: T("還在維護"), items: items.filter((item) => !item.isUnmaintained) },
+        { label: T("已停止維護"), items: items.filter((item) => item.isUnmaintained) },
+    ]
+        .filter((group) => group.items.length > 0)
+        .map((group) => ({
+            ...group,
+            piles: splitEvenly(group.items, Math.ceil(group.items.length / 5)),
+        }));
 ---
 
 <Layout
@@ -48,22 +63,36 @@ const intoPiles = <Item,>(items: Item[]) => {
                     )}
 
                     {standing ? (
-                        <ul class="bookshelf mt-2 flex flex-wrap gap-x-1 px-3">
-                            {section.items.map((item) => (
-                                <li class="flex h-[var(--row)] items-end pb-[var(--plank)]">
-                                    <a
-                                        href={bookHref(item.slug)}
-                                        class="block transition-transform duration-200 hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
-                                    >
-                                        <ProjectBook locale={locale} project={item} />
-                                    </a>
-                                </li>
+                        <div class="mt-2">
+                            {/* Two shelves of about the same length, so neither ends up half empty. */}
+                            {splitEvenly(section.items, 2).map((shelf) => (
+                                <ul class="bookshelf flex flex-wrap gap-x-1 px-3">
+                                    {shelf.map((item) => (
+                                        <li class="flex h-[var(--row)] items-end pb-[var(--plank)]">
+                                            <a
+                                                href={bookHref(item.slug)}
+                                                class="block transition-transform duration-200 hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
+                                            >
+                                                <ProjectBook project={item} />
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
                             ))}
-                        </ul>
+                        </div>
                     ) : (
-                        <div class="mt-6 grid gap-y-10 md:grid-cols-2">
-                            {intoPiles(section.items).map((pile) => (
-                                <ul class="pile flex flex-col items-center justify-end px-4 md:px-6">
+                        <div class="mt-6 flex flex-col gap-y-10 md:flex-row">
+                            {intoGroups(section.items).map((group) => (
+                                // Wider screens: each group takes room for as many piles as it has.
+                                <div
+                                    role="group"
+                                    aria-label={group.label}
+                                    style={{ flex: group.piles.length, "--piles": group.piles.length }}
+                                    class="flex flex-col justify-end"
+                                >
+                                <div class="grid items-end gap-y-6 md:grid-cols-[repeat(var(--piles),minmax(0,1fr))]">
+                                {group.piles.map((pile) => (
+                                <ul class="pile flex flex-col items-center justify-end px-4 md:px-5">
                                     {pile.map((item) => (
                                         <li class="flex w-full justify-center">
                                             {/* A lying book is as long as a share of the pile's width. */}
@@ -72,11 +101,19 @@ const intoPiles = <Item,>(items: Item[]) => {
                                                 style={{ width: `${bookSize(item.slug).length * 100}%` }}
                                                 class="block transition-transform duration-200 hover:translate-x-1.5 focus-visible:translate-x-1.5"
                                             >
-                                                <ProjectBook locale={locale} project={item} lying />
+                                                <ProjectBook project={item} lying />
                                             </a>
                                         </li>
                                     ))}
                                 </ul>
+                                ))}
+                                </div>
+                                {/* A small label on the shelf edge, under the group. */}
+                                <p aria-hidden="true" class="mt-2 text-center text-xs text-muted-foreground">
+                                    {group.label}
+                                    <span class="tabular-nums"> · {group.items.length}</span>
+                                </p>
+                                </div>
                             ))}
                         </div>
                     )}
