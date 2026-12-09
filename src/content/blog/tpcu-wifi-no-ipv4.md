@@ -3,7 +3,7 @@ title: "想蹭台北城市科技大學的 WiFi 但沒有 IP 位置?"
 description: "想蹭學校網路但蹭不了? 只能手動改了"
 pubDate: 2026-12-09
 updatedDate: 2026-12-09
-author: ""
+author: "aaa"
 status: "published"
 ---
 
