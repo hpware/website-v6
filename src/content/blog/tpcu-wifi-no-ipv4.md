@@ -19,10 +19,14 @@ IP 位置 (IP Address): `120.102.56.XX`, `120.102.57.XX` (群組 1) ｜ `120.102
 
 DNS: `120.102.63.244` 與 `120.102.63.245`
 
+### 檢查
+
+你可以到 [TPCU 測速](http://speedtest.tpcu.edu.tw/backend/getIP.php) 來檢測你是否已經連到學校內網，在「processedString」會看到你設定的 IP 位置。
+
 ## 用完之後
 
 記得把網路設定返回到預設 `使用 DHCP` 方式來取得 IP 位置，並把 DNS 刪除 `120.102.63.244` 與 `120.102.63.245`
 
 ## 如果你是電算:
 
-你的 DHCP 我每次用都沒有 IPv4 位置， `TPCU`, `eduroam` 與 `TANetRoaming` 全部都一樣 拜託把 DHCP 的效期縮短一點 😑
+你的 DHCP 我每次用都沒有 IPv4 位置， `TPCU`, `eduroam` 與 `TANetRoaming` 全部都一樣 拜託把 DHCP 的效期縮短一點，或是放棄使用 120.102.56.0~120.102.59.253 的 IP 位置。
