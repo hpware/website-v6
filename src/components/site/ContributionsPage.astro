@@ -1,4 +1,6 @@
 ---
+import { CircuitBoard } from "@lucide/astro";
+import { api } from "../../../convex/_generated/api";
 import contributionData from "../../data/contributions.json";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
@@ -32,6 +34,17 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const sections = contributionData as ContributionSection[];
+async function listBoards() {
+    if (!import.meta.env.PUBLIC_CONVEX_URL) return [];
+    try {
+        const { convex } = await import("../../lib/convex");
+        return await convex.query(api.pcbs.list, {});
+    } catch (error) {
+        console.error("Failed to load PCBs", error);
+        return null;
+    }
+}
+const boards = await listBoards();
 ---
 
 <Layout
@@ -60,6 +73,13 @@ const sections = contributionData as ContributionSection[];
                         <p class="mt-1 text-sm text-muted-foreground">
                             {section.description}
                         </p>
+                    )}
+
+                    {section.id === "projects" && (
+                        <Link href="#pcbs" class="mt-2 text-sm">
+                            <CircuitBoard class="mr-2 size-4" aria-hidden="true" />
+                            PCBs
+                        </Link>
                     )}
 
                     <ul class="mt-4 flex flex-col gap-4">
@@ -109,6 +129,38 @@ const sections = contributionData as ContributionSection[];
                             );
                         })}
                     </ul>
+                    {section.id === "projects" && (
+                        <section
+                            id="pcbs"
+                            aria-labelledby="pcbs-heading"
+                            class="mt-8 scroll-mt-6"
+                        >
+                            <h3 id="pcbs-heading" class="text-xl">PCBs</h3>
+                            {boards?.length ? (
+                                <ul class="mt-4 flex flex-col gap-4">
+                                    {boards.map((board) => (
+                                        <li class="rounded-lg border border-accent p-4">
+                                            <h4 class="break-words text-xl">{board.title}</h4>
+                                            {board.description && (
+                                                <p class="mt-2 whitespace-pre-line break-words text-sm leading-6 text-muted-foreground">
+                                                    {board.description}
+                                                </p>
+                                            )}
+                                            <Link href={board.url} class="mt-3 text-sm">
+                                                {T("查看檔案")} · {board.host}
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <p class="mt-1 text-sm text-muted-foreground">
+                                    {boards === null
+                                        ? T("暫時無法載入電路板設計。")
+                                        : T("目前還沒有公開的印刷電路板設計。")}
+                                </p>
+                            )}
+                        </section>
+                    )}
                 </section>
             ))
         }
