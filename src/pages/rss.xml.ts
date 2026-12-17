@@ -1,3 +1,4 @@
+import { postLocale } from "../lib/postLocale";
 import { getCollection } from "astro:content";
 import rss from "@astrojs/rss";
 import type { APIRoute } from "astro";
@@ -14,7 +15,7 @@ export const GET: APIRoute = async (context) => {
     site: context.site ?? new URL(context.url).origin,
     items: posts.map((post) => ({
       ...post.data,
-      link: `/zh-TW/blog/${post.id}/`,
+      link: `/${postLocale(post.body)}/blog/${post.id}/`,
     })),
   });
 };

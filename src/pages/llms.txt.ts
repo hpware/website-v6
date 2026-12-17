@@ -1,3 +1,4 @@
+import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { locales, type Locale, createTranslator } from "../i18n";
@@ -43,15 +44,16 @@ export const GET: APIRoute = async (context) => {
 
   const sections = [
     `# ${SITE_NAME}`,
-    `> ${T("歡迎來到我的網站！")}`,
-    T("本文件的連結指向繁體中文版。使用 ?lang=en 或 ?lang=zh-TW 切換語言。"),
+    `> ${T("元皓（Howard Wu）的個人網站，收錄程式開發與網路技術文章、開源專案、資安研究和食記。")}`,
+    T("網站導覽使用繁體中文，文章連結指向原文。使用 ?lang=en 或 ?lang=zh-TW 切換語言。"),
     [
       `## ${T("主要頁面")}`,
       link(origin, T("首頁"), `/${LOCALE}/`),
       link(origin, T("部落格"), `/${LOCALE}/blog/`),
       link(origin, T("食記"), `/${LOCALE}/food/`),
-      link(origin, T("專案"), `/${LOCALE}/projects/`),
+      link(origin, T("專案"), `/${LOCALE}/contributions/#projects`),
       link(origin, T("貢獻"), `/${LOCALE}/contributions/`),
+      link(origin, T("AI 使用量"), `/${LOCALE}/tokens/`),
       link(origin, T("主機服務"), `/${LOCALE}/hosting/`),
       link(origin, T("主機服務價格"), `/${LOCALE}/hosting/pricing/`),
       link(origin, T("濫用回報"), `/${LOCALE}/abuse/`),
@@ -86,7 +88,7 @@ if (posts.length) {
           link(
             origin,
             post.data.title,
-            `/${LOCALE}/blog/${post.id}/`,
+            `/${postLocale(post.body)}/blog/${post.id}/`,
             post.data.description,
           ),
         ),
@@ -102,7 +104,7 @@ if (posts.length) {
           link(
             origin,
             review.data.title,
-            `/${LOCALE}/food/${review.id}/`,
+            `/${postLocale(review.body)}/food/${review.id}/`,
             review.data.description,
           ),
         ),

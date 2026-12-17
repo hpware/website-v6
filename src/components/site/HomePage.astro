@@ -21,15 +21,15 @@ const wheelOffset = (position: number | string) =>
     `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
 ---
 
-<Layout locale={locale} translationPath="/" title={T("首頁")}>
+<Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
     <section class="flex min-h-[calc(100vh-5rem)] items-center font-sans">
         <div class="mx-auto flex w-full max-w-3xl flex-col-reverse gap-10 px-6 py-16 text-left sm:px-10 md:flex-row md:items-center md:justify-between">
             <div>
                 <h1 class="text-3xl leading-[1.1] font-bold sm:text-4xl md:text-5xl">
-                    {T("嗨！")}
+                    {T("嗨，我是元皓！")}
                 </h1>
                 <p class="mt-6 text-xl leading-tight text-muted-foreground sm:text-2xl md:text-3xl">
-                    {T("這是元皓的網站！")}
+                    {T("我在這裡分享開源專案、網路技術和資安研究。")}
                 </p>
                 <p class="mt-4 text-base text-muted-foreground sm:text-lg">
                     <span class="sr-only">{age}</span>

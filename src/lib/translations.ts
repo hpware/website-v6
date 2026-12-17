@@ -1,3 +1,4 @@
+import { postLocale } from "./postLocale";
 // AI translations of the blog posts / food reviews, made and saved by convex/translations.ts.
 // The browser asks for them through /api/translate (see ArticleTranslation.astro).
 import { getEntry } from "astro:content";
@@ -14,14 +15,6 @@ export type TranslatableCollection = (typeof translatableCollections)[number];
 export type TranslationResult =
     | { status: "none" | "running" | "failed" }
     | { status: "done"; title: string; html: string };
-
-/** The language a post is mostly written in: Chinese if it has more Chinese characters than English words. */
-export function postLocale(markdown: string): Locale {
-    const text = markdown.replace(/```[\s\S]*?```|`[^`]*`|\]\([^)]*\)|https?:\/\/\S+/g, " ");
-    const chinese = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-    const english = text.match(/[a-z]+/gi)?.length ?? 0;
-    return chinese > english ? "zh-TW" : "en";
-}
 
 async function publishedPost(collection: TranslatableCollection, slug: string) {
     const post = await getEntry(collection, slug);

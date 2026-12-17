@@ -26,6 +26,7 @@ function htmlToMarkdown(html: string): string {
         bulletListMarker: "-",
     });
     converter.use(gfm);
+    converter.remove((node) => node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true");
     converter.remove(["head", "header", "footer", "nav", "script", "style", "button", "input", "select", "textarea"]);
     return `${converter.turndown(html).trim()}\n`;
 }
