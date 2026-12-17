@@ -6,13 +6,15 @@ import Admin from "../../layouts/Admin.astro";
 import { convex } from "../../lib/convex";
 import { adminSecret, formatDate } from "../../lib/admin/utils";
 
-const [pageStats, pages, galleries, passkeys] = await Promise.all([
+const [pageStats, pages, galleries, passkeys, slopReports] = await Promise.all([
     convex.query(api.pages.getStats, {}),
     convex.query(api.pages.list, {}),
     convex.query(api.galleries.list, {}),
     convex.query(api.adminPasskeys.list, { secret: adminSecret() }),
+    convex.query(api.slopReports.list, { secret: adminSecret() }),
 ]);
 const count = (status: string) => galleries.filter((g) => g.status === status).length;
+const pendingReports = slopReports.filter((report) => report.status === "pending").length;
 
 const stats = [
     {
@@ -33,34 +35,45 @@ const stats = [
         detail: passkeys.length === 0 ? "None yet. Add one!" : "Can sign in here",
         url: "/system-admin/passkeys",
     },
+    {
+        label: "Pending reports",
+        value: pendingReports,
+        detail: pendingReports === 0 ? "All caught up" : "Waiting for review",
+        url: "/system-admin/slopblock",
+    },
 ];
 ---
 
 <Admin title="Dashboard">
-    <h1 class="text-3xl font-bold">Dashboard</h1>
+    <div class="header">
+        <h1>Dashboard</h1>
+        <hr />
+    </div>
 
     {
         passkeys.length === 0 && (
-            <a href="/system-admin/passkeys" class="admin-notice admin-notice-error mt-6 flex items-center gap-2">
+            <a href="/system-admin/passkeys" class="admin-notice admin-notice-error mb-6 flex items-center gap-2">
                 <KeyRound class="size-4 shrink-0" aria-hidden="true" />
                 You signed in with the password. Add a passkey so you can sign in with that instead.
             </a>
         )
     }
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-3">
-        {
-            stats.map((stat) => (
-                <a href={stat.url} class="admin-card transition-colors hover:bg-gray-500/10">
-                    <p class="text-sm opacity-70">{stat.label}</p>
-                    <p class="mt-1 text-4xl font-bold">{stat.value}</p>
-                    <p class="admin-hint mt-2">{stat.detail}</p>
-                </a>
-            ))
-        }
+    <div class="glance">
+        <div class="items">
+            {
+                stats.map((stat) => (
+                    <a href={stat.url} class="item">
+                        <span>{stat.label}</span>
+                        <span class="i2">{stat.value}</span>
+                        <span class="detail">{stat.detail}</span>
+                    </a>
+                ))
+            }
+        </div>
     </div>
 
-    <div class="mt-6 flex flex-wrap gap-2">
+    <div class="actions">
         <a href="/system-admin/pages/new" class="admin-btn admin-btn-primary">
             <Plus class="size-4" aria-hidden="true" /> New page
         </a>
@@ -69,20 +82,17 @@ const stats = [
         </a>
     </div>
 
-    <div class="mt-8 grid gap-6 md:grid-cols-2">
-        <section class="admin-card">
-            <h2 class="flex items-center gap-2 font-bold">
+    <div class="panels">
+        <section class="panel">
+            <h2>
                 <NotebookText class="size-4" aria-hidden="true" /> Latest pages
             </h2>
-            <ul class="mt-3 flex flex-col gap-1">
-                {pages.length === 0 && <li class="admin-hint">No pages yet.</li>}
+            <ul>
+                {pages.length === 0 && <li class="empty">No pages yet.</li>}
                 {
                     pages.slice(0, 5).map((page) => (
                         <li>
-                            <a
-                                href={`/system-admin/pages/${page.slug}`}
-                                class="-mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-500/10"
-                            >
+                            <a href={`/system-admin/pages/${page.slug}`} class="row">
                                 <span class="truncate">{page.title}</span>
                                 <StatusBadge status={page.status} />
                             </a>
@@ -91,22 +101,19 @@ const stats = [
                 }
             </ul>
         </section>
-        <section class="admin-card">
-            <h2 class="flex items-center gap-2 font-bold">
+        <section class="panel">
+            <h2>
                 <Images class="size-4" aria-hidden="true" /> Latest photo packs
             </h2>
-            <ul class="mt-3 flex flex-col gap-1">
-                {galleries.length === 0 && <li class="admin-hint">No photo packs yet.</li>}
+            <ul>
+                {galleries.length === 0 && <li class="empty">No photo packs yet.</li>}
                 {
                     galleries.slice(0, 5).map((gallery) => (
                         <li>
-                            <a
-                                href={`/system-admin/photos/${gallery.slug}`}
-                                class="-mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-gray-500/10"
-                            >
+                            <a href={`/system-admin/photos/${gallery.slug}`} class="row">
                                 <span class="truncate">
                                     {gallery.name}
-                                    <span class="admin-hint ml-1">{formatDate(gallery.created_at)}</span>
+                                    <span class="date">{formatDate(gallery.created_at)}</span>
                                 </span>
                                 <StatusBadge status={gallery.status} />
                             </a>
@@ -117,3 +124,146 @@ const stats = [
         </section>
     </div>
 </Admin>
+
+<style>
+    .header {
+        text-align: left;
+    }
+
+    .header h1 {
+        margin: 0 0 0 20px;
+        padding-bottom: 0;
+        font-size: 2em;
+        font-weight: 700;
+    }
+
+    .header hr {
+        width: 95%;
+        margin: 0.5rem auto;
+        border: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .glance {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 140px;
+        margin: 10px;
+        padding: 12px 16px;
+        color: inherit;
+        text-decoration: none;
+        background-color: #545454;
+        border-radius: 7px;
+        transition: all 1000ms ease-in-out;
+    }
+
+    .item:hover {
+        background-color: #646464;
+    }
+
+    .item > span:first-child {
+        margin: 0;
+        font-size: 0.9em;
+        color: #cbcbcb;
+    }
+
+    .i2 {
+        font-size: 1.2em;
+        color: #ffffff;
+    }
+
+    .detail {
+        margin-top: 4px;
+        font-size: 0.65em;
+        color: #d8d8d8;
+        text-align: center;
+        opacity: 0.8;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0 20px;
+    }
+
+    .panels {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1.5rem;
+        max-width: 1200px;
+        margin: 2rem auto 0;
+        padding: 0 20px;
+    }
+
+    .panel {
+        padding: 1.25rem;
+        background-color: #2b2b2b;
+        border: 1px solid #3d3d3d;
+        border-radius: 7px;
+    }
+
+    .panel h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+        font-size: 1.1em;
+        font-weight: 700;
+    }
+
+    .panel ul {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        margin: 0.75rem 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin: 0 -0.5rem;
+        padding: 0.375rem 0.5rem;
+        color: inherit;
+        text-decoration: none;
+        border-radius: 7px;
+    }
+
+    .row:hover {
+        background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .empty {
+        font-size: 0.85rem;
+        opacity: 0.6;
+    }
+
+    .date {
+        margin-left: 0.25rem;
+        font-size: 0.75rem;
+        opacity: 0.6;
+    }
+</style>
