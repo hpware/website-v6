@@ -1,0 +1,124 @@
+---
+import { api } from "../../../convex/_generated/api";
+import type { Doc } from "../../../convex/_generated/dataModel";
+import Admin from "../../layouts/Admin.astro";
+import { convex } from "../../lib/convex";
+import { missingS3Env } from "../../lib/admin/s3";
+import { setToast } from "../../lib/admin/session";
+import { adminSecret, errorMessage, text } from "../../lib/admin/utils";
+
+const hosts = ["FTP", "R2/S3", "GitHub", "Copyparty"] satisfies Doc<"pcbs">["host"][];
+const boards = await convex.query(api.pcbs.list, {});
+const here = "/system-admin/pcbs";
+const editId = Astro.url.searchParams.get("edit");
+const board = boards.find(({ _id }) => _id === editId);
+if (editId && !board) return Astro.redirect(here);
+let error = "";
+const form = Astro.request.method === "POST" ? await Astro.request.formData() : null;
+if (form) {
+    try {
+        const secret = adminSecret();
+        if (text(form, "intent") === "remove") {
+            const target = boards.find(({ _id }) => _id === text(form, "id"));
+            if (!target) throw new Error("PCB not found.");
+            await convex.mutation(api.pcbs.remove, { secret, id: target._id });
+            setToast(Astro.cookies, "Listing removed. Hosted files are unchanged.");
+        } else {
+            const host = hosts.find((value) => value === text(form, "host"));
+            if (!host) throw new Error("Select a host.");
+            await convex.mutation(api.pcbs.save, {
+                secret, id: board?._id, host,
+                title: text(form, "title"),
+                description: text(form, "description"),
+                url: text(form, "url"),
+            });
+            setToast(Astro.cookies, "PCB published.");
+        }
+        return Astro.redirect(here, 303);
+    } catch (caught) {
+        error = errorMessage(caught);
+    }
+}
+const field = (name: "title" | "description" | "host" | "url") =>
+    form ? text(form, name) : board?.[name];
+---
+
+<Admin title="PCBs" error={error}>
+    <h1 class="text-3xl font-bold">PCBs</h1>
+    <p class="admin-hint mt-2">Published boards appear under <a class="underline" href="/en/contributions/#pcbs">Projects → PCBs</a>.</p>
+    <form method="post" class="admin-card mt-6 flex flex-col gap-4 p-4">
+        <h2 class="text-xl">{board ? "Edit PCB" : "New PCB"}</h2>
+        <label class="admin-label">Board name
+            <input name="title" class="admin-input" required value={field("title")} />
+        </label>
+        <label class="admin-label">Description (optional)
+            <textarea name="description" class="admin-input" rows="2">{field("description")}</textarea>
+        </label>
+        <label class="admin-label">Host
+            <select name="host" id="pcb-host" class="admin-input" required>
+                <option value="">Select a host</option>
+                {hosts.map(host => <option selected={field("host") === host}>{host}</option>)}
+            </select>
+        </label>
+        <div id="pcb-upload" hidden={field("host") !== "R2/S3"}>
+            {missingS3Env.length ? (
+                <p class="admin-hint">Direct uploads require S3 configuration. You can still paste a public URL.</p>
+            ) : (
+                <label class="admin-label">Upload a file to R2/S3 or paste a link below
+                    <input type="file" class="admin-input" />
+                    <span class="admin-hint" role="status">Choosing a file uploads it immediately and fills in the public URL.</span>
+                </label>
+            )}
+        </div>
+        <label class="admin-label">Public URL
+            <input name="url" id="pcb-url" type="url" required class="admin-input" value={field("url")} />
+            <span class="admin-hint">Use a public file, folder or repository link. FTP links may require a separate client.</span>
+        </label>
+        <div class="flex items-center gap-4">
+            <button class="admin-btn admin-btn-primary" type="submit">{board ? "Save changes" : "Publish PCB"}</button>
+            {board && <a href={here}>Cancel</a>}
+        </div>
+    </form>
+    <ul class="mt-6 flex flex-col gap-3">
+        {boards.map(item => (
+            <li class="admin-card flex flex-wrap items-center gap-4 p-4">
+                <a class="mr-auto break-all underline" href={item.url}>{item.title} · {item.host}</a>
+                <a class="admin-btn" href={here + "?edit=" + item._id}>Edit</a>
+                <form method="post" action={here} onsubmit="return confirm('Remove this listing? The hosted files will stay in place.')">
+                    <input type="hidden" name="id" value={item._id} />
+                    <button class="admin-btn" name="intent" value="remove">Remove</button>
+                </form>
+            </li>
+        ))}
+    </ul>
+</Admin>
+
+<script>
+    import { uploadOriginalFiles } from "../../lib/admin/uploadFiles";
+
+    const host = document.querySelector<HTMLSelectElement>("#pcb-host")!;
+    const upload = document.querySelector<HTMLElement>("#pcb-upload")!;
+    const url = document.querySelector<HTMLInputElement>("#pcb-url")!;
+    const input = upload.querySelector("input");
+    const status = upload.querySelector<HTMLElement>('[role="status"]')!;
+    const submit = host.form!.querySelector("button")!;
+    const syncHost = () => { upload.hidden = host.value !== "R2/S3"; };
+    syncHost();
+    host.addEventListener("change", syncHost);
+    input?.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        input.disabled = host.disabled = submit.disabled = url.readOnly = true;
+        status.textContent = "Uploading…";
+        try {
+            const [uploaded] = await uploadOriginalFiles([file], "pcbs");
+            url.value = uploaded.publicUrl;
+            status.textContent = "Uploaded. Save the listing to publish the link.";
+        } catch (error) {
+            status.textContent = error instanceof Error ? error.message : "Upload failed.";
+        } finally {
+            input.value = "";
+            input.disabled = host.disabled = submit.disabled = url.readOnly = false;
+        }
+    });
+</script>
