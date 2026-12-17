@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { query, mutation, type MutationCtx } from "./_generated/server";
 import { requireAdmin } from "./adminAuth";
+import { cameraValidator } from "./schema";
 
 // ============ QUERIES ============
 
@@ -203,6 +204,7 @@ export const addImage = mutation({
     name: v.string(),
     description: v.optional(v.string()),
     image_url: v.string(),
+    camera: v.optional(cameraValidator),
   },
   handler: async (ctx, { secret, ...args }) => {
     await requireGallery(ctx, secret, args.gallery_id);

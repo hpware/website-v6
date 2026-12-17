@@ -1,0 +1,156 @@
+---
+// Things Howard has built, as a bookshelf: one shelf per section, one book per
+// project. Current projects lie flat in piles, older ones stand up on a shelf.
+// Each book opens the project's own page.
+import Layout from "../../layouts/Default.astro";
+import ProjectBook from "../ProjectBook.astro";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import type { ContributionItem } from "../../lib/contributions";
+import { bookSize, projectSections } from "../../lib/projects";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const bookHref = (slug: string) => localizedPath(locale, `/project/${slug}/`);
+// Splits items into `parts` runs of (nearly) equal length, dropping empty ones.
+const splitEvenly = <Item,>(items: Item[], parts: number) => {
+    const size = Math.ceil(items.length / parts);
+    return Array.from({ length: parts }, (_, index) =>
+        items.slice(index * size, (index + 1) * size),
+    ).filter((part) => part.length > 0);
+};
+// Current projects: a group still being worked on and one that isn't, each made
+// of piles of at most 5 books so the piles stay about the same height.
+const intoGroups = (items: ContributionItem[]) =>
+    [
+        { label: T("還在維護"), items: items.filter((item) => !item.isUnmaintained) },
+        { label: T("已停止維護"), items: items.filter((item) => item.isUnmaintained) },
+    ]
+        .filter((group) => group.items.length > 0)
+        .map((group) => ({
+            ...group,
+            piles: splitEvenly(group.items, Math.ceil(group.items.length / 5)),
+        }));
+---
+
+<Layout
+    locale={locale}
+    translationPath="/projects/"
+    title={T("專案")}
+    description={T("Howard 做過的專案，包含舊版網站上的作品。")}
+>
+    <div class="shelves mx-auto max-w-4xl">
+        <h1 class="text-3xl font-bold">{T("專案")}</h1>
+        <p class="mt-2 text-sm text-muted-foreground">
+            {T("我做過或維護過的東西。")}
+        </p>
+
+        {
+            projectSections.map((section) => {
+                const standing = section.id === "older-projects";
+                return (
+                <section class="mt-12" aria-labelledby={`${section.id}-heading`}>
+                    <h2 id={`${section.id}-heading`} class="text-xl font-bold">
+                        {T(section.title)}
+                    </h2>
+                    {section.description && (
+                        <p class="mt-1 text-sm text-muted-foreground">
+                            {T(section.description)}
+                        </p>
+                    )}
+
+                    {standing ? (
+                        <div class="mt-2">
+                            {/* Two shelves of about the same length, so neither ends up half empty. */}
+                            {splitEvenly(section.items, 2).map((shelf) => (
+                                <ul class="bookshelf flex flex-wrap gap-x-1 px-3">
+                                    {shelf.map((item) => (
+                                        <li class="flex h-[var(--row)] items-end pb-[var(--plank)]">
+                                            <a
+                                                href={bookHref(item.slug)}
+                                                class="block transition-transform duration-200 hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
+                                            >
+                                                <ProjectBook project={item} />
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ))}
+                        </div>
+                    ) : (
+                        <div class="mt-6 flex flex-col gap-y-10 md:flex-row">
+                            {intoGroups(section.items).map((group) => (
+                                // Wider screens: each group takes room for as many piles as it has.
+                                <div
+                                    role="group"
+                                    aria-label={group.label}
+                                    style={{ flex: group.piles.length, "--piles": group.piles.length }}
+                                    class="flex flex-col justify-end"
+                                >
+                                <div class="grid items-end gap-y-6 md:grid-cols-[repeat(var(--piles),minmax(0,1fr))]">
+                                {group.piles.map((pile) => (
+                                <ul class="pile flex flex-col items-center justify-end px-4 md:px-5">
+                                    {pile.map((item) => (
+                                        <li class="flex w-full justify-center">
+                                            {/* A lying book is as long as a share of the pile's width. */}
+                                            <a
+                                                href={bookHref(item.slug)}
+                                                style={{ width: `${bookSize(item.slug).length * 100}%` }}
+                                                class="block transition-transform duration-200 hover:translate-x-1.5 focus-visible:translate-x-1.5"
+                                            >
+                                                <ProjectBook project={item} lying />
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                                ))}
+                                </div>
+                                {/* A small label on the shelf edge, under the group. */}
+                                <p aria-hidden="true" class="mt-2 text-center text-xs text-muted-foreground">
+                                    {group.label}
+                                    <span class="tabular-nums"> · {group.items.length}</span>
+                                </p>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
+                );
+            })
+        }
+    </div>
+</Layout>
+
+<style>
+    .shelves {
+        --plank: 0.375rem;
+    }
+
+    .bookshelf {
+        /* Book height + a little headroom + the plank. */
+        --book-height: 11rem;
+        --row: calc(var(--book-height) + 1.25rem + var(--plank));
+        /* A thin shelf under every row of books, however many rows they wrap to. */
+        background: repeating-linear-gradient(
+            to bottom,
+            transparent 0 calc(var(--row) - var(--plank)),
+            color-mix(in oklab, var(--color-foreground) 14%, transparent)
+                calc(var(--row) - var(--plank)) var(--row)
+        );
+    }
+
+    @media (width >= 40rem) {
+        .bookshelf {
+            --book-height: 14rem;
+        }
+    }
+
+    /* The piles sit on the same thin shelf; side by side it reads as one plank. */
+    .pile {
+        border-bottom: var(--plank) solid
+            color-mix(in oklab, var(--color-foreground) 14%, transparent);
+    }
+</style>
