@@ -5,6 +5,7 @@
   "透過電子郵件檢舉服務濫用行為。": "Report abuse of Howard Wu’s services by email.",
   "首頁": "Home",
   "部落格": "Blog",
+  "AI 助理可將文章網址的語言前綴改為 `/en/`（英文）或 `/zh-TW/`（繁體中文），再加上 `?translate` 取得已儲存的 Markdown 譯文。若無可用譯文，會回傳原文。": "For a saved Markdown translation, set the post URL prefix to `/en/` for English or `/zh-TW/` for Traditional Chinese, then append `?translate`. If no translation is available, you’ll receive the original post.",
   "美食": "Food",
   "食記": "Food reviews",
   "美食食記，記錄我吃過的東西。": "Food reviews documenting things I have eaten.",
