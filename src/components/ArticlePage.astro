@@ -5,6 +5,7 @@
 // Narrow screens: everything stacks, with the meta under the title.
 // The "meta" slot holds the dates (blog) or the review info box (food).
 import type { ImageMetadata, MarkdownHeading } from "astro";
+import type { CollectionEntry } from "astro:content";
 import { Image } from "astro:assets";
 import { ArrowLeft, ArrowRight, ChevronLeft } from "@lucide/astro";
 import ArticleTranslation from "./ArticleTranslation.astro";
@@ -25,6 +26,7 @@ interface Props {
     slug: string;
     markdown: string | undefined;
     translationPath: string;
+    article: CollectionEntry<TranslatableCollection>;
     backHref: string;
     title: string;
     description: string;
@@ -42,6 +44,7 @@ const {
     slug,
     markdown,
     translationPath,
+    article,
     backHref,
     title,
     description,
@@ -60,6 +63,7 @@ const meta = await Astro.slots.render("meta");
 <Layout
     locale={locale}
     translationPath={translationPath}
+    article={article}
     title={title}
     description={description}
 >

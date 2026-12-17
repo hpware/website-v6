@@ -1,21 +1,12 @@
 ---
-import { getCollection } from "astro:content";
+import { readPost } from "../../../lib/readPost";
 import BlogPostPage from "../../../components/site/BlogPostPage.astro";
 
-export const prerender = true;
-
-export async function getStaticPaths() {
-    const posts = await getCollection(
-        "blog",
-        ({ data }) => data.status === "published",
-    );
-    return posts.map((post) => ({
-        params: { slug: post.id },
-        props: { post },
-    }));
+const post = await readPost(Astro.request, "blog", Astro.params.slug, "en");
+if (post instanceof Response) return post;
+if (!post) {
+    return Astro.rewrite("/en/404");
 }
-
-const { post } = Astro.props;
 ---
 
 <BlogPostPage locale="en" post={post} />

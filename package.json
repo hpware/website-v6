@@ -20,7 +20,6 @@
     "@astrojs/mdx": "^7.0.8",
     "@astrojs/react": "^6.0.6",
     "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
     "@astrojs/vercel": "11.0.12",
     "@aws-sdk/client-s3": "^3.1161.0",
     "@aws-sdk/s3-request-presigner": "^3.1161.0",
@@ -55,7 +54,11 @@
       "astro>sharp": "^0.35.3",
       "@vercel/nft>glob": "^14.0.3",
       "unifont>undici": "^8.12.3",
-      "@vercel/cli-config>zod": "^4.6.6"
+      "@vercel/cli-config>zod": "^4.6.6",
+      "@mapbox/node-pre-gyp>tar": "^8.1.9",
+      "css-what@<8.1.0": "^8.1.0",
+      "@tailwindcss/typography>postcss-selector-parser": "^6.1.5",
+      "ws@>=8.0.0 <8.23.0": "^8.23.3"
     },
     "auditConfig": {
       "ignoreGhsas": [

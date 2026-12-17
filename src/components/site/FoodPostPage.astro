@@ -33,6 +33,7 @@ const link = (entry: CollectionEntry<"food"> | undefined) =>
     markdown={post.body}
     translationPath={`/food/${post.id}/`}
     backHref={localizedPath(locale, "/food/")}
+    article={post}
     title={post.data.title}
     description={post.data.description}
     heroImage={post.data.heroImage}

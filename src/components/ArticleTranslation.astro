@@ -4,7 +4,8 @@
 // Nothing is translated unless the reader asks.
 import { Languages } from "@lucide/astro";
 import { createTranslator, type Locale } from "../i18n";
-import { postLocale, type TranslatableCollection } from "../lib/translations";
+import { postLocale } from "../lib/postLocale";
+import type { TranslatableCollection } from "../lib/translations";
 
 interface Props {
     locale: Locale;

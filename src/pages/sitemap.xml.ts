@@ -1,10 +1,9 @@
+import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { api } from "../../convex/_generated/api";
-import { convex } from "../lib/convex";
+import { locales } from "../i18n";
 import { allProjects } from "../lib/projects";
-
-const SITE = "https://v6.yuanhau.com";
 
 type SitemapEntry = {
   url: string;
@@ -13,8 +12,6 @@ type SitemapEntry = {
   priority?: number;
 };
 
-const LOCALES = ["en", "zh-TW"] as const;
-
 function xmlEscape(value: string) {
   return value
     .replaceAll("&", "&amp;")
@@ -22,10 +19,6 @@ function xmlEscape(value: string) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&apos;");
-}
-
-function absoluteUrl(pathname: string) {
-  return new URL(pathname, SITE).toString();
 }
 
 function renderSitemap(entries: SitemapEntry[]) {
@@ -49,8 +42,9 @@ ${urls}
 </urlset>`;
 }
 
-export const GET: APIRoute = async () => {
-  const entries: SitemapEntry[] = LOCALES.flatMap((locale) => [
+export const GET: APIRoute = async ({ site }) => {
+  const absoluteUrl = (path: string) => new URL(path, site).href;
+  const entries: SitemapEntry[] = locales.flatMap((locale) => [
     {
       url: absoluteUrl(`/${locale}/`),
       changefreq: "weekly" as const,
@@ -65,21 +59,6 @@ export const GET: APIRoute = async () => {
       url: absoluteUrl(`/${locale}/food/`),
       changefreq: "monthly" as const,
       priority: 0.7,
-    },
-    {
-      url: absoluteUrl(`/${locale}/photos/`),
-      changefreq: "monthly" as const,
-      priority: 0.7,
-    },
-    {
-      url: absoluteUrl(`/${locale}/hosting/`),
-      changefreq: "monthly" as const,
-      priority: 0.7,
-    },
-    {
-      url: absoluteUrl(`/${locale}/hosting/pricing/`),
-      changefreq: "monthly" as const,
-      priority: 0.6,
     },
     {
       url: absoluteUrl(`/${locale}/abuse/`),
@@ -113,21 +92,18 @@ export const GET: APIRoute = async () => {
     },
   ]);
 
-  const posts = await getCollection("blog", ({ data }) => data.status === "published");
-
-  entries.push(
-    ...LOCALES.flatMap((locale) =>
-      posts.map((post) => ({
-        url: absoluteUrl(`/${locale}/blog/${post.id}/`),
+  for (const collection of ["blog", "food"] as const) {
+    const posts = await getCollection(collection, ({ data }) => data.status === "published");
+    for (const post of posts) {
+      entries.push({
+        url: absoluteUrl(`/${postLocale(post.body)}/${collection}/${post.id}/`),
         lastmod: post.data.updatedDate ?? post.data.pubDate,
-        changefreq: "monthly" as const,
-        priority: 0.6,
-      })),
-    ),
-  );
+      });
+    }
+  }
 
   entries.push(
-    ...LOCALES.flatMap((locale) =>
+    ...locales.flatMap((locale) =>
       allProjects.map((project) => ({
         url: absoluteUrl(`/${locale}/project/${project.slug}/`),
         changefreq: "yearly" as const,
@@ -136,26 +112,11 @@ export const GET: APIRoute = async () => {
     ),
   );
 
-  const reviews = await getCollection(
-    "food",
-    ({ data }) => data.status === "published",
-  );
-
-  entries.push(
-    ...LOCALES.flatMap((locale) =>
-      reviews.map((review) => ({
-        url: absoluteUrl(`/${locale}/food/${review.id}/`),
-        lastmod: review.data.updatedDate ?? review.data.pubDate,
-        changefreq: "monthly" as const,
-        priority: 0.6,
-      })),
-    ),
-  );
-
   try {
+    const { convex } = await import("../lib/convex");
     const pages = await convex.query(api.pages.listPublished, {});
     entries.push(
-      ...LOCALES.flatMap((locale) =>
+      ...locales.flatMap((locale) =>
         pages.map((page) => ({
           url: absoluteUrl(`/${locale}/pages/${page.slug}/`),
           lastmod: new Date(page.updated_at),

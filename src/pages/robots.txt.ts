@@ -1,4 +1,9 @@
-# Content Signals & Allowlists
+import type { APIRoute } from "astro";
+
+export const prerender = true;
+
+export const GET: APIRoute = ({ site }) =>
+  new Response(`# Content Signals & Allowlists
 User-agent: *
 Content-Signal: ai-train=no, search=yes, ai-input=no
 Disallow: /system-admin/
@@ -14,8 +19,5 @@ Disallow: /
 User-agent: anthropic-ai
 Disallow: /
 
-# Host
-Host: https://yuanhau.com
-
-# Sitemaps
-Sitemap: https://yuanhau.com/sitemap.xml
+Sitemap: ${new URL("/sitemap.xml", site)}
+`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
