@@ -1,11 +1,11 @@
+import { postLocale } from "./postLocale";
 // AI translations of the blog posts / food reviews, made and saved by convex/translations.ts.
 // The browser asks for them through /api/translate (see ArticleTranslation.astro).
-import { getEntry } from "astro:content";
+import { getEntry, type CollectionEntry } from "astro:content";
 import path from "node:path";
 import { api } from "../../convex/_generated/api";
 import type { Locale } from "../i18n";
 import { adminSecret } from "./admin/utils";
-import { convex } from "./convex";
 import { renderMarkdown } from "./renderMarkdown";
 
 export const translatableCollections = ["blog", "food"] as const;
@@ -14,14 +14,6 @@ export type TranslatableCollection = (typeof translatableCollections)[number];
 export type TranslationResult =
     | { status: "none" | "running" | "failed" }
     | { status: "done"; title: string; html: string };
-
-/** The language a post is mostly written in: Chinese if it has more Chinese characters than English words. */
-export function postLocale(markdown: string): Locale {
-    const text = markdown.replace(/```[\s\S]*?```|`[^`]*`|\]\([^)]*\)|https?:\/\/\S+/g, " ");
-    const chinese = text.match(/\p{Script=Han}/gu)?.length ?? 0;
-    const english = text.match(/[a-z]+/gi)?.length ?? 0;
-    return chinese > english ? "zh-TW" : "en";
-}
 
 async function publishedPost(collection: TranslatableCollection, slug: string) {
     const post = await getEntry(collection, slug);
@@ -42,6 +34,7 @@ export async function startTranslation(collection: TranslatableCollection, slug:
     if (!post || !markdown || postLocale(markdown) === locale) return false;
 
     const { title, description } = post.data;
+    const { convex } = await import("./convex");
     await convex.mutation(api.translations.start, {
         secret: adminSecret(),
         collection,
@@ -61,19 +54,31 @@ export async function getTranslation(
     locale: Locale,
 ): Promise<TranslationResult> {
     const post = await publishedPost(collection, slug);
-    if (!post?.body) return { status: "none" };
-    const translation = await convex.query(api.translations.get, { collection, slug, locale });
+    if (!post?.body) return { status: "none" } as const;
+    const result = await savedTranslation(post, locale);
+    if (result.status !== "done") return result;
+    const { html } = await renderMarkdown(result.markdown);
+    return { status: "done", title: result.title, html };
+}
+
+export async function savedTranslation(
+    post: CollectionEntry<TranslatableCollection>,
+    locale: Locale,
+) {
+    const { convex } = await import("./convex");
+    const translation = await convex.query(api.translations.get, {
+        collection: post.collection, slug: post.id, locale,
+    });
     const { title, description } = post.data;
-    if (!translation || translation.source_hash !== (await sourceHash(title, description, post.body))) {
-        return { status: "none" };
+    if (!translation || translation.source_hash !== (await sourceHash(title, description, post.body ?? ""))) {
+        return { status: "none" } as const;
     }
     if (translation.status !== "done" || !translation.markdown) {
-        return { status: translation.status === "done" ? "failed" : translation.status };
+        return { status: translation.status === "done" ? "failed" : translation.status } as const;
     }
 
     const markdown = resolveLocalImages(translation.markdown, post.filePath);
-    const { html } = await renderMarkdown(markdown);
-    return { status: "done", title: translation.title ?? title, html };
+    return { status: "done", title: translation.title ?? title, markdown } as const;
 }
 
 // The posts' own images (`![](../../assets/x.jpg)`) are bundled by Astro, so their paths
@@ -83,7 +88,7 @@ const assets = import.meta.glob<ImageMetadata>("/src/assets/**/*.{png,jpg,jpeg,w
     import: "default",
 });
 
-function resolveLocalImages(markdown: string, filePath: string | undefined) {
+export function resolveLocalImages(markdown: string, filePath: string | undefined) {
     if (!filePath) return markdown;
     return markdown.replace(/(!\[[^\]]*\]\()(\.{1,2}\/[^)\s]+)/g, (match, start: string, relative: string) => {
         const asset = assets[`/${path.posix.join(path.posix.dirname(filePath), relative)}`];

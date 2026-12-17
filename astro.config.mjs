@@ -2,7 +2,6 @@
 
 import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
-import sitemap from "@astrojs/sitemap";
 import vercel from "@astrojs/vercel";
 import { defineConfig, envField, fontProviders } from "astro/config";
 
@@ -14,10 +13,10 @@ import { rehypeImageAttributes } from "./src/lib/rehypeImageAttributes";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://v6.yuanhau.com",
+  site: "https://yuanhau.com",
   output: "server",
   adapter: vercel(),
-  integrations: [mdx(), sitemap(), react()],
+  integrations: [mdx(), react()],
   // Admin panel secrets (read at runtime on the server, never sent to the browser).
   env: {
     schema: {

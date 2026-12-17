@@ -23,6 +23,7 @@ const { heroImage, pubDate, updatedDate } = post.data;
 <Layout
     locale={locale}
     translationPath={`/blog/${post.id}/`}
+    article={post}
     title={post.data.title}
     description={post.data.description}
 >

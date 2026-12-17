@@ -2,7 +2,7 @@ import TurndownService from "turndown";
 import { gfm } from "turndown-plugin-gfm";
 
 /** Wildcards alone never opt a browser into Markdown; ties favor HTML. */
-function prefersMarkdown(accept: string | null): boolean {
+export function prefersMarkdown(accept: string | null): boolean {
     const ranges = (accept ?? "").split(",").map((part) => {
         const [type = "", ...parameters] = part.trim().toLowerCase().split(";");
         const qualityParameter = parameters.find((parameter) => parameter.trim().startsWith("q="));
@@ -26,6 +26,7 @@ function htmlToMarkdown(html: string): string {
         bulletListMarker: "-",
     });
     converter.use(gfm);
+    converter.remove((node) => node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true");
     converter.remove(["head", "header", "footer", "nav", "script", "style", "button", "input", "select", "textarea"]);
     return `${converter.turndown(html).trim()}\n`;
 }
