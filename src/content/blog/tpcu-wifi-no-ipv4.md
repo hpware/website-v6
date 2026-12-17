@@ -21,7 +21,7 @@ DNS: `120.102.63.244` 與 `120.102.63.245`
 
 ### 檢查
 
-你可以到 [TPCU 測速](http://speedtest.tpcu.edu.tw/backend/getIP.php) 來檢測你是否已經連到學校內網，在「processedString」會看到你設定的 IP 位置。
+你可以到 [TPCU 測速](https://speedtest.tpcu.edu.tw/backend/getIP.php) 來檢測你是否已經連到學校內網，在「processedString」會看到你設定的 IP 位置。
 
 ## 用完之後
 
