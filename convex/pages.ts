@@ -1,8 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { query, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./adminAuth";
-
-const pageType = v.union(v.literal("landing"), v.literal("simple"), v.literal("info"));
+import { pageBlock } from "./schema";
 
 function findBySlug(ctx: QueryCtx, slug: string) {
   return ctx.db
@@ -41,14 +40,6 @@ export const getBySlug = query({
   handler: async (ctx, args) => await findBySlug(ctx, args.slug),
 });
 
-export const getPublishedBySlug = query({
-  args: { slug: v.string() },
-  handler: async (ctx, args) => {
-    const page = await findBySlug(ctx, args.slug);
-    return page?.status === "published" ? page : null;
-  },
-});
-
 /** What the public site can show: published pages, plus archived ones (rendered with a banner). */
 export const getPublicBySlug = query({
   args: { slug: v.string() },
@@ -77,9 +68,7 @@ export const create = mutation({
   args: {
     title: v.string(),
     slug: v.string(),
-    page_type: pageType,
-    markdown_content: v.string(),
-    landing_image: v.optional(v.string()),
+    blocks: v.array(pageBlock),
     writer: v.string(),
     secret: v.string(),
   },
@@ -104,39 +93,34 @@ export const update = mutation({
   args: {
     slug: v.string(),
     title: v.string(),
-    page_type: pageType,
-    markdown_content: v.string(),
-    landing_image: v.optional(v.string()),
+    description: v.string(),
+    blocks: v.array(pageBlock),
     secret: v.string(),
   },
-  handler: async (ctx, { slug, secret, ...fields }) => {
+  handler: async (ctx, { slug, secret, description, ...fields }) => {
     const page = await requirePage(ctx, secret, slug);
-    await ctx.db.patch(page._id, { ...fields, updated_at: Date.now() });
+    await ctx.db.patch(page._id, {
+      ...fields,
+      description: description || undefined,
+      // The blocks now hold everything the legacy fields did.
+      page_type: undefined,
+      markdown_content: undefined,
+      landing_image: undefined,
+      updated_at: Date.now(),
+    });
   },
 });
 
-export const publish = mutation({
-  args: { slug: v.string(), secret: v.string() },
-  handler: async (ctx, args) => {
-    const page = await requirePage(ctx, args.secret, args.slug);
-    await ctx.db.patch(page._id, { status: "published", updated_at: Date.now() });
+/** draft: hidden, published: live, archived: still online but marked as no longer maintained. */
+export const setStatus = mutation({
+  args: {
+    slug: v.string(),
+    status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
+    secret: v.string(),
   },
-});
-
-export const unpublish = mutation({
-  args: { slug: v.string(), secret: v.string() },
   handler: async (ctx, args) => {
     const page = await requirePage(ctx, args.secret, args.slug);
-    await ctx.db.patch(page._id, { status: "draft", updated_at: Date.now() });
-  },
-});
-
-/** Keeps the page online but marks it as no longer maintained. */
-export const archive = mutation({
-  args: { slug: v.string(), secret: v.string() },
-  handler: async (ctx, args) => {
-    const page = await requirePage(ctx, args.secret, args.slug);
-    await ctx.db.patch(page._id, { status: "archived", updated_at: Date.now() });
+    await ctx.db.patch(page._id, { status: args.status, updated_at: Date.now() });
   },
 });
 

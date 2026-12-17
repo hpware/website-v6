@@ -1,0 +1,158 @@
+---
+import { TriangleAlert } from "@lucide/astro";
+import type { Doc } from "../../../convex/_generated/dataModel";
+import Prose from "../Prose.astro";
+import Links from "./PageLinks.astro";
+import { createTranslator, type Locale } from "../../i18n";
+import DefaultLayout from "../../layouts/Default.astro";
+import { normalizeWriter } from "../../lib/normalizeWriter";
+import type { PageBlock } from "../../lib/pageBlocks";
+import { renderMarkdown } from "../../lib/renderMarkdown";
+
+interface Props {
+    locale: Locale;
+    page: Pick<Doc<"pages">, "slug" | "title" | "description" | "status" | "writer">;
+    blocks: PageBlock[];
+}
+
+const { locale, page, blocks } = Astro.props;
+const T = createTranslator(locale);
+
+const rendered = await Promise.all(
+    blocks.map((block) => (block.type === "text" ? renderMarkdown(block.markdown) : null)),
+);
+const description =
+    page.description ||
+    rendered.find((text) => text?.excerpt)?.excerpt ||
+    blocks.find((block) => block.type === "hero")?.subtitle ||
+    undefined;
+
+// A leading hero fills the first screen; "#content" jumps past it.
+const [first] = blocks;
+const leadingHero = first?.type === "hero" ? first : null;
+const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html ?? "" })).slice(leadingHero ? 1 : 0);
+---
+
+<DefaultLayout locale={locale} translationPath={`/pages/${page.slug}/`} title={page.title} description={description}>
+    {
+        page.status === "archived" && (
+            <div class="mx-auto mb-6 flex max-w-5xl items-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-white">
+                <TriangleAlert class="h-5 w-5 shrink-0" />
+                <p class="font-medium">
+                    {T("此頁面已封存，作者：")} {normalizeWriter(page.writer)}
+                </p>
+            </div>
+        )
+    }
+
+    {
+        leadingHero &&
+            (leadingHero.image ? (
+                <section class="relative -mx-4 -mt-4 h-[calc(100svh-5rem)] p-4">
+                    <img
+                        src={leadingHero.image}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                        fetchpriority="high"
+                        class="h-full w-full rounded-2xl object-cover shadow-lg"
+                    />
+                    <div class="absolute inset-4 flex flex-col items-center justify-end gap-5 rounded-2xl bg-linear-to-t from-black/70 via-black/10 to-transparent px-6 pb-16 text-center text-white">
+                        <h1 class="max-w-4xl text-4xl font-bold text-balance sm:text-6xl">{leadingHero.title}</h1>
+                        {leadingHero.subtitle && (
+                            <p class="max-w-2xl text-lg text-pretty whitespace-pre-line opacity-90 sm:text-xl">
+                                {leadingHero.subtitle}
+                            </p>
+                        )}
+                        <Links links={leadingHero.links} />
+                    </div>
+                </section>
+            ) : (
+                <section class="mx-auto flex min-h-[70svh] max-w-4xl flex-col items-center justify-center gap-6 py-16 text-center">
+                    <h1 class="text-4xl font-bold text-balance sm:text-6xl">{leadingHero.title}</h1>
+                    {leadingHero.subtitle && (
+                        <p class="max-w-2xl text-lg text-pretty whitespace-pre-line text-muted-foreground sm:text-xl">
+                            {leadingHero.subtitle}
+                        </p>
+                    )}
+                    <Links links={leadingHero.links} />
+                </section>
+            ))
+    }
+
+    <div id="content" class="scroll-mt-20 pb-16">
+        {
+            body.map(({ block, html }) => {
+                switch (block.type) {
+                    case "hero":
+                        return (
+                            <section class="mx-auto flex max-w-4xl flex-col items-center gap-5 py-16 text-center">
+                                {block.image && <img src={block.image} alt="" loading="lazy" class="w-full rounded-2xl object-cover shadow-lg" />}
+                                <h2 class="text-3xl font-bold text-balance sm:text-5xl">{block.title}</h2>
+                                {block.subtitle && (
+                                    <p class="max-w-2xl text-lg text-pretty whitespace-pre-line text-muted-foreground">{block.subtitle}</p>
+                                )}
+                                <Links links={block.links} />
+                            </section>
+                        );
+                    case "text":
+                        return (
+                            <article class="mx-auto max-w-3xl py-8">
+                                <Prose>
+                                    <Fragment set:html={html} />
+                                </Prose>
+                            </article>
+                        );
+                    case "features":
+                        return (
+                            <section class="mx-auto max-w-5xl py-12">
+                                {block.title && <h2 class="mb-6 text-center text-3xl font-bold text-balance">{block.title}</h2>}
+                                <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    {block.items.map((item) => (
+                                        <li class="rounded-2xl border border-current/10 p-6">
+                                            <h3 class="text-lg font-bold">{item.title}</h3>
+                                            {item.body && <p class="mt-2 whitespace-pre-line text-muted-foreground">{item.body}</p>}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        );
+                    case "image":
+                        return (
+                            block.src && (
+                                <figure class="mx-auto max-w-5xl py-8">
+                                    <img src={block.src} alt={block.alt} loading="lazy" class="w-full rounded-2xl shadow-lg" />
+                                    {block.caption && (
+                                        <figcaption class="mt-3 text-center text-sm text-muted-foreground">{block.caption}</figcaption>
+                                    )}
+                                </figure>
+                            )
+                        );
+                    case "faq":
+                        return (
+                            <section class="mx-auto max-w-3xl py-12">
+                                {block.title && <h2 class="mb-4 text-3xl font-bold text-balance">{block.title}</h2>}
+                                {block.items.map((item) => (
+                                    <details class="group border-b border-current/10 py-4">
+                                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                                            {item.question}
+                                            <span class="text-xl transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                                        </summary>
+                                        <p class="mt-3 whitespace-pre-line text-muted-foreground">{item.answer}</p>
+                                    </details>
+                                ))}
+                            </section>
+                        );
+                    case "cta":
+                        return (
+                            <section class="mx-auto my-12 flex max-w-5xl flex-col items-center gap-4 rounded-3xl bg-primary/10 px-6 py-14 text-center">
+                                <h2 class="text-3xl font-bold text-balance">{block.title}</h2>
+                                {block.body && <p class="max-w-2xl text-pretty whitespace-pre-line text-muted-foreground">{block.body}</p>}
+                                <Links links={block.links} />
+                            </section>
+                        );
+                }
+            })
+        }
+    </div>
+</DefaultLayout>

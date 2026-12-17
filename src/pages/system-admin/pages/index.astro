@@ -1,20 +1,19 @@
 ---
-import { Plus } from "@lucide/astro";
+import { ExternalLink, Plus } from "@lucide/astro";
 import { api } from "../../../../convex/_generated/api";
+import BlockOutline from "../../../components/admin/BlockOutline.astro";
 import StatusBadge from "../../../components/admin/StatusBadge.astro";
 import Admin from "../../../layouts/Admin.astro";
 import { convex } from "../../../lib/convex";
 import { formatDate } from "../../../lib/admin/utils";
+import { pageBlocks } from "../../../lib/pageBlocks";
 
 const pages = await convex.query(api.pages.list, {});
 ---
 
 <Admin title="Pages">
     <div class="flex items-center justify-between gap-4">
-        <div>
-            <h1 class="text-3xl font-bold">Pages</h1>
-            <p class="mt-1 text-sm opacity-70">Shown at /pages/&lt;slug&gt;/ once published.</p>
-        </div>
+        <h1 class="text-3xl font-bold">Pages</h1>
         <a href="/system-admin/pages/new" class="admin-btn admin-btn-primary">
             <Plus class="size-4" aria-hidden="true" /> New page
         </a>
@@ -24,19 +23,22 @@ const pages = await convex.query(api.pages.list, {});
         {pages.length === 0 && <li class="admin-hint p-5">No pages yet.</li>}
         {
             pages.map((page) => (
-                <li>
-                    <a
-                        href={`/system-admin/pages/${page.slug}`}
-                        class="flex items-center justify-between gap-4 px-5 py-3 transition-colors hover:bg-gray-500/10"
-                    >
+                <li class="flex items-center gap-2 pr-3 transition-colors hover:bg-gray-500/10">
+                    <a href={`/system-admin/pages/${page.slug}`} class="flex min-w-0 flex-1 items-center gap-4 py-3 pl-5">
+                        <BlockOutline blocks={pageBlocks(page)} class="h-12 w-16 shrink-0" />
                         <span class="min-w-0">
                             <span class="block truncate font-medium">{page.title}</span>
                             <span class="admin-hint block truncate">
-                                /{page.slug} · {page.page_type} · updated {formatDate(page.updated_at)}
+                                /pages/{page.slug}/ · {formatDate(page.updated_at)}
                             </span>
                         </span>
-                        <StatusBadge status={page.status} />
                     </a>
+                    <StatusBadge status={page.status} />
+                    {page.status !== "draft" && (
+                        <a href={`/en/pages/${page.slug}/`} target="_blank" class="admin-btn border-transparent px-2" aria-label={`Open ${page.title}`}>
+                            <ExternalLink class="size-4" aria-hidden="true" />
+                        </a>
+                    )}
                 </li>
             ))
         }

@@ -19,9 +19,11 @@ interface Props {
     error?: string;
     /** Login page: no tabs or sign-out button. */
     bare?: boolean;
+    /** Use the whole screen width (the page editor). */
+    wide?: boolean;
 }
 
-const { title, error, bare = false } = Astro.props;
+const { title, error, bare = false, wide = false } = Astro.props;
 const { toast } = Astro.locals;
 const path = Astro.url.pathname;
 const tabs = [
@@ -60,7 +62,7 @@ const isActive = (url: string) =>
     <body>
         <Header locale="en" />
 
-        <main class="mx-auto max-w-5xl px-4 pt-24 pb-20">
+        <main class:list={["mx-auto px-4 pt-24 pb-20", wide ? "max-w-screen-2xl" : "max-w-5xl"]}>
             {
                 !bare && (
                     <nav class="mb-8 flex flex-row flex-wrap items-center gap-1 rounded-2xl border border-gray-300/30 px-2 py-1">
