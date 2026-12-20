@@ -230,17 +230,30 @@ const meta = await Astro.slots.render("meta");
         // ArticleTranslation swaps the body's innerHTML, replacing every heading
         // the observer was watching — observe the headings now in the body again
         // after each swap.
+        const body = document.querySelector<HTMLElement>("[data-article-body]");
         const observeHeadings = () => {
             pageObserver.disconnect();
+            // A translation has the same headings in the same order, only with
+            // translated text and ids, so point each entry at the heading now shown.
+            const headings = [
+                ...(body?.querySelectorAll<HTMLElement>("h1[id], h2[id], h3[id]") ?? []),
+            ];
+            if (headings.length === links.length) {
+                linkFor.clear();
+                links.forEach((link, index) => {
+                    const heading = headings[index];
+                    link.href = `#${heading.id}`;
+                    link.textContent = heading.textContent;
+                    linkFor.set(heading.id, link);
+                });
+            }
             for (const id of linkFor.keys()) {
                 const heading = document.getElementById(id);
                 if (heading) pageObserver.observe(heading);
             }
         };
         observeHeadings();
-        document
-            .querySelector("[data-article-body]")
-            ?.addEventListener("article-body-swap", observeHeadings);
+        body?.addEventListener("article-body-swap", observeHeadings);
     };
     document.addEventListener("astro:page-load", setupToc);
 </script>

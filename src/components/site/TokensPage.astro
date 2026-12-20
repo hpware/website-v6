@@ -109,7 +109,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
                     </section>
 
                     <section class="mt-12" aria-labelledby="usage-vendors">
-                        <h2 class="text-xl font-bold" id="usage-vendors" class="text-xl">{T("錢花在哪家")}</h2>
+                        <h2 class="text-xl font-bold" id="usage-vendors">{T("錢花在哪家")}</h2>
                         <div class="mt-4 flex h-6 gap-[2px] overflow-hidden rounded-[4px]">
                             {vendors.map((vendor) => (
                                 <div
@@ -135,7 +135,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
                     </section>
 
                     <section class="mt-12" aria-labelledby="usage-months">
-                        <h2 class="text-xl font-bold" id="usage-months" class="text-xl">{T("每月花費")}</h2>
+                        <h2 class="text-xl font-bold" id="usage-months">{T("每月花費")}</h2>
                         <div class="mt-4">
                             <MonthlyChart
                                 client:visible
@@ -147,7 +147,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
                     </section>
 
                     <section class="mt-12" aria-labelledby="usage-daily">
-                        <h2 class="text-xl font-bold" id="usage-daily" class="text-xl">{T("過去一年")}</h2>
+                        <h2 class="text-xl font-bold" id="usage-daily">{T("過去一年")}</h2>
                         <div class="mt-4">
                             <Heatmap
                                 client:visible
@@ -166,7 +166,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
 
                     <div class="mt-12 grid gap-12 sm:grid-cols-2">
                         <section aria-labelledby="usage-weekdays">
-                            <h2 class="text-xl font-bold" id="usage-weekdays" class="text-xl">{T("星期幾用最多")}</h2>
+                            <h2 class="text-xl font-bold" id="usage-weekdays">{T("星期幾用最多")}</h2>
                             <ul class="mt-4 flex flex-col gap-2 text-sm">
                                 {usage.weekdays.map((cost, weekday) => (
                                     <li class="grid grid-cols-[3rem_1fr_4.5rem] items-center gap-2">
@@ -181,7 +181,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
                         </section>
 
                         <section aria-labelledby="usage-mix">
-                            <h2 class="text-xl font-bold" id="usage-mix" class="text-xl">{T("Token 組成")}</h2>
+                            <h2 class="text-xl font-bold" id="usage-mix">{T("Token 組成")}</h2>
                             <ul class="mt-4 flex flex-col gap-2 text-sm">
                                 {tokenMix.map((item) => (
                                     <li>
@@ -211,7 +211,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
                     </div>
 
                     <section class="mt-12" aria-labelledby="usage-models">
-                        <h2 class="text-xl font-bold" id="usage-models" class="text-xl">{T("模型")}</h2>
+                        <h2 class="text-xl font-bold" id="usage-models">{T("模型")}</h2>
                         <p class="mt-1 text-sm text-muted-foreground">
                             {T("用過 {count} 個模型。").replace("{count}", String(usage.models.length))}
                         </p>
@@ -237,7 +237,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
                     </section>
 
                     <section class="mt-12" aria-labelledby="usage-clients">
-                        <h2 class="text-xl font-bold" id="usage-clients" class="text-xl">{T("用的工具")}</h2>
+                        <h2 class="text-xl font-bold" id="usage-clients">{T("用的工具")}</h2>
                         <div class="mt-4 overflow-x-auto">
                             <table class="w-full text-sm">
                                 <thead class="border-b border-foreground/10 text-muted-foreground">

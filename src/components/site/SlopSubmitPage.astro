@@ -135,155 +135,159 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
 <script>
     import { cleanVideoUrl, parseInstagramInput } from "../../lib/slopLinks";
 
-    const form = document.querySelector<HTMLFormElement>("[data-slop-report]");
-    if (form) {
-        const button = form.querySelector<HTMLButtonElement>("[data-slop-submit]")!;
-        const handleInput = form.querySelector<HTMLInputElement>("[data-slop-handle]")!;
-        const videoInput = form.querySelector<HTMLInputElement>("[data-slop-video]")!;
-        const detected = form.querySelector<HTMLElement>("[data-slop-detected]")!;
-        const status = document.querySelector<HTMLElement>("[data-slop-status]")!;
-        const fill = (template: string | undefined, handle: string) =>
-            (template ?? "").replace("{handle}", handle);
+    // The client router runs this script only once, so hook the form up again on
+    // every page load.
+    document.addEventListener("astro:page-load", () => {
+        const form = document.querySelector<HTMLFormElement>("[data-slop-report]");
+        if (form) {
+            const button = form.querySelector<HTMLButtonElement>("[data-slop-submit]")!;
+            const handleInput = form.querySelector<HTMLInputElement>("[data-slop-handle]")!;
+            const videoInput = form.querySelector<HTMLInputElement>("[data-slop-video]")!;
+            const detected = form.querySelector<HTMLElement>("[data-slop-detected]")!;
+            const status = document.querySelector<HTMLElement>("[data-slop-status]")!;
+            const fill = (template: string | undefined, handle: string) =>
+                (template ?? "").replace("{handle}", handle);
 
-        // Strip share/tracking params as soon as a link lands in the field, so
-        // the reporter sees exactly what gets sent.
-        const tidyVideo = () => {
-            const cleaned = cleanVideoUrl(videoInput.value);
-            if (cleaned && cleaned !== videoInput.value.trim()) videoInput.value = cleaned;
-        };
+            // Strip share/tracking params as soon as a link lands in the field, so
+            // the reporter sees exactly what gets sent.
+            const tidyVideo = () => {
+                const cleaned = cleanVideoUrl(videoInput.value);
+                if (cleaned && cleaned !== videoInput.value.trim()) videoInput.value = cleaned;
+            };
 
-        // Shows the account the link names (instagram.com/user/reel/…, a
-        // profile link) when the account field is empty.
-        const updateDetected = () => {
-            const parsed = parseInstagramInput(videoInput.value);
-            detected.textContent =
-                !handleInput.value.trim() && parsed.kind === "handle"
-                    ? fill(detected.dataset.template, parsed.handle)
-                    : "";
-        };
+            // Shows the account the link names (instagram.com/user/reel/…, a
+            // profile link) when the account field is empty.
+            const updateDetected = () => {
+                const parsed = parseInstagramInput(videoInput.value);
+                detected.textContent =
+                    !handleInput.value.trim() && parsed.kind === "handle"
+                        ? fill(detected.dataset.template, parsed.handle)
+                        : "";
+            };
 
-        // A profile link / @handle pasted in the account field is tidied to
-        // the bare username.
-        const tidyHandle = () => {
-            const parsed = parseInstagramInput(handleInput.value);
-            if (parsed.kind === "handle") handleInput.value = parsed.handle;
-        };
+            // A profile link / @handle pasted in the account field is tidied to
+            // the bare username.
+            const tidyHandle = () => {
+                const parsed = parseInstagramInput(handleInput.value);
+                if (parsed.kind === "handle") handleInput.value = parsed.handle;
+            };
 
-        videoInput.addEventListener("change", () => {
-            tidyVideo();
-            updateDetected();
-        });
-        videoInput.addEventListener("paste", () =>
-            setTimeout(() => {
+            videoInput.addEventListener("change", () => {
                 tidyVideo();
                 updateDetected();
-            }),
-        );
-        videoInput.addEventListener("input", updateDetected);
-        handleInput.addEventListener("change", () => {
-            tidyHandle();
-            updateDetected();
-        });
-        handleInput.addEventListener("input", updateDetected);
+            });
+            videoInput.addEventListener("paste", () =>
+                setTimeout(() => {
+                    tidyVideo();
+                    updateDetected();
+                }),
+            );
+            videoInput.addEventListener("input", updateDetected);
+            handleInput.addEventListener("change", () => {
+                tidyHandle();
+                updateDetected();
+            });
+            handleInput.addEventListener("input", updateDetected);
 
-        form.addEventListener("submit", async (event) => {
-            event.preventDefault();
-            tidyVideo();
-            const submitLabel = button.textContent ?? "";
-            button.disabled = true;
-            button.textContent = button.dataset.busyLabel ?? submitLabel;
-            // Read-only while the report is in flight, so form.reset() can only
-            // ever clear the values that were actually submitted.
-            handleInput.readOnly = true;
-            videoInput.readOnly = true;
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                tidyVideo();
+                const submitLabel = button.textContent ?? "";
+                button.disabled = true;
+                button.textContent = button.dataset.busyLabel ?? submitLabel;
+                // Read-only while the report is in flight, so form.reset() can only
+                // ever clear the values that were actually submitted.
+                handleInput.readOnly = true;
+                videoInput.readOnly = true;
 
-            try {
-                const response = await fetch("/api/slopblock/report", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        handle: handleInput.value,
-                        reason: videoInput.value,
-                        locale: document.documentElement.lang,
-                    }),
-                });
-                const result = await response.json().catch(() => ({}));
-                // Only an explicit acknowledgment counts — anything else (an
-                // HTML error page, an unexpected shape, ...) keeps the draft.
-                if (
-                    !response.ok ||
-                    result.ok !== true ||
-                    (result.created !== true &&
-                        result.duplicate !== true &&
-                        result.alreadyListed !== true)
-                ) {
-                    throw new Error(
-                        typeof result.error === "string" ? result.error : "",
-                    );
+                try {
+                    const response = await fetch("/api/slopblock/report", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            handle: handleInput.value,
+                            reason: videoInput.value,
+                            locale: document.documentElement.lang,
+                        }),
+                    });
+                    const result = await response.json().catch(() => ({}));
+                    // Only an explicit acknowledgment counts — anything else (an
+                    // HTML error page, an unexpected shape, ...) keeps the draft.
+                    if (
+                        !response.ok ||
+                        result.ok !== true ||
+                        (result.created !== true &&
+                            result.duplicate !== true &&
+                            result.alreadyListed !== true)
+                    ) {
+                        throw new Error(
+                            typeof result.error === "string" ? result.error : "",
+                        );
+                    }
+                    const handle = typeof result.handle === "string" ? result.handle : "";
+                    const template = result.alreadyListed
+                        ? status.dataset.alreadyListed
+                        : result.duplicate
+                          ? status.dataset.duplicate
+                          : result.admin
+                            ? status.dataset.adminListed
+                            : status.dataset.received;
+                    status.textContent = fill(template, handle);
+                    status.classList.remove("text-destructive");
+                    form.reset();
+                    detected.textContent = "";
+                } catch (error) {
+                    status.textContent =
+                        error instanceof Error && error.message
+                            ? error.message
+                            : (status.dataset.error ?? "");
+                    status.classList.add("text-destructive");
+                } finally {
+                    handleInput.readOnly = false;
+                    videoInput.readOnly = false;
+                    button.disabled = false;
+                    button.textContent = submitLabel;
                 }
-                const handle = typeof result.handle === "string" ? result.handle : "";
-                const template = result.alreadyListed
-                    ? status.dataset.alreadyListed
-                    : result.duplicate
-                      ? status.dataset.duplicate
-                      : result.admin
-                        ? status.dataset.adminListed
-                        : status.dataset.received;
-                status.textContent = fill(template, handle);
-                status.classList.remove("text-destructive");
-                form.reset();
-                detected.textContent = "";
-            } catch (error) {
-                status.textContent =
-                    error instanceof Error && error.message
-                        ? error.message
-                        : (status.dataset.error ?? "");
-                status.classList.add("text-destructive");
-            } finally {
-                handleInput.readOnly = false;
-                videoInput.readOnly = false;
-                button.disabled = false;
-                button.textContent = submitLabel;
+            });
+
+            // A link handed over in the address (?url=… from the share-sheet
+            // shortcut, or ?text=… with a link inside) fills the form; with
+            // send=1 the report goes out straight away. This runs after the
+            // submit handler is attached, or requestSubmit() would do a plain GET
+            // form submit. The link is read raw to the end of the address, so an
+            // unencoded link keeps its own & and ?.
+            const shared = location.search.match(/[?&](?:url|text)=(.*)$/)?.[1];
+            if (shared) {
+                let value = shared;
+                try {
+                    value = decodeURIComponent(shared);
+                } catch {
+                    // A stray % — use the raw text.
+                }
+                const link = value.match(/https?:\/\/\S+/i)?.[0] ?? value.trim();
+                const send = new URLSearchParams(location.search).get("send") === "1";
+                // Don't leave the link in the address bar or history.
+                history.replaceState(history.state, "", location.pathname);
+                videoInput.value = link;
+                tidyVideo();
+                updateDetected();
+                if (send) form.requestSubmit();
+                else button.focus();
+            }
+        }
+
+        const copyButton = document.querySelector<HTMLButtonElement>("[data-slop-copy]");
+        const shortcutUrl = document.querySelector<HTMLElement>("[data-slop-shortcut-url]");
+        copyButton?.addEventListener("click", async () => {
+            const label = copyButton.textContent ?? "";
+            try {
+                await navigator.clipboard.writeText(shortcutUrl?.textContent?.trim() ?? "");
+                copyButton.textContent = copyButton.dataset.copiedLabel ?? label;
+                setTimeout(() => (copyButton.textContent = label), 1500);
+            } catch {
+                // No clipboard access: select the text so it can be copied by hand.
+                if (shortcutUrl) getSelection()?.selectAllChildren(shortcutUrl);
             }
         });
-
-        // A link handed over in the address (?url=… from the share-sheet
-        // shortcut, or ?text=… with a link inside) fills the form; with
-        // send=1 the report goes out straight away. This runs after the
-        // submit handler is attached, or requestSubmit() would do a plain GET
-        // form submit. The link is read raw to the end of the address, so an
-        // unencoded link keeps its own & and ?.
-        const shared = location.search.match(/[?&](?:url|text)=(.*)$/)?.[1];
-        if (shared) {
-            let value = shared;
-            try {
-                value = decodeURIComponent(shared);
-            } catch {
-                // A stray % — use the raw text.
-            }
-            const link = value.match(/https?:\/\/\S+/i)?.[0] ?? value.trim();
-            const send = new URLSearchParams(location.search).get("send") === "1";
-            // Don't leave the link in the address bar or history.
-            history.replaceState(history.state, "", location.pathname);
-            videoInput.value = link;
-            tidyVideo();
-            updateDetected();
-            if (send) form.requestSubmit();
-            else button.focus();
-        }
-    }
-
-    const copyButton = document.querySelector<HTMLButtonElement>("[data-slop-copy]");
-    const shortcutUrl = document.querySelector<HTMLElement>("[data-slop-shortcut-url]");
-    copyButton?.addEventListener("click", async () => {
-        const label = copyButton.textContent ?? "";
-        try {
-            await navigator.clipboard.writeText(shortcutUrl?.textContent?.trim() ?? "");
-            copyButton.textContent = copyButton.dataset.copiedLabel ?? label;
-            setTimeout(() => (copyButton.textContent = label), 1500);
-        } catch {
-            // No clipboard access: select the text so it can be copied by hand.
-            if (shortcutUrl) getSelection()?.selectAllChildren(shortcutUrl);
-        }
     });
 </script>

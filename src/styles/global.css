@@ -329,6 +329,10 @@
     @view-transition {
         navigation: none;
     }
+    /* The client router's page change: swap straight away instead. */
+    ::view-transition-new(root) {
+        animation: none;
+    }
 }
 
 /* Theme toggle (src/components/ThemeToggle.astro): the new theme grows as a circle from the button.

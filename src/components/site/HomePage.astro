@@ -206,46 +206,53 @@ const sections = [
 <script>
     import { preciseAge } from "../../lib/age";
 
-    const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
+    // The client router runs this script only once, so set the page up again on
+    // every page load (and stop the previous home page's timer).
+    let ageTimer: number | undefined;
+    document.addEventListener("astro:page-load", () => {
+        window.clearInterval(ageTimer);
+        const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
+        if (wheels.length === 0) return;
 
-    function rollTo(wheel: HTMLElement, position: number) {
-        wheel.style.transform = `translateY(calc(-100% * ${position} / 11))`;
-    }
+        function rollTo(wheel: HTMLElement, position: number) {
+            wheel.style.transform = `translateY(calc(-100% * ${position} / 11))`;
+        }
 
-    for (const wheel of wheels) {
-        // After rolling 9 → the extra 0 at the bottom, jump back to the top 0 without animating.
-        wheel.addEventListener("transitionend", () => {
-            if (wheel.dataset.digit !== "0") return;
-            wheel.style.transition = "none";
-            rollTo(wheel, 0);
-            void wheel.offsetHeight;
-            wheel.style.transition = "";
+        for (const wheel of wheels) {
+            // After rolling 9 → the extra 0 at the bottom, jump back to the top 0 without animating.
+            wheel.addEventListener("transitionend", () => {
+                if (wheel.dataset.digit !== "0") return;
+                wheel.style.transition = "none";
+                rollTo(wheel, 0);
+                void wheel.offsetHeight;
+                wheel.style.transition = "";
+            });
+        }
+
+        ageTimer = window.setInterval(() => {
+            const digits = preciseAge().replace(".", "");
+            wheels.forEach((wheel, index) => {
+                const digit = digits[index];
+                if (digit === undefined || digit === wheel.dataset.digit) return;
+                wheel.dataset.digit = digit;
+                rollTo(wheel, digit === "0" ? 10 : Number(digit));
+            });
+        }, 100);
+
+        const copyButton = document.querySelector("[data-ssh-copy]");
+        const command = document.querySelector("[data-ssh-command]");
+        const copyIcon = document.querySelector("[data-copy-icon]");
+        const copiedIcon = document.querySelector("[data-copied-icon]");
+
+        copyButton?.addEventListener("click", async () => {
+            if (!(command instanceof HTMLElement)) return;
+            await navigator.clipboard.writeText(command.textContent?.trim() ?? "");
+            copyIcon?.classList.add("hidden");
+            copiedIcon?.classList.remove("hidden");
+            window.setTimeout(() => {
+                copyIcon?.classList.remove("hidden");
+                copiedIcon?.classList.add("hidden");
+            }, 1500);
         });
-    }
-
-    window.setInterval(() => {
-        const digits = preciseAge().replace(".", "");
-        wheels.forEach((wheel, index) => {
-            const digit = digits[index];
-            if (digit === undefined || digit === wheel.dataset.digit) return;
-            wheel.dataset.digit = digit;
-            rollTo(wheel, digit === "0" ? 10 : Number(digit));
-        });
-    }, 100);
-
-    const copyButton = document.querySelector("[data-ssh-copy]");
-    const command = document.querySelector("[data-ssh-command]");
-    const copyIcon = document.querySelector("[data-copy-icon]");
-    const copiedIcon = document.querySelector("[data-copied-icon]");
-
-    copyButton?.addEventListener("click", async () => {
-        if (!(command instanceof HTMLElement)) return;
-        await navigator.clipboard.writeText(command.textContent?.trim() ?? "");
-        copyIcon?.classList.add("hidden");
-        copiedIcon?.classList.remove("hidden");
-        window.setTimeout(() => {
-            copyIcon?.classList.remove("hidden");
-            copiedIcon?.classList.add("hidden");
-        }, 1500);
     });
 </script>

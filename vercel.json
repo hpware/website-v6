@@ -69,11 +69,6 @@
             "permanent": false
         },
         {
-            "source": "/hosting/:path*",
-            "destination": "/zh-TW/hosting/:path*",
-            "permanent": false
-        },
-        {
             "source": "/projects",
             "destination": "/zh-TW/projects/",
             "permanent": false

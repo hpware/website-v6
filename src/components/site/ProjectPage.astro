@@ -25,6 +25,9 @@ const index = shelfItems.findIndex((item) => item.slug === project.slug);
 const previous = shelfItems[index - 1];
 const next = shelfItems[index + 1];
 const bookHref = (slug: string) => localizedPath(locale, `/project/${slug}/`);
+// Only the current shelf keeps track of what's still maintained; the older
+// shelf is mostly retired, whatever its isUnmaintained flags say.
+const showStatus = shelf?.id !== "older-projects";
 
 // The live site (App / Website) is what most visitors want, so it gets a real
 // button; the rest (source code, about pages) stay as a small list.
@@ -50,22 +53,26 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
             <div class="page left rounded-t-lg p-7 md:rounded-l-lg md:rounded-tr-none md:p-9">
                 {
                     shelf && (
-                        <p class="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+                        <p class="text-xs font-medium tracking-wider text-foreground/70 uppercase">
                             {T(shelf.title)}
                         </p>
                     )
                 }
                 <h1 class="mt-3 text-3xl leading-tight font-bold">{project.title}</h1>
-                <p class="mt-4 flex items-center gap-2 text-sm">
-                    <span
-                        aria-hidden="true"
-                        class:list={[
-                            "size-2 rounded-full",
-                            project.isUnmaintained ? "bg-foreground/35" : "bg-emerald-500",
-                        ]}
-                    />
-                    {project.isUnmaintained ? T("已停止維護") : T("還在維護")}
-                </p>
+                {
+                    showStatus && (
+                        <p class="mt-4 flex items-center gap-2 text-sm">
+                            <span
+                                aria-hidden="true"
+                                class:list={[
+                                    "size-2 rounded-full",
+                                    project.isUnmaintained ? "bg-foreground/35" : "bg-emerald-500",
+                                ]}
+                            />
+                            {project.isUnmaintained ? T("已停止維護") : T("還在維護")}
+                        </p>
+                    )
+                }
                 {
                     project.categories.length > 0 && (
                         <div class="mt-4 flex flex-wrap gap-1.5">
