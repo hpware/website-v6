@@ -30,6 +30,8 @@ const description =
 // A leading hero fills the first screen; "#content" jumps past it.
 const [first] = blocks;
 const leadingHero = first?.type === "hero" ? first : null;
+// Pages without a hero still need a heading, unless their Markdown brings its own.
+const needsHeading = !leadingHero && !rendered.some((text) => text?.html.includes("<h1"));
 const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html ?? "" })).slice(leadingHero ? 1 : 0);
 ---
 
@@ -79,6 +81,8 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                 </section>
             ))
     }
+
+    {needsHeading && <h1 class="mx-auto max-w-3xl pt-8 text-4xl font-bold text-balance">{page.title}</h1>}
 
     <div id="content" class="scroll-mt-20 pb-16">
         {

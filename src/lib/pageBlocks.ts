@@ -33,7 +33,7 @@ export function emptyBlock(type: BlockType): PageBlock {
 }
 
 /** Pages saved before blocks existed hold one Markdown body, optionally under a landing image. */
-export function pageBlocks(page: Doc<"pages">): PageBlock[] {
+export function pageBlocks(page: Doc<"pages">, learnMore = "Learn more"): PageBlock[] {
     if (page.blocks) return page.blocks;
     const text: PageBlock = { type: "text", markdown: page.markdown_content ?? "" };
     if (page.page_type !== "landing" || !page.landing_image) return [text];
@@ -43,14 +43,14 @@ export function pageBlocks(page: Doc<"pages">): PageBlock[] {
             title: page.title,
             subtitle: "",
             image: page.landing_image,
-            links: [{ label: "Learn more", href: "#content" }],
+            links: [{ label: learnMore, href: "#content" }],
         },
         text,
     ];
 }
 
-/** Only web, mail and on-site links, so a stored href can never run script. */
-export const SAFE_HREF = /^(https?:|mailto:|\/|#)/i;
+/** Only web, mail and on-site links, so a stored href can never run script. "//host" isn't on-site. */
+export const SAFE_HREF = /^(https?:|mailto:|\/(?![/\\])|#)/i;
 
 export function visibleLinks(links: PageLink[]) {
     return links.filter((link) => link.label.trim() && SAFE_HREF.test(link.href.trim()));
@@ -65,6 +65,8 @@ export function blocksProblem(blocks: PageBlock[]) {
         if (block.type !== "hero" && block.type !== "cta") continue;
         const bad = block.links.find((link) => isBadHref(link.href));
         if (bad) return `The link "${bad.href}" needs to start with https://, mailto:, / or #.`;
+        const missing = block.links.find((link) => link.label.trim() && !link.href.trim());
+        if (missing) return `The button "${missing.label}" needs a link.`;
     }
     return "";
 }

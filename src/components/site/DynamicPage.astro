@@ -1,6 +1,6 @@
 ---
 import { api } from "../../../convex/_generated/api";
-import type { Locale } from "../../i18n";
+import { createTranslator, type Locale } from "../../i18n";
 import { convex } from "../../lib/convex";
 import { pageBlocks } from "../../lib/pageBlocks";
 import NotFoundPage from "./NotFoundPage.astro";
@@ -19,4 +19,4 @@ if (!page) {
 }
 ---
 
-{page ? <PageView locale={locale} page={page} blocks={pageBlocks(page)} /> : <NotFoundPage locale={locale} />}
+{page ? <PageView locale={locale} page={page} blocks={pageBlocks(page, createTranslator(locale)("了解更多"))} /> : <NotFoundPage locale={locale} />}

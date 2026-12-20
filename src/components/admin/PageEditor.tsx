@@ -53,12 +53,25 @@ const ICONS: Record<BlockType, LucideIcon> = {
 };
 const TYPES = Object.keys(BLOCK_NAMES) as BlockType[];
 
+// React keys and upload placeholders. A counter works everywhere, crypto.randomUUID needs HTTPS.
+let lastId = 0;
+const newId = () => String(++lastId);
+
+/** Links clicked in the preview open in a new tab, so the preview stays on the page being edited. */
+function openLinksOutside(event: MouseEvent) {
+    const link = (event.target as Element | null)?.closest?.("a[href]");
+    const href = link?.getAttribute("href");
+    if (!link || !href || href.startsWith("#")) return;
+    event.preventDefault();
+    window.open(new URL(href, link.baseURI).href, "_blank", "noopener");
+}
+
 export default function PageEditor(props: Props) {
     const { slug } = props;
     const [title, setTitle] = useState(props.title);
     const [description, setDescription] = useState(props.description);
     const [blocks, setBlocks] = useState(() =>
-        props.blocks.map((block) => ({ key: crypto.randomUUID(), block })),
+        props.blocks.map((block) => ({ key: newId(), block })),
     );
     const [status, setStatus] = useState(props.status);
     const [busy, setBusy] = useState(false);
@@ -102,7 +115,8 @@ export default function PageEditor(props: Props) {
 
     async function changeStatus(next: Status) {
         menu.current?.hidePopover();
-        if (dirty && !(await save())) return;
+        // Publishing publishes the edits too; taking a page down shouldn't push them live first.
+        if (next === "published" && dirty && !(await save())) return;
         if (await send({ intent: "status", status: next })) setStatus(next);
     }
 
@@ -141,6 +155,7 @@ export default function PageEditor(props: Props) {
     const previewForm = useRef<HTMLFormElement>(null);
     const frame = useRef<HTMLIFrameElement>(null);
     const previewScroll = useRef(0);
+    const previewLoaded = useRef(false);
     const [previewKey, setPreviewKey] = useState(0);
     const firstPreview = useRef(true);
     useEffect(() => {
@@ -149,12 +164,28 @@ export default function PageEditor(props: Props) {
             return;
         }
         const timer = setTimeout(() => {
-            previewScroll.current = frame.current?.contentWindow?.scrollY ?? 0;
+            // Only a finished page has a scroll position worth keeping. Reading it throws if
+            // the frame somehow ended up on another site; then the old position is kept.
+            try {
+                if (previewLoaded.current) previewScroll.current = frame.current?.contentWindow?.scrollY ?? 0;
+            } catch {}
+            previewLoaded.current = false;
             setPreviewKey((key) => key + 1);
         }, 400);
         return () => clearTimeout(timer);
     }, [snapshot]);
     useEffect(() => previewForm.current?.requestSubmit(), [previewKey]);
+
+    // The hero headline follows the page title for as long as they match.
+    function rename(next: string) {
+        setBlocks((list) => {
+            const index = list.findIndex((item) => item.block.type === "hero");
+            const hero = list[index]?.block;
+            if (hero?.type !== "hero" || hero.title !== title) return list;
+            return list.with(index, { ...list[index], block: { ...hero, title: next } });
+        });
+        setTitle(next);
+    }
 
     const updateBlock = (key: string, update: (block: PageBlock) => PageBlock) =>
         setBlocks((list) => list.map((item) => (item.key === key ? { key, block: update(item.block) } : item)));
@@ -172,7 +203,7 @@ export default function PageEditor(props: Props) {
         }
     };
     const insertBlock = (index: number, type: BlockType) => {
-        setBlocks((list) => list.toSpliced(index, 0, { key: crypto.randomUUID(), block: emptyBlock(type) }));
+        setBlocks((list) => list.toSpliced(index, 0, { key: newId(), block: emptyBlock(type) }));
         setInserting(null);
     };
 
@@ -251,14 +282,18 @@ export default function PageEditor(props: Props) {
                         </button>
                     </div>
                 </div>
-                {error && <p className="admin-notice admin-notice-error basis-full">{error}</p>}
+                {error && (
+                    <p role="alert" className="admin-notice admin-notice-error basis-full">
+                        {error}
+                    </p>
+                )}
             </header>
 
             <div className="grid gap-8 lg:grid-cols-2">
                 <div className={view === "preview" ? "hidden lg:block" : ""}>
                     <input
                         value={title}
-                        onChange={(event) => setTitle(event.target.value)}
+                        onChange={(event) => rename(event.target.value)}
                         placeholder="Untitled"
                         aria-label="Title"
                         className="w-full bg-transparent text-3xl font-bold outline-none"
@@ -315,7 +350,16 @@ export default function PageEditor(props: Props) {
                                 ref={frame}
                                 name="page-preview"
                                 title="Preview"
-                                onLoad={() => frame.current?.contentWindow?.scrollTo(0, previewScroll.current)}
+                                onLoad={() => {
+                                    previewLoaded.current = true;
+                                    try {
+                                        const preview = frame.current?.contentWindow;
+                                        preview?.scrollTo({ top: previewScroll.current, behavior: "instant" });
+                                        preview?.document.addEventListener("click", openLinksOutside);
+                                    } catch {
+                                        // Another site's page: nothing to restore.
+                                    }
+                                }}
                                 className="mx-auto h-full transition-[width] duration-300"
                                 style={{ width: mobile ? 390 : "100%" }}
                             />
@@ -495,16 +539,20 @@ function HeroFields({ block, slug, onChange }: { block: BlockOf<"hero">; slug: s
 function TextFields({ block, slug, onChange }: { block: BlockOf<"text">; slug: string; onChange: Update<BlockOf<"text">> }) {
     const [uploading, setUploading] = useState("");
 
-    // Pasted or dropped images are uploaded and inserted as Markdown where the cursor was.
+    // Pasted or dropped images get a placeholder where the cursor was, swapped for the
+    // real Markdown once uploaded, so typing during the upload doesn't move them.
     async function insertImages(files: File[], at: number) {
         const images = files.filter((file) => file.type.startsWith("image/") || /\.hei[cf]$/i.test(file.name));
         if (images.length === 0) return;
+        const placeholder = `![Uploading ${newId()}…]()`;
+        const swap = (text: string) => onChange((b) => ({ ...b, markdown: b.markdown.replace(placeholder, text) }));
+        onChange((b) => ({ ...b, markdown: `${b.markdown.slice(0, at)}${placeholder}${b.markdown.slice(at)}` }));
         try {
             const uploaded = await uploadFiles(images, `pages/${slug}`, setUploading);
-            const markdown = uploaded.map((file) => `![](${file.publicUrl})`).join("\n\n");
-            onChange((b) => ({ ...b, markdown: `${b.markdown.slice(0, at)}${markdown}${b.markdown.slice(at)}` }));
+            swap(uploaded.map((file) => `![](${file.publicUrl})`).join("\n\n"));
             setUploading("");
         } catch (caught) {
+            swap("");
             setUploading(caught instanceof Error ? caught.message : String(caught));
         }
     }
@@ -693,10 +741,11 @@ function ImageInput(props: { label: string; slug: string; value: string; onChang
                     placeholder="https://"
                     className="admin-input flex-1 font-mono text-sm"
                 />
-                <span className="admin-btn relative px-2" title="Upload">
-                    <Upload className="size-4" aria-label="Upload" />
+                <span className="admin-btn relative px-2 focus-within:ring-2 focus-within:ring-primary/40" title="Upload">
+                    <Upload className="size-4" aria-hidden="true" />
                     <input
                         type="file"
+                        aria-label="Upload image"
                         accept="image/*,.heic,.heif"
                         className="absolute inset-0 cursor-pointer opacity-0"
                         onChange={(event) => {
