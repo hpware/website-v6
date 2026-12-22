@@ -32,10 +32,10 @@ export function emptyBlock(type: BlockType): PageBlock {
     }
 }
 
-/** Pages saved before blocks existed hold one Markdown body, optionally under a landing image. */
+/** v5 pages hold one Markdown body, optionally under a landing image. */
 export function pageBlocks(page: Doc<"pages">, learnMore = "Learn more"): PageBlock[] {
     if (page.blocks) return page.blocks;
-    const text: PageBlock = { type: "text", markdown: page.markdown_content ?? "" };
+    const text: PageBlock = { type: "text", markdown: page.markdown_content };
     if (page.page_type !== "landing" || !page.landing_image) return [text];
     return [
         {

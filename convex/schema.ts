@@ -56,9 +56,10 @@ export default defineSchema({
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
     description: v.optional(v.string()), // Meta description; falls back to the first text on the page
     blocks: v.optional(v.array(pageBlock)),
-    // Legacy single-Markdown pages. Read through pageBlocks() and dropped on the next save.
-    page_type: v.optional(v.union(v.literal("landing"), v.literal("simple"), v.literal("info"))),
-    markdown_content: v.optional(v.string()),
+    // The v5 site's fields. Every save also writes the blocks into them (see v5Fields in pages.ts),
+    // so v5 keeps working. Pages without blocks are read from them (see pageBlocks()).
+    page_type: v.union(v.literal("landing"), v.literal("simple"), v.literal("info")),
+    markdown_content: v.string(),
     landing_image: v.optional(v.string()),
     created_at: v.union(v.number(), v.string()), // Can be number (new) or string (legacy from PostgreSQL)
     updated_at: v.union(v.number(), v.string()), // Can be number (new) or string (legacy from PostgreSQL)

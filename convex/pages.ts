@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { query, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./adminAuth";
-import { pageBlock } from "./schema";
+import { pageBlock, type PageBlock } from "./schema";
 
 function findBySlug(ctx: QueryCtx, slug: string) {
   return ctx.db
@@ -16,6 +16,48 @@ async function requirePage(ctx: MutationCtx, secret: string, slug: string) {
   const page = await findBySlug(ctx, slug);
   if (!page) throw new ConvexError("Page not found");
   return page;
+}
+
+type Link = { label: string; href: string };
+
+// "#content" links scroll to the page body, which v5 already has its own button for.
+const linksMarkdown = (links: Link[]) =>
+  links
+    .filter((link) => link.label.trim() && link.href.trim() && link.href !== "#content")
+    .map((link) => `[${link.label}](${link.href})`)
+    .join(" · ");
+
+const heading = (level: string, title: string) => title && `${level} ${title}`;
+
+function blockMarkdown(block: PageBlock): string[] {
+  switch (block.type) {
+    case "hero":
+      return [heading("#", block.title), block.subtitle, linksMarkdown(block.links)];
+    case "text":
+      return [block.markdown];
+    case "features":
+      return [heading("##", block.title), ...block.items.flatMap((item) => [heading("###", item.title), item.body])];
+    case "image":
+      return block.src ? [`![${block.alt}](${block.src})`, block.caption && `*${block.caption}*`] : [];
+    case "faq":
+      return [heading("##", block.title), ...block.items.flatMap((item) => [heading("###", item.question), item.answer])];
+    case "cta":
+      return [heading("##", block.title), block.body, linksMarkdown(block.links)];
+  }
+}
+
+/** The blocks as the v5 site's fields: a hero with an image becomes its landing page, the rest one Markdown body. */
+function v5Fields(title: string, blocks: PageBlock[]) {
+  const [first, ...rest] = blocks;
+  const landing = first?.type === "hero" && first.image ? first : null;
+  const parts = landing
+    ? [landing.title === title ? "" : heading("#", landing.title), landing.subtitle, linksMarkdown(landing.links), ...rest.flatMap(blockMarkdown)]
+    : blocks.flatMap(blockMarkdown);
+  return {
+    page_type: landing ? ("landing" as const) : ("simple" as const),
+    markdown_content: parts.filter((part) => part.trim()).join("\n\n"),
+    landing_image: landing?.image,
+  };
 }
 
 // ============ QUERIES ============
@@ -38,6 +80,15 @@ export const listPublished = query({
 export const getBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => await findBySlug(ctx, args.slug),
+});
+
+/** Used by the v5 site. */
+export const getPublishedBySlug = query({
+  args: { slug: v.string() },
+  handler: async (ctx, args) => {
+    const page = await findBySlug(ctx, args.slug);
+    return page?.status === "published" ? page : null;
+  },
 });
 
 /** What the public site can show: published pages, plus archived ones (rendered with a banner). */
@@ -82,6 +133,7 @@ export const create = mutation({
     const now = Date.now();
     return await ctx.db.insert("pages", {
       ...args,
+      ...v5Fields(args.title, args.blocks),
       status: "draft",
       created_at: now,
       updated_at: now,
@@ -101,11 +153,8 @@ export const update = mutation({
     const page = await requirePage(ctx, secret, slug);
     await ctx.db.patch(page._id, {
       ...fields,
+      ...v5Fields(fields.title, fields.blocks),
       description: description || undefined,
-      // The blocks now hold everything the legacy fields did.
-      page_type: undefined,
-      markdown_content: undefined,
-      landing_image: undefined,
       updated_at: Date.now(),
     });
   },
