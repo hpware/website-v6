@@ -304,7 +304,7 @@ export default function PageEditor(props: Props) {
 
     return (
         <>
-            <header className="sticky top-16 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-2 bg-background/85 px-4 py-3 backdrop-blur">
+            <header className="sticky top-0 z-20 -mx-5 mb-6 flex flex-wrap items-center gap-2 bg-background/85 px-5 py-3 backdrop-blur">
                 <a href="/system-admin/pages" aria-label="All pages" className="admin-btn border-transparent px-2">
                     <ChevronLeft className="size-4" aria-hidden="true" />
                 </a>
@@ -418,7 +418,7 @@ export default function PageEditor(props: Props) {
                 </div>
 
                 <div className={view === "edit" ? "hidden lg:block" : ""}>
-                    <div className="sticky top-36 flex h-[calc(100svh-10rem)] flex-col gap-2">
+                    <div className="sticky top-20 flex h-[calc(100svh-6rem)] flex-col gap-2">
                         <div className="flex justify-end gap-1">
                             <IconButton label="Desktop" pressed={!mobile} onClick={() => setMobile(false)}>
                                 <Monitor />

@@ -29,7 +29,15 @@ export const pageBlock = v.union(
 
 export type PageBlock = Infer<typeof pageBlock>;
 
+export const pcbFields = {
+  title: v.string(),
+  description: v.string(),
+  host: v.union(v.literal("FTP"), v.literal("R2/S3"), v.literal("GitHub"), v.literal("Copyparty")),
+  url: v.string(),
+};
+
 export default defineSchema({
+  pcbs: defineTable(pcbFields),
   blog: defineTable({
     title: v.string(),
     slug: v.string(),

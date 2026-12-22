@@ -66,6 +66,14 @@ export async function uploadFiles(
         files.push(await shrinkImage(isHeic(file) ? await heicToJpeg(file) : file));
     }
 
+    return uploadOriginalFiles(files, prefix, onProgress);
+}
+
+export async function uploadOriginalFiles(
+    files: File[],
+    prefix: string,
+    onProgress?: (message: string) => void,
+): Promise<Uploaded[]> {
     const signed = await postJson<SignedUpload[]>("/system-admin/api/uploads", {
         prefix,
         files: files.map((file) => ({ name: file.name, type: file.type })),
