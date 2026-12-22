@@ -53,10 +53,13 @@ const currentPath = localizedPath(locale, translationPath).replace(
     /^(\/[^/]+)\/project\//,
     "$1/projects/",
 );
+// The admin pages aren't in any of them.
+const isAdmin = Astro.url.pathname.startsWith("/system-admin");
 const isCurrent = (url: string) =>
-    url === localizedPath(locale, "/")
+    !isAdmin &&
+    (url === localizedPath(locale, "/")
         ? currentPath === url
-        : currentPath.startsWith(url);
+        : currentPath.startsWith(url));
 const otherLocale: Locale = locale === "en" ? "zh-TW" : "en";
 const languageLabel = locale === "en" ? "繁體中文" : "English";
 const languageUrl = localizedPath(otherLocale, translationPath);

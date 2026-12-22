@@ -34,7 +34,7 @@
     --card-foreground: oklch(0.141 0.005 285.823);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.141 0.005 285.823);
-    --primary: oklch(0.566 0.17 236.6);
+    --primary: oklch(0.53 0.16 236.6);
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
@@ -151,7 +151,8 @@
         @apply m-0 min-h-screen bg-background p-0 font-sans text-foreground antialiased;
     }
 
-    html:lang(zh-TW) body {
+    html:lang(zh-TW) body,
+    html:lang(en) [lang="zh-TW"] {
         font-family:
             "Huninn Traditional Chinese", Huninn, var(--font-atkinson),
             sans-serif;

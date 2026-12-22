@@ -23,6 +23,24 @@
     ],
     "redirects": [
         {
+            "source": "/:locale(en|zh-TW){/}?",
+            "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+            "destination": "/:locale/index.md",
+            "permanent": false
+        },
+        {
+            "source": "/:locale(en|zh-TW)/:page(blog|food|contributions|abuse){/}?",
+            "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+            "destination": "/:locale/:page/index.md",
+            "permanent": false
+        },
+        {
+            "source": "/:locale(en|zh-TW)/project/:slug{/}?",
+            "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+            "destination": "/:locale/project/:slug/index.md",
+            "permanent": false
+        },
+        {
             "source": "/:path*",
             "has": [{ "type": "host", "value": "v6.yuanhau.com" }],
             "destination": "https://yuanhau.com/:path*",

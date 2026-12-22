@@ -257,13 +257,15 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
         }
 
         function show(translation: { title: string; html: string }) {
-            const original = { title: title.textContent ?? "", html: body.innerHTML };
+            const original = { title: title.textContent ?? "", html: body.innerHTML, lang: body.lang };
             let showingTranslation = false;
             const swap = () => {
                 showingTranslation = !showingTranslation;
-                const shown = showingTranslation ? translation : original;
+                const shown = showingTranslation ? { ...translation, lang: locale } : original;
                 title.textContent = shown.title;
                 body.innerHTML = shown.html;
+                const toc = document.querySelector<HTMLElement>("[data-toc-list]");
+                for (const element of [title, body, toc]) if (element) element.lang = shown.lang;
                 toggle.textContent =
                     (showingTranslation ? toggle.dataset.originalLabel : toggle.dataset.translatedLabel) ?? "";
                 // Tells ArticlePage's table of contents to watch the headings now in the body.

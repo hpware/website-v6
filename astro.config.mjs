@@ -9,6 +9,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 import react from "@astrojs/react";
 import { PHOTO_HOSTS } from "./src/lib/photoHosts";
+import { prerenderedMarkdown } from "./src/lib/prerenderedMarkdown";
 import { rehypeImageAttributes } from "./src/lib/rehypeImageAttributes";
 
 // https://astro.build/config
@@ -16,7 +17,7 @@ export default defineConfig({
   site: "https://yuanhau.com",
   output: "server",
   adapter: vercel(),
-  integrations: [mdx(), react()],
+  integrations: [mdx(), react(), prerenderedMarkdown()],
   // Warm the next page on hover so router navigation feels instant on top of
   // the prerendered, CDN-served pages.
   prefetch: { prefetchAll: true },
