@@ -3,10 +3,11 @@ import { api } from "../../../../../convex/_generated/api";
 import PageEditor from "../../../../components/admin/PageEditor";
 import Admin from "../../../../layouts/Admin.astro";
 import { convex } from "../../../../lib/convex";
+import { adminSecret } from "../../../../lib/admin/utils";
 import { pageBlocks } from "../../../../lib/pageBlocks";
 
 const slug = Astro.params.slug ?? "";
-const page = await convex.query(api.pages.getBySlug, { slug });
+const page = await convex.query(api.pages.getWithDraft, { slug, secret: adminSecret() });
 if (!page) return Astro.redirect("/system-admin/pages");
 ---
 

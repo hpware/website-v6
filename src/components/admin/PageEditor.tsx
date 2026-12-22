@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import {
     ArrowDown,
     ArrowUp,
@@ -69,7 +69,11 @@ function openLinksOutside(event: MouseEvent) {
 const AUTOSAVE_DELAY = 800;
 
 const keyed = (blocks: PageBlock[]) => blocks.map((block) => ({ key: newId(), block }));
-const snapshotOf = (content: PageContent) => JSON.stringify(content);
+// Only the editable fields, so a stored draft's edited_at doesn't count as a change.
+const snapshotOf = ({ title, description, blocks }: PageContent) => JSON.stringify({ title, description, blocks });
+
+/** Image uploads report here, so the editor waits for them before saving, publishing or leaving. */
+const UploadTracker = createContext<(upload: Promise<unknown>) => void>(() => {});
 
 type Outcome = { ok: true; result: PageResponse } | { ok: false; error: string };
 
@@ -86,6 +90,13 @@ export default function PageEditor(props: Props) {
     const [inserting, setInserting] = useState<number | null>(null);
     const [view, setView] = useState<"edit" | "preview">("edit");
     const [mobile, setMobile] = useState(false);
+    const [uploads, setUploads] = useState(0);
+
+    function trackUpload(upload: Promise<unknown>) {
+        setUploads((count) => count + 1);
+        const done = () => setUploads((count) => count - 1);
+        upload.then(done, done);
+    }
 
     const content: PageContent = { title, description, blocks: blocks.map((item) => item.block) };
     const snapshot = snapshotOf(content);
@@ -147,13 +158,15 @@ export default function PageEditor(props: Props) {
         if (outcome) setSaveError(outcome.ok ? "" : outcome.error);
     }
 
-    // Edits save on their own shortly after typing stops. Drafts never touch the live page.
+    // Edits save on their own shortly after typing stops, once images have finished uploading.
+    // Drafts never touch the live page. Rechecked whenever a save lands, in case the editor
+    // went back to older content while it was in flight.
     useEffect(() => {
-        if (snapshot === savedRef.current) return;
+        if (snapshot === savedRef.current || uploads > 0) return;
         const draft = content;
         const timer = setTimeout(() => void save(draft), AUTOSAVE_DELAY);
         return () => clearTimeout(timer);
-    }, [snapshot]);
+    }, [snapshot, saved, uploads]);
 
     async function act(body: () => PageRequest, after?: (result: PageResponse) => void) {
         menu.current?.hidePopover();
@@ -164,7 +177,11 @@ export default function PageEditor(props: Props) {
     }
 
     async function publish() {
-        const problem = !title.trim() ? "The page needs a title." : blocksProblem(content.blocks);
+        const problem = uploads > 0
+            ? "Wait for the images to finish uploading."
+            : !title.trim()
+              ? "The page needs a title."
+              : blocksProblem(content.blocks);
         if (problem) {
             setActionError(problem);
             return;
@@ -179,13 +196,14 @@ export default function PageEditor(props: Props) {
         );
         if (!result?.status) return;
         setSaveError("");
+        refreshPreview();
         setLive(published);
         setStatus(result.status);
     }
 
     async function discard() {
         menu.current?.hidePopover();
-        if (!window.confirm("Throw away the changes and go back to the live page?")) return;
+        if (!window.confirm("Throw away the changes since the last publish?")) return;
         const result = await act(
             () => ({ intent: "discard", base: revision.current }),
             () => {
@@ -203,7 +221,9 @@ export default function PageEditor(props: Props) {
 
     async function changeStatus(intent: "unpublish" | "archive" | "republish") {
         const next = { unpublish: "draft", archive: "archived", republish: "published" } as const;
-        if (await act(() => ({ intent }))) setStatus(next[intent]);
+        if (!(await act(() => ({ intent })))) return;
+        setStatus(next[intent]);
+        refreshPreview();
     }
 
     async function remove() {
@@ -222,7 +242,7 @@ export default function PageEditor(props: Props) {
         }
     });
     const onBeforeUnload = useEffectEvent((event: BeforeUnloadEvent) => {
-        if ((unsaved || saving) && !leaving.current) event.preventDefault();
+        if ((unsaved || saving || uploads > 0) && !leaving.current) event.preventDefault();
     });
     useEffect(() => {
         const keyDown = (event: KeyboardEvent) => onKeyDown(event);
@@ -249,17 +269,18 @@ export default function PageEditor(props: Props) {
             firstPreview.current = false;
             return;
         }
-        const timer = setTimeout(() => {
-            // Only a finished page has a scroll position worth keeping. Reading it throws if
-            // the frame somehow ended up on another site; then the old position is kept.
-            try {
-                if (previewLoaded.current) previewScroll.current = frame.current?.contentWindow?.scrollY ?? 0;
-            } catch {}
-            previewLoaded.current = false;
-            setPreviewKey((key) => key + 1);
-        }, 400);
+        const timer = setTimeout(refreshPreview, 400);
         return () => clearTimeout(timer);
     }, [snapshot]);
+    function refreshPreview() {
+        // Only a finished page has a scroll position worth keeping. Reading it throws if
+        // the frame somehow ended up on another site; then the old position is kept.
+        try {
+            if (previewLoaded.current) previewScroll.current = frame.current?.contentWindow?.scrollY ?? 0;
+        } catch {}
+        previewLoaded.current = false;
+        setPreviewKey((key) => key + 1);
+    }
     useEffect(() => previewForm.current?.requestSubmit(), [previewKey]);
 
     // The hero headline follows the page title for as long as they match.
@@ -303,7 +324,7 @@ export default function PageEditor(props: Props) {
             : "Saved";
 
     return (
-        <>
+        <UploadTracker value={trackUpload}>
             <header className="sticky top-0 z-20 -mx-5 mb-6 flex flex-wrap items-center gap-2 bg-background/85 px-5 py-3 backdrop-blur">
                 <a href="/system-admin/pages" aria-label="All pages" className="admin-btn border-transparent px-2">
                     <ChevronLeft className="size-4" aria-hidden="true" />
@@ -340,7 +361,7 @@ export default function PageEditor(props: Props) {
                                 View live
                             </a>
                         )}
-                        {status !== "draft" && changed && (
+                        {changed && (
                             <button type="button" onClick={() => void discard()}>
                                 Discard changes
                             </button>
@@ -459,7 +480,7 @@ export default function PageEditor(props: Props) {
                     </form>
                 </div>
             </div>
-        </>
+        </UploadTracker>
     );
 }
 
@@ -621,6 +642,7 @@ function HeroFields({ block, slug, onChange }: { block: BlockOf<"hero">; slug: s
 
 function TextFields({ block, slug, onChange }: { block: BlockOf<"text">; slug: string; onChange: Update<BlockOf<"text">> }) {
     const [uploading, setUploading] = useState("");
+    const trackUpload = use(UploadTracker);
 
     // Pasted or dropped images get a placeholder where the cursor was, swapped for the
     // real Markdown once uploaded, so typing during the upload doesn't move them.
@@ -631,7 +653,9 @@ function TextFields({ block, slug, onChange }: { block: BlockOf<"text">; slug: s
         const swap = (text: string) => onChange((b) => ({ ...b, markdown: b.markdown.replace(placeholder, text) }));
         onChange((b) => ({ ...b, markdown: `${b.markdown.slice(0, at)}${placeholder}${b.markdown.slice(at)}` }));
         try {
-            const uploaded = await uploadFiles(images, `pages/${slug}`, setUploading);
+            const upload = uploadFiles(images, `pages/${slug}`, setUploading);
+            trackUpload(upload);
+            const uploaded = await upload;
             swap(uploaded.map((file) => `![](${file.publicUrl})`).join("\n\n"));
             setUploading("");
         } catch (caught) {
@@ -801,15 +825,29 @@ function LinksInput({ links, onChange }: { links: PageLink[]; onChange: (links: 
 
 function ImageInput(props: { label: string; slug: string; value: string; onChange: (url: string) => void }) {
     const [uploading, setUploading] = useState("");
+    const trackUpload = use(UploadTracker);
+    // Bumped by every new choice, so an older upload finishing late can't replace it.
+    const choice = useRef(0);
+
+    function type(url: string) {
+        choice.current++;
+        setUploading("");
+        props.onChange(url);
+    }
 
     async function upload(files: File[]) {
         if (files.length === 0) return;
+        const mine = ++choice.current;
+        const report = (message: string) => mine === choice.current && setUploading(message);
         try {
-            const [uploaded] = await uploadFiles(files.slice(0, 1), `pages/${props.slug}`, setUploading);
+            const upload = uploadFiles(files.slice(0, 1), `pages/${props.slug}`, report);
+            trackUpload(upload);
+            const [uploaded] = await upload;
+            if (mine !== choice.current) return;
             props.onChange(uploaded.publicUrl);
             setUploading("");
         } catch (caught) {
-            setUploading(caught instanceof Error ? caught.message : String(caught));
+            report(caught instanceof Error ? caught.message : String(caught));
         }
     }
 
@@ -820,7 +858,7 @@ function ImageInput(props: { label: string; slug: string; value: string; onChang
                 <input
                     type="url"
                     value={props.value}
-                    onChange={(event) => props.onChange(event.target.value)}
+                    onChange={(event) => type(event.target.value)}
                     placeholder="https://"
                     className="admin-input flex-1 font-mono text-sm"
                 />

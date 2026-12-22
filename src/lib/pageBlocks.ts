@@ -32,8 +32,11 @@ export function emptyBlock(type: BlockType): PageBlock {
     }
 }
 
+/** v5 landing pages' button. Stored in Chinese like every UI string and translated when rendered. */
+export const LEARN_MORE = "了解更多";
+
 /** v5 pages hold one Markdown body, optionally under a landing image. */
-export function pageBlocks(page: Doc<"pages">, learnMore = "Learn more"): PageBlock[] {
+export function pageBlocks(page: Omit<Doc<"pages">, "draft">): PageBlock[] {
     if (page.blocks) return page.blocks;
     const text: PageBlock = { type: "text", markdown: page.markdown_content };
     if (page.page_type !== "landing" || !page.landing_image) return [text];
@@ -43,20 +46,24 @@ export function pageBlocks(page: Doc<"pages">, learnMore = "Learn more"): PageBl
             title: page.title,
             subtitle: "",
             image: page.landing_image,
-            links: [{ label: learnMore, href: "#content" }],
+            links: [{ label: LEARN_MORE, href: "#content" }],
         },
         text,
     ];
 }
 
 /** Only web, mail and on-site links, so a stored href can never run script. "//host" isn't on-site. */
-export const SAFE_HREF = /^(https?:|mailto:|\/(?![/\\])|#)/i;
+const SAFE_HREF = /^(https?:|mailto:|\/(?![/\\])|#)/i;
+// Browsers drop tabs and newlines inside URLs, which would turn "/\n/host" into "//host".
+const CONTROL_OR_SPACE = /[\x00-\x20\x7f]/;
+
+const isSafeHref = (href: string) => !CONTROL_OR_SPACE.test(href.trim()) && SAFE_HREF.test(href.trim());
 
 export function visibleLinks(links: PageLink[]) {
-    return links.filter((link) => link.label.trim() && SAFE_HREF.test(link.href.trim()));
+    return links.filter((link) => link.label.trim() && isSafeHref(link.href));
 }
 
-export const isBadHref = (href: string) => href.trim() !== "" && !SAFE_HREF.test(href.trim());
+export const isBadHref = (href: string) => href.trim() !== "" && !isSafeHref(href);
 
 /** Why these blocks can't be saved, or "" if they can. */
 export function blocksProblem(blocks: PageBlock[]) {
@@ -64,7 +71,7 @@ export function blocksProblem(blocks: PageBlock[]) {
     for (const block of blocks) {
         if (block.type !== "hero" && block.type !== "cta") continue;
         const bad = block.links.find((link) => isBadHref(link.href));
-        if (bad) return `The link "${bad.href}" needs to start with https://, mailto:, / or #.`;
+        if (bad) return `The link "${bad.href}" needs to start with https://, mailto:, / or #, without spaces.`;
         const missing = block.links.find((link) => link.label.trim() && !link.href.trim());
         if (missing) return `The button "${missing.label}" needs a link.`;
     }

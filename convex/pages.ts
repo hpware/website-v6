@@ -35,7 +35,12 @@ const heading = (level: string, title: string) => title && `${level} ${title}`;
 function blockMarkdown(block: PageBlock): string[] {
   switch (block.type) {
     case "hero":
-      return [heading("#", block.title), block.subtitle, linksMarkdown(block.links)];
+      return [
+        heading("#", block.title),
+        block.image && `![${block.title}](${block.image})`,
+        block.subtitle,
+        linksMarkdown(block.links),
+      ];
     case "text":
       return [block.markdown];
     case "features":
@@ -65,7 +70,7 @@ function v5Fields(title: string, blocks: PageBlock[]) {
 
 // ============ QUERIES ============
 
-/** Unpublished edits stay out of the public queries. */
+/** Unpublished edits stay out of the queries anyone can call. The admin reads them with the secret. */
 function live(page: Doc<"pages">): Omit<Doc<"pages">, "draft"> {
   const { draft: _, ...rest } = page;
   return rest;
@@ -73,7 +78,15 @@ function live(page: Doc<"pages">): Omit<Doc<"pages">, "draft"> {
 
 export const list = query({
   args: {},
-  handler: async (ctx) => await ctx.db.query("pages").order("desc").collect(),
+  handler: async (ctx) => (await ctx.db.query("pages").order("desc").collect()).map(live),
+});
+
+export const listWithDrafts = query({
+  args: { secret: v.string() },
+  handler: async (ctx, args) => {
+    requireAdmin(args.secret);
+    return await ctx.db.query("pages").order("desc").collect();
+  },
 });
 
 export const listPublished = query({
@@ -89,7 +102,18 @@ export const listPublished = query({
 
 export const getBySlug = query({
   args: { slug: v.string() },
-  handler: async (ctx, args) => await findBySlug(ctx, args.slug),
+  handler: async (ctx, args) => {
+    const page = await findBySlug(ctx, args.slug);
+    return page && live(page);
+  },
+});
+
+export const getWithDraft = query({
+  args: { slug: v.string(), secret: v.string() },
+  handler: async (ctx, args) => {
+    requireAdmin(args.secret);
+    return await findBySlug(ctx, args.slug);
+  },
 });
 
 /** Used by the v5 site. */
@@ -128,6 +152,8 @@ export const getStats = query({
 // admin builds keep working against these functions. The block editor uses createWithBlocks / saveBlocks.
 
 async function insertDraft(ctx: MutationCtx, page: Omit<Doc<"pages">, "_id" | "_creationTime" | "status" | "created_at" | "updated_at">) {
+  // /system-admin/pages/new is the new-page form, so a page there could never be opened.
+  if (page.slug === "new") throw new ConvexError("The URL /pages/new/ is reserved. Pick another one.");
   // Slugs are public URLs, so enforce uniqueness before creating a draft.
   if (await findBySlug(ctx, page.slug)) {
     throw new ConvexError("A page with this slug already exists");
@@ -166,7 +192,7 @@ export const createWithBlocks = mutation({
   },
 });
 
-/** Edits the v5 fields directly, so the blocks no longer match them and are dropped. */
+/** Edits the v5 fields directly, so the blocks and any draft based on them no longer apply and are dropped. */
 export const update = mutation({
   args: {
     slug: v.string(),
@@ -181,6 +207,7 @@ export const update = mutation({
     await ctx.db.patch(page._id, {
       ...fields,
       blocks: undefined,
+      draft: undefined,
       revision: (page.revision ?? 0) + 1,
       updated_at: Date.now(),
     });

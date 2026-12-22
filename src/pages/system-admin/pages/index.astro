@@ -5,10 +5,10 @@ import BlockOutline from "../../../components/admin/BlockOutline.astro";
 import StatusBadge from "../../../components/admin/StatusBadge.astro";
 import Admin from "../../../layouts/Admin.astro";
 import { convex } from "../../../lib/convex";
-import { formatDate } from "../../../lib/admin/utils";
+import { adminSecret, formatDate } from "../../../lib/admin/utils";
 import { pageBlocks } from "../../../lib/pageBlocks";
 
-const pages = await convex.query(api.pages.list, {});
+const pages = await convex.query(api.pages.listWithDrafts, { secret: adminSecret() });
 ---
 
 <Admin title="Pages">

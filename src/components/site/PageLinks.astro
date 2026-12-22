@@ -1,10 +1,13 @@
 ---
-import { visibleLinks, type PageLink } from "../../lib/pageBlocks";
+import { createTranslator, type Locale } from "../../i18n";
+import { LEARN_MORE, visibleLinks, type PageLink } from "../../lib/pageBlocks";
 
 interface Props {
+    locale: Locale;
     links: PageLink[];
 }
 
+const T = createTranslator(Astro.props.locale);
 const links = visibleLinks(Astro.props.links);
 ---
 
@@ -21,7 +24,7 @@ const links = visibleLinks(Astro.props.links);
                             : "border border-current/25 hover:bg-current/10",
                     ]}
                 >
-                    {link.label}
+                    {link.label === LEARN_MORE ? T(LEARN_MORE) : link.label}
                 </a>
             ))}
         </div>

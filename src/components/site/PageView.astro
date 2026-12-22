@@ -30,6 +30,7 @@ const description =
 // A leading hero fills the first screen; "#content" jumps past it.
 const [first] = blocks;
 const leadingHero = first?.type === "hero" ? first : null;
+const headline = leadingHero?.title || page.title;
 // Pages without a hero still need a heading, unless their Markdown brings its own.
 const needsHeading = !leadingHero && !rendered.some((text) => text?.html.includes("<h1"));
 const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html ?? "" })).slice(leadingHero ? 1 : 0);
@@ -60,24 +61,24 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                         class="h-full w-full rounded-2xl object-cover shadow-lg"
                     />
                     <div class="absolute inset-4 flex flex-col items-center justify-end gap-5 rounded-2xl bg-linear-to-t from-black/70 via-black/10 to-transparent px-6 pb-16 text-center text-white">
-                        <h1 class="max-w-4xl text-4xl font-bold text-balance sm:text-6xl">{leadingHero.title}</h1>
+                        <h1 class="max-w-4xl text-4xl font-bold text-balance sm:text-6xl">{headline}</h1>
                         {leadingHero.subtitle && (
                             <p class="max-w-2xl text-lg text-pretty whitespace-pre-line opacity-90 sm:text-xl">
                                 {leadingHero.subtitle}
                             </p>
                         )}
-                        <Links links={leadingHero.links} />
+                        <Links locale={locale} links={leadingHero.links} />
                     </div>
                 </section>
             ) : (
                 <section class="mx-auto flex min-h-[70svh] max-w-4xl flex-col items-center justify-center gap-6 py-16 text-center">
-                    <h1 class="text-4xl font-bold text-balance sm:text-6xl">{leadingHero.title}</h1>
+                    <h1 class="text-4xl font-bold text-balance sm:text-6xl">{headline}</h1>
                     {leadingHero.subtitle && (
                         <p class="max-w-2xl text-lg text-pretty whitespace-pre-line text-muted-foreground sm:text-xl">
                             {leadingHero.subtitle}
                         </p>
                     )}
-                    <Links links={leadingHero.links} />
+                    <Links locale={locale} links={leadingHero.links} />
                 </section>
             ))
     }
@@ -92,11 +93,11 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                         return (
                             <section class="mx-auto flex max-w-4xl flex-col items-center gap-5 py-16 text-center">
                                 {block.image && <img src={block.image} alt="" loading="lazy" class="w-full rounded-2xl object-cover shadow-lg" />}
-                                <h2 class="text-3xl font-bold text-balance sm:text-5xl">{block.title}</h2>
+                                {block.title && <h2 class="text-3xl font-bold text-balance sm:text-5xl">{block.title}</h2>}
                                 {block.subtitle && (
                                     <p class="max-w-2xl text-lg text-pretty whitespace-pre-line text-muted-foreground">{block.subtitle}</p>
                                 )}
-                                <Links links={block.links} />
+                                <Links locale={locale} links={block.links} />
                             </section>
                         );
                     case "text":
@@ -107,20 +108,23 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                                 </Prose>
                             </article>
                         );
-                    case "features":
+                    case "features": {
+                        // Without a section heading, the items are the section's headings.
+                        const Item = block.title ? "h3" : "h2";
                         return (
                             <section class="mx-auto max-w-5xl py-12">
                                 {block.title && <h2 class="mb-6 text-center text-3xl font-bold text-balance">{block.title}</h2>}
                                 <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     {block.items.map((item) => (
                                         <li class="rounded-2xl border border-current/10 p-6">
-                                            <h3 class="text-lg font-bold">{item.title}</h3>
+                                            <Item class="text-lg font-bold">{item.title}</Item>
                                             {item.body && <p class="mt-2 whitespace-pre-line text-muted-foreground">{item.body}</p>}
                                         </li>
                                     ))}
                                 </ul>
                             </section>
                         );
+                    }
                     case "image":
                         return (
                             block.src && (
@@ -150,9 +154,9 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                     case "cta":
                         return (
                             <section class="mx-auto my-12 flex max-w-5xl flex-col items-center gap-4 rounded-3xl bg-primary/10 px-6 py-14 text-center">
-                                <h2 class="text-3xl font-bold text-balance">{block.title}</h2>
+                                {block.title && <h2 class="text-3xl font-bold text-balance">{block.title}</h2>}
                                 {block.body && <p class="max-w-2xl text-pretty whitespace-pre-line text-muted-foreground">{block.body}</p>}
-                                <Links links={block.links} />
+                                <Links locale={locale} links={block.links} />
                             </section>
                         );
                 }

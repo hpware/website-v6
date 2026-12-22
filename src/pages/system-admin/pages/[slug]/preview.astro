@@ -3,12 +3,13 @@
 import { api } from "../../../../../convex/_generated/api";
 import PageView from "../../../../components/site/PageView.astro";
 import { convex } from "../../../../lib/convex";
+import { adminSecret } from "../../../../lib/admin/utils";
 import { pageBlocks, type PageBlock } from "../../../../lib/pageBlocks";
 
 type Draft = { title: string; description: string; blocks: PageBlock[] };
 
 const slug = Astro.params.slug ?? "";
-const page = await convex.query(api.pages.getBySlug, { slug });
+const page = await convex.query(api.pages.getWithDraft, { slug, secret: adminSecret() });
 if (!page) return Astro.redirect("/system-admin/pages");
 
 let blocks = page.draft?.blocks ?? pageBlocks(page);
