@@ -11,6 +11,12 @@ export type PageRequest =
     | { intent: "status"; status: Doc<"pages">["status"] }
     | { intent: "delete" };
 
+const statusMutations = {
+    published: api.pages.publish,
+    draft: api.pages.unpublish,
+    archived: api.pages.archive,
+};
+
 export const POST: APIRoute = async ({ params, request }) => {
     const slug = params.slug ?? "";
     const secret = adminSecret();
@@ -21,7 +27,7 @@ export const POST: APIRoute = async ({ params, request }) => {
                 if (!body.title.trim()) throw new Error("The page needs a title.");
                 const problem = blocksProblem(body.blocks);
                 if (problem) throw new Error(problem);
-                await convex.mutation(api.pages.update, {
+                await convex.mutation(api.pages.saveBlocks, {
                     secret,
                     slug,
                     title: body.title.trim(),
@@ -30,7 +36,7 @@ export const POST: APIRoute = async ({ params, request }) => {
                 });
                 break;
             case "status":
-                await convex.mutation(api.pages.setStatus, { secret, slug, status: body.status });
+                await convex.mutation(statusMutations[body.status], { secret, slug });
                 break;
             case "delete":
                 await convex.mutation(api.pages.remove, { secret, slug });

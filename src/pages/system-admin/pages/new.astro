@@ -19,7 +19,7 @@ if (Astro.request.method === "POST") {
     try {
         if (!title) throw new Error("The page needs a title.");
         requireSlug(slug);
-        await convex.mutation(api.pages.create, {
+        await convex.mutation(api.pages.createWithBlocks, {
             secret: adminSecret(),
             slug,
             title,

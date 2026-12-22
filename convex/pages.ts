@@ -1,7 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { query, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { requireAdmin } from "./adminAuth";
 import { pageBlock, type PageBlock } from "./schema";
+
+const pageType = v.union(v.literal("landing"), v.literal("simple"), v.literal("info"));
 
 function findBySlug(ctx: QueryCtx, slug: string) {
   return ctx.db
@@ -114,8 +117,35 @@ export const getStats = query({
 });
 
 // ============ MUTATIONS ============
+// create / update / publish / unpublish / archive keep their v5-field arguments, so older
+// admin builds keep working against these functions. The block editor uses createWithBlocks / saveBlocks.
+
+async function insertDraft(ctx: MutationCtx, page: Omit<Doc<"pages">, "_id" | "_creationTime" | "status" | "created_at" | "updated_at">) {
+  // Slugs are public URLs, so enforce uniqueness before creating a draft.
+  if (await findBySlug(ctx, page.slug)) {
+    throw new ConvexError("A page with this slug already exists");
+  }
+  const now = Date.now();
+  return await ctx.db.insert("pages", { ...page, status: "draft", created_at: now, updated_at: now });
+}
 
 export const create = mutation({
+  args: {
+    title: v.string(),
+    slug: v.string(),
+    page_type: pageType,
+    markdown_content: v.string(),
+    landing_image: v.optional(v.string()),
+    writer: v.string(),
+    secret: v.string(),
+  },
+  handler: async (ctx, { secret, ...page }) => {
+    requireAdmin(secret);
+    return await insertDraft(ctx, page);
+  },
+});
+
+export const createWithBlocks = mutation({
   args: {
     title: v.string(),
     slug: v.string(),
@@ -123,25 +153,29 @@ export const create = mutation({
     writer: v.string(),
     secret: v.string(),
   },
-  handler: async (ctx, { secret, ...args }) => {
+  handler: async (ctx, { secret, ...page }) => {
     requireAdmin(secret);
-    // Slugs are public URLs, so enforce uniqueness before creating a draft.
-    if (await findBySlug(ctx, args.slug)) {
-      throw new ConvexError("A page with this slug already exists");
-    }
-
-    const now = Date.now();
-    return await ctx.db.insert("pages", {
-      ...args,
-      ...v5Fields(args.title, args.blocks),
-      status: "draft",
-      created_at: now,
-      updated_at: now,
-    });
+    return await insertDraft(ctx, { ...page, ...v5Fields(page.title, page.blocks) });
   },
 });
 
+/** Edits the v5 fields directly, so the blocks no longer match them and are dropped. */
 export const update = mutation({
+  args: {
+    slug: v.string(),
+    title: v.string(),
+    page_type: pageType,
+    markdown_content: v.string(),
+    landing_image: v.optional(v.string()),
+    secret: v.string(),
+  },
+  handler: async (ctx, { slug, secret, ...fields }) => {
+    const page = await requirePage(ctx, secret, slug);
+    await ctx.db.patch(page._id, { ...fields, blocks: undefined, updated_at: Date.now() });
+  },
+});
+
+export const saveBlocks = mutation({
   args: {
     slug: v.string(),
     title: v.string(),
@@ -160,16 +194,28 @@ export const update = mutation({
   },
 });
 
-/** draft: hidden, published: live, archived: still online but marked as no longer maintained. */
-export const setStatus = mutation({
-  args: {
-    slug: v.string(),
-    status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
-    secret: v.string(),
-  },
+export const publish = mutation({
+  args: { slug: v.string(), secret: v.string() },
   handler: async (ctx, args) => {
     const page = await requirePage(ctx, args.secret, args.slug);
-    await ctx.db.patch(page._id, { status: args.status, updated_at: Date.now() });
+    await ctx.db.patch(page._id, { status: "published", updated_at: Date.now() });
+  },
+});
+
+export const unpublish = mutation({
+  args: { slug: v.string(), secret: v.string() },
+  handler: async (ctx, args) => {
+    const page = await requirePage(ctx, args.secret, args.slug);
+    await ctx.db.patch(page._id, { status: "draft", updated_at: Date.now() });
+  },
+});
+
+/** Keeps the page online but marks it as no longer maintained. */
+export const archive = mutation({
+  args: { slug: v.string(), secret: v.string() },
+  handler: async (ctx, args) => {
+    const page = await requirePage(ctx, args.secret, args.slug);
+    await ctx.db.patch(page._id, { status: "archived", updated_at: Date.now() });
   },
 });
 
