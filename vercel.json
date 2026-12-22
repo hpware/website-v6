@@ -23,6 +23,12 @@
     ],
     "redirects": [
         {
+            "source": "/:path*",
+            "has": [{ "type": "host", "value": "v6.yuanhau.com" }],
+            "destination": "https://yuanhau.com/:path*",
+            "permanent": true
+        },
+        {
             "source": "/blog/:path*",
             "destination": "/zh-TW/blog/:path*",
             "permanent": false

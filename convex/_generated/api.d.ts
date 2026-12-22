@@ -21,6 +21,7 @@ import type * as comments from "../comments.js";
 import type * as galleries from "../galleries.js";
 import type * as openrouter from "../openrouter.js";
 import type * as pages from "../pages.js";
+import type * as pcbs from "../pcbs.js";
 import type * as photoMeta from "../photoMeta.js";
 import type * as slopReports from "../slopReports.js";
 import type * as todos from "../todos.js";
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   galleries: typeof galleries;
   openrouter: typeof openrouter;
   pages: typeof pages;
+  pcbs: typeof pcbs;
   photoMeta: typeof photoMeta;
   slopReports: typeof slopReports;
   todos: typeof todos;
