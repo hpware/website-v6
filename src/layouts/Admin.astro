@@ -5,41 +5,76 @@ import {
     Ban,
     CircuitBoard,
     HardDrive,
+    House,
     Images,
     KeyRound,
     LayoutDashboard,
     LogOut,
     NotebookText,
+    Plus,
 } from "@lucide/astro";
-import Header from "../components/Header.astro";
 import { SITE_NAME } from "../consts";
 
 interface Props {
     title: string;
     /** Shown as a red notice above the content. */
     error?: string;
-    /** Login page: no tabs or sign-out button. */
+    /** Login page: no sidebar or sign-out button. */
     bare?: boolean;
 }
 
 const { title, error, bare = false } = Astro.props;
 const { toast } = Astro.locals;
 const path = Astro.url.pathname;
-const tabs = [
-    { name: "Dashboard", icon: LayoutDashboard, url: "/system-admin" },
-    { name: "Pages", icon: NotebookText, url: "/system-admin/pages" },
-    { name: "Photos", icon: Images, url: "/system-admin/photos" },
-    { name: "PCBs", icon: CircuitBoard, url: "/system-admin/pcbs" },
-    { name: "Storage", icon: HardDrive, url: "/system-admin/storage" },
-    { name: "Passkeys", icon: KeyRound, url: "/system-admin/passkeys" },
-    { name: "Slopblock", icon: Ban, url: "/system-admin/slopblock" },
+const here = path.replace(/\/+$/, "") || "/";
+
+const isActive = (url: string) => {
+    if (url === "/system-admin") return here === "/system-admin";
+    if (url === "/system-admin/pages") {
+        return here.startsWith(url) && here !== "/system-admin/pages/new";
+    }
+    if (url === "/system-admin/photos") {
+        return here.startsWith(url) && here !== "/system-admin/photos/new";
+    }
+    return here === url || here.startsWith(`${url}/`);
+};
+
+const groups = [
+    {
+        title: "後台系統",
+        links: [
+            { name: "主頁", icon: LayoutDashboard, url: "/system-admin" },
+            { name: "通行密鑰", icon: KeyRound, url: "/system-admin/passkeys" },
+        ],
+    },
+    {
+        title: "網頁系統",
+        links: [
+            { name: "全部頁面", icon: NotebookText, url: "/system-admin/pages" },
+            { name: "新增頁面", icon: Plus, url: "/system-admin/pages/new" },
+            { name: "電路板", icon: CircuitBoard, url: "/system-admin/pcbs" },
+        ],
+    },
+    {
+        title: "相片系統",
+        links: [
+            { name: "全部相簿", icon: Images, url: "/system-admin/photos" },
+            { name: "新增相簿", icon: Plus, url: "/system-admin/photos/new" },
+        ],
+    },
+    {
+        title: "系統工具",
+        links: [
+            { name: "儲存空間", icon: HardDrive, url: "/system-admin/storage" },
+            { name: "Slopblock", icon: Ban, url: "/system-admin/slopblock" },
+        ],
+    },
 ];
-const isActive = (url: string) =>
-    url === "/system-admin" ? path === "/system-admin" || path === "/system-admin/" : path.startsWith(url);
+const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -47,53 +82,65 @@ const isActive = (url: string) =>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <title>{title} | {SITE_NAME} admin</title>
         <script is:inline>
-            (() => {
-                const theme =
-                    localStorage.getItem("theme") ??
-                    (window.matchMedia("(prefers-color-scheme: dark)").matches
-                        ? "dark"
-                        : "light");
-                document.documentElement.classList.toggle("dark", theme === "dark");
-                document.documentElement.dataset.theme = theme;
-            })();
+            // The old admin was always dark; keep it that way here.
+            document.documentElement.classList.add("dark");
+            document.documentElement.dataset.theme = "dark";
         </script>
         <Font cssVariable="--font-atkinson" preload />
     </head>
     <body>
-        {/* /system-admin has no translated pages, so the language link points home. */}
-        <Header locale="en" translationPath="/" />
-
-        <main class="mx-auto max-w-5xl px-4 pt-24 pb-20">
-            {
-                !bare && (
-                    <nav class="mb-8 flex flex-row flex-wrap items-center gap-1 rounded-2xl border border-gray-300/30 px-2 py-1">
-                        {tabs.map((tab) => (
-                            <a
-                                href={tab.url}
-                                title={tab.name}
-                                aria-current={isActive(tab.url) ? "page" : undefined}
-                                class="flex h-10 items-center gap-1.5 rounded-lg px-2 transition-colors hover:bg-gray-500/20 aria-[current=page]:bg-gray-500/15 aria-[current=page]:font-bold"
-                            >
-                                <tab.icon class="size-5 shrink-0" aria-hidden="true" />
-                                <span class="hidden sm:inline">{tab.name}</span>
-                            </a>
+        {
+            !bare && (
+                <aside class="sidebar">
+                    <div class="sidebar-header">
+                        <h1>管理中心</h1>
+                        <p>嗨！管理員，歡迎回來~</p>
+                    </div>
+                    <hr />
+                    <nav class="nav">
+                        {groups.map((group) => (
+                            <div class="nav-group">
+                                <h4>{group.title}</h4>
+                                {group.links.map((link) => (
+                                    <a
+                                        href={link.url}
+                                        class:list={["nav-link", { active: isActive(link.url) }]}
+                                        aria-current={isActive(link.url) ? "page" : undefined}
+                                    >
+                                        <link.icon class="size-4 shrink-0" aria-hidden="true" />
+                                        <span>{link.name}</span>
+                                    </a>
+                                ))}
+                                <hr />
+                            </div>
                         ))}
-                        <form method="post" action="/system-admin/logout" class="ml-auto">
-                            <button
-                                type="submit"
-                                title="Sign out"
-                                class="flex h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 transition-colors hover:bg-gray-500/20"
-                            >
-                                <LogOut class="size-5" aria-hidden="true" />
-                                <span class="hidden sm:inline">Sign out</span>
-                            </button>
-                        </form>
+                        <div class="nav-group">
+                            <h4>其他</h4>
+                            <a href="/" class="nav-link">
+                                <House class="size-4 shrink-0" aria-hidden="true" />
+                                <span>返回首頁</span>
+                            </a>
+                            <form method="post" action="/system-admin/logout">
+                                <button type="submit" class="nav-link w-full cursor-pointer">
+                                    <LogOut class="size-4 shrink-0" aria-hidden="true" />
+                                    <span>登出</span>
+                                </button>
+                            </form>
+                        </div>
+                        <footer class="sidebar-footer">
+                            <span>&copy; {year} 愛樂塢</span>
+                            <span>v6</span>
+                        </footer>
                     </nav>
-                )
-            }
+                </aside>
+            )
+        }
+
+        <main class:list={["main-content", { bare }]}>
             {error && <p class="admin-notice admin-notice-error mb-6">{error}</p>}
             <slot />
         </main>
+
         {toast && <p role="status" class="admin-toast">{toast}</p>}
 
         <script>
@@ -107,3 +154,143 @@ const isActive = (url: string) =>
         </script>
     </body>
 </html>
+
+<style>
+    :global(body) {
+        margin: 0;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 999;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        width: 250px;
+        height: 100vh;
+        padding: 1.5rem;
+        overflow-y: auto;
+        color: #fff;
+        background-color: #1a1a1a;
+        border-right: 1px solid #333;
+        scrollbar-width: none;
+    }
+
+    .sidebar-header {
+        text-align: left;
+    }
+
+    .sidebar-header h1 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+
+    .sidebar-header p {
+        margin: 0.25rem 0 0;
+        font-size: 0.85rem;
+        color: #cbcbcb;
+    }
+
+    .sidebar hr {
+        width: 95%;
+        margin: 4px auto;
+        padding: 0;
+        border: 0;
+        border-top: 1px solid #3a3a3a;
+    }
+
+    .nav {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+
+    .nav-group {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+
+    .nav-group h4 {
+        align-self: flex-start;
+        margin: 0.75rem 0 0.25rem 0.4rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: #cbcbcb;
+    }
+
+    .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 95%;
+        margin: 5px 0;
+        padding: 0.75rem 1.5rem;
+        font-family: inherit;
+        font-size: 0.9em;
+        color: #fff;
+        text-align: left;
+        text-decoration: none;
+        background-color: #7b7b7b60;
+        border: 0;
+        border-left: 3px solid transparent;
+        border-radius: 0;
+        transition: all 300ms ease-in-out;
+    }
+
+    .nav-link:hover {
+        color: #e0e0e0;
+        background: rgba(255, 255, 255, 0.1);
+        border-left-color: #e0e0e0;
+    }
+
+    .nav-link.active {
+        color: #75bfff;
+        background: rgba(255, 255, 255, 0.05);
+        border-left-color: #75bfff;
+    }
+
+    .sidebar-footer {
+        display: flex;
+        justify-content: space-between;
+        width: 95%;
+        margin: 1rem 0 2rem;
+        font-size: 0.75rem;
+        color: #8b8b8b;
+    }
+
+    .main-content {
+        flex: 1;
+        min-height: 100vh;
+        width: calc(100% - 250px);
+        margin-left: 250px;
+        padding: 20px;
+    }
+
+    .main-content.bare {
+        width: 100%;
+        margin-left: 0;
+        padding: 20px;
+    }
+
+    @media (max-width: 800px) {
+        .sidebar {
+            position: static;
+            width: 100%;
+            height: auto;
+            border-right: 0;
+            border-bottom: 1px solid #333;
+        }
+
+        .main-content {
+            width: 100%;
+            min-height: 0;
+            margin-left: 0;
+        }
+    }
+</style>
