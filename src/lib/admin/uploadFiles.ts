@@ -80,6 +80,15 @@ export async function uploadFiles(
         files.push(await shrinkImage(isHeic(file) ? await heicToJpeg(file) : file));
     }
 
+    const uploaded = await uploadOriginalFiles(files, prefix, onProgress);
+    return uploaded.map((upload, index) => ({ ...upload, camera: cameras[index] }));
+}
+
+export async function uploadOriginalFiles(
+    files: File[],
+    prefix: string,
+    onProgress?: (message: string) => void,
+): Promise<Uploaded[]> {
     const signed = await postJson<SignedUpload[]>("/system-admin/api/uploads", {
         prefix,
         files: files.map((file) => ({ name: file.name, type: file.type })),
@@ -100,7 +109,7 @@ export async function uploadFiles(
                 throw new Error(`Uploading ${file.name} failed${response ? ` (${response.status})` : ""}. Is CORS set up on the bucket?`);
             }
             onProgress?.(`Uploading ${++done} / ${files.length}...`);
-            return { key: upload.key, publicUrl: upload.publicUrl, name: file.name, camera: cameras[index] };
+            return { key: upload.key, publicUrl: upload.publicUrl, name: file.name };
         }),
     );
 }
