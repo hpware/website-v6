@@ -1,5 +1,5 @@
 ---
-// The real public page. The editor POSTs its unsaved state here to preview it live.
+// The real public page, showing the draft if there is one. The editor POSTs its state here to preview it live.
 import { api } from "../../../../../convex/_generated/api";
 import PageView from "../../../../components/site/PageView.astro";
 import { convex } from "../../../../lib/convex";
@@ -11,8 +11,8 @@ const slug = Astro.params.slug ?? "";
 const page = await convex.query(api.pages.getBySlug, { slug });
 if (!page) return Astro.redirect("/system-admin/pages");
 
-let blocks = pageBlocks(page);
-let shown = page;
+let blocks = page.draft?.blocks ?? pageBlocks(page);
+let shown = page.draft ? { ...page, ...page.draft } : page;
 if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     try {

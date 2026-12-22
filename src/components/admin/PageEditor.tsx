@@ -29,7 +29,7 @@ import {
     type PageBlock,
     type PageLink,
 } from "../../lib/pageBlocks";
-import type { PageRequest } from "../../pages/system-admin/api/pages/[slug]";
+import type { PageContent, PageRequest, PageResponse } from "../../pages/system-admin/api/pages/[slug]";
 
 type Status = "draft" | "published" | "archived";
 type BlockOf<T extends BlockType> = Extract<PageBlock, { type: T }>;
@@ -38,9 +38,9 @@ type Update<B> = (update: (block: B) => B) => void;
 interface Props {
     slug: string;
     status: Status;
-    title: string;
-    description: string;
-    blocks: PageBlock[];
+    live: PageContent;
+    draft: (PageContent & { edited_at: number }) | null;
+    revision: number;
 }
 
 const ICONS: Record<BlockType, LucideIcon> = {
@@ -66,64 +66,150 @@ function openLinksOutside(event: MouseEvent) {
     window.open(new URL(href, link.baseURI).href, "_blank", "noopener");
 }
 
+const AUTOSAVE_DELAY = 800;
+
+const keyed = (blocks: PageBlock[]) => blocks.map((block) => ({ key: newId(), block }));
+const snapshotOf = (content: PageContent) => JSON.stringify(content);
+
+type Outcome = { ok: true; result: PageResponse } | { ok: false; error: string };
+
 export default function PageEditor(props: Props) {
     const { slug } = props;
-    const [title, setTitle] = useState(props.title);
-    const [description, setDescription] = useState(props.description);
-    const [blocks, setBlocks] = useState(() =>
-        props.blocks.map((block) => ({ key: newId(), block })),
-    );
+    const start = props.draft ?? props.live;
+    const [title, setTitle] = useState(start.title);
+    const [description, setDescription] = useState(start.description);
+    const [blocks, setBlocks] = useState(() => keyed(start.blocks));
     const [status, setStatus] = useState(props.status);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState("");
+    const [actionError, setActionError] = useState("");
     const [inserting, setInserting] = useState<number | null>(null);
     const [view, setView] = useState<"edit" | "preview">("edit");
     const [mobile, setMobile] = useState(false);
 
-    const snapshot = JSON.stringify({ title, description, blocks: blocks.map((item) => item.block) });
-    const [saved, setSaved] = useState(snapshot);
-    const dirty = snapshot !== saved;
+    const content: PageContent = { title, description, blocks: blocks.map((item) => item.block) };
+    const snapshot = snapshotOf(content);
+    // What the server holds: the draft (saved) and the live page.
+    const [saved, setSaved] = useState(() => snapshotOf(start));
+    const [live, setLive] = useState(props.live);
+    const liveSnapshot = snapshotOf(live);
+    // The live page as of the last finished request, for requests queued behind a publish.
+    const liveRef = useRef(live);
+    const unsaved = snapshot !== saved;
+    const changed = snapshot !== liveSnapshot;
+
+    // Requests run one at a time. Each builds its body when it runs, so it sends the latest
+    // revision and can skip itself if it's no longer needed.
+    const queue = useRef(Promise.resolve());
+    const revision = useRef(props.revision);
+    const savedRef = useRef(saved);
+    // Bumped when the editor is reset to the live page; saves queued before that are dropped.
+    const generation = useRef(0);
     const leaving = useRef(false);
     const menu = useRef<HTMLDivElement>(null);
 
-    async function send(body: PageRequest) {
-        setBusy(true);
-        setError("");
-        try {
-            await postJson(`/system-admin/api/pages/${slug}`, body);
-            return true;
-        } catch (caught) {
-            setError(caught instanceof Error ? caught.message : String(caught));
-            return false;
-        } finally {
-            setBusy(false);
-        }
+    /** after runs before the next queued request does, so that one sees what this one changed. */
+    function request(body: () => PageRequest | null, after?: (result: PageResponse) => void) {
+        return new Promise<Outcome | null>((resolve) => {
+            queue.current = queue.current.then(async () => {
+                const sent = body();
+                if (!sent) return resolve(null);
+                setSaving(true);
+                try {
+                    const result = await postJson<PageResponse>(`/system-admin/api/pages/${slug}`, sent);
+                    if (result.base !== undefined) revision.current = result.base;
+                    after?.(result);
+                    resolve({ ok: true, result });
+                } catch (caught) {
+                    resolve({ ok: false, error: caught instanceof Error ? caught.message : String(caught) });
+                } finally {
+                    setSaving(false);
+                }
+            });
+        });
     }
 
-    async function save() {
-        const sent = snapshot;
-        const list = blocks.map((item) => item.block);
-        const problem = blocksProblem(list);
-        if (problem) {
-            setError(problem);
-            return false;
-        }
-        const ok = await send({ intent: "save", title, description, blocks: list });
-        if (ok) setSaved(sent);
-        return ok;
+    function markSaved(next: string) {
+        savedRef.current = next;
+        setSaved(next);
     }
 
-    async function changeStatus(next: Status) {
+    async function save(draft: PageContent) {
+        const sent = snapshotOf(draft);
+        const queuedIn = generation.current;
+        const outcome = await request(
+            () =>
+                sent === savedRef.current || queuedIn !== generation.current
+                    ? null
+                    : { intent: "save", base: revision.current, ...draft },
+            () => markSaved(sent),
+        );
+        if (outcome) setSaveError(outcome.ok ? "" : outcome.error);
+    }
+
+    // Edits save on their own shortly after typing stops. Drafts never touch the live page.
+    useEffect(() => {
+        if (snapshot === savedRef.current) return;
+        const draft = content;
+        const timer = setTimeout(() => void save(draft), AUTOSAVE_DELAY);
+        return () => clearTimeout(timer);
+    }, [snapshot]);
+
+    async function act(body: () => PageRequest, after?: (result: PageResponse) => void) {
         menu.current?.hidePopover();
-        // Publishing publishes the edits too; taking a page down shouldn't push them live first.
-        if (next === "published" && dirty && !(await save())) return;
-        if (await send({ intent: "status", status: next })) setStatus(next);
+        const outcome = await request(body, after);
+        if (!outcome) return null;
+        setActionError(outcome.ok ? "" : outcome.error);
+        return outcome.ok ? outcome.result : null;
+    }
+
+    async function publish() {
+        const problem = !title.trim() ? "The page needs a title." : blocksProblem(content.blocks);
+        if (problem) {
+            setActionError(problem);
+            return;
+        }
+        const published = content;
+        const result = await act(
+            () => ({ intent: "publish", base: revision.current, ...published }),
+            () => {
+                liveRef.current = published;
+                markSaved(snapshotOf(published));
+            },
+        );
+        if (!result?.status) return;
+        setSaveError("");
+        setLive(published);
+        setStatus(result.status);
+    }
+
+    async function discard() {
+        menu.current?.hidePopover();
+        if (!window.confirm("Throw away the changes and go back to the live page?")) return;
+        const result = await act(
+            () => ({ intent: "discard", base: revision.current }),
+            () => {
+                generation.current++;
+                markSaved(snapshotOf(liveRef.current));
+            },
+        );
+        if (!result) return;
+        const reset = liveRef.current;
+        setSaveError("");
+        setTitle(reset.title);
+        setDescription(reset.description);
+        setBlocks(keyed(reset.blocks));
+    }
+
+    async function changeStatus(intent: "unpublish" | "archive" | "republish") {
+        const next = { unpublish: "draft", archive: "archived", republish: "published" } as const;
+        if (await act(() => ({ intent }))) setStatus(next[intent]);
     }
 
     async function remove() {
         menu.current?.hidePopover();
         if (!window.confirm("Delete this page for good?")) return;
-        if (await send({ intent: "delete" })) {
+        if (await act(() => ({ intent: "delete" }))) {
             leaving.current = true;
             window.location.assign("/system-admin/pages");
         }
@@ -132,11 +218,11 @@ export default function PageEditor(props: Props) {
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
         if ((event.metaKey || event.ctrlKey) && event.key === "s") {
             event.preventDefault();
-            if (dirty && !busy) void save();
+            void save(content);
         }
     });
     const onBeforeUnload = useEffectEvent((event: BeforeUnloadEvent) => {
-        if (dirty && !leaving.current) event.preventDefault();
+        if ((unsaved || saving) && !leaving.current) event.preventDefault();
     });
     useEffect(() => {
         const keyDown = (event: KeyboardEvent) => onKeyDown(event);
@@ -208,7 +294,13 @@ export default function PageEditor(props: Props) {
     };
 
     const liveUrl = `/en/pages/${slug}/`;
-    const state = busy ? "Saving…" : dirty ? "Unsaved changes" : "Saved";
+    const state = saveError && unsaved
+        ? "Not saved"
+        : saving || unsaved
+          ? "Saving…"
+          : status !== "draft" && changed
+            ? "Unpublished changes"
+            : "Saved";
 
     return (
         <>
@@ -234,23 +326,9 @@ export default function PageEditor(props: Props) {
                             </button>
                         ))}
                     </div>
-                    <button
-                        type="button"
-                        className={status === "draft" ? "admin-btn" : "admin-btn admin-btn-primary"}
-                        disabled={!dirty || busy}
-                        onClick={() => void save()}
-                        title="⌘S"
-                    >
-                        Save
-                    </button>
-                    {status === "draft" && (
-                        <button
-                            type="button"
-                            className="admin-btn admin-btn-primary"
-                            disabled={busy}
-                            onClick={() => void changeStatus("published")}
-                        >
-                            Publish
+                    {(status === "draft" || changed) && (
+                        <button type="button" className="admin-btn admin-btn-primary" onClick={() => void publish()}>
+                            {status === "draft" ? "Publish" : "Publish changes"}
                         </button>
                     )}
                     <button type="button" className="admin-btn px-2" popoverTarget="page-menu" aria-label="More">
@@ -262,18 +340,23 @@ export default function PageEditor(props: Props) {
                                 View live
                             </a>
                         )}
+                        {status !== "draft" && changed && (
+                            <button type="button" onClick={() => void discard()}>
+                                Discard changes
+                            </button>
+                        )}
                         {status === "archived" && (
-                            <button type="button" onClick={() => void changeStatus("published")}>
+                            <button type="button" onClick={() => void changeStatus("republish")}>
                                 Republish
                             </button>
                         )}
                         {status === "published" && (
-                            <button type="button" onClick={() => void changeStatus("archived")}>
+                            <button type="button" onClick={() => void changeStatus("archive")}>
                                 Archive
                             </button>
                         )}
                         {status !== "draft" && (
-                            <button type="button" onClick={() => void changeStatus("draft")}>
+                            <button type="button" onClick={() => void changeStatus("unpublish")}>
                                 Unpublish
                             </button>
                         )}
@@ -282,9 +365,9 @@ export default function PageEditor(props: Props) {
                         </button>
                     </div>
                 </div>
-                {error && (
+                {(actionError || saveError) && (
                     <p role="alert" className="admin-notice admin-notice-error basis-full">
-                        {error}
+                        {actionError || saveError}
                     </p>
                 )}
             </header>

@@ -56,6 +56,17 @@ export default defineSchema({
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
     description: v.optional(v.string()), // Meta description; falls back to the first text on the page
     blocks: v.optional(v.array(pageBlock)),
+    // Goes up on every content change, so an editor working from an older version can't overwrite it.
+    revision: v.optional(v.number()),
+    // Edits the editor saved but hasn't published yet. The fields above are what's live.
+    draft: v.optional(
+      v.object({
+        title: v.string(),
+        description: v.string(),
+        blocks: v.array(pageBlock),
+        edited_at: v.number(),
+      }),
+    ),
     // The v5 site's fields. Every save also writes the blocks into them (see v5Fields in pages.ts),
     // so v5 keeps working. Pages without blocks are read from them (see pageBlocks()).
     page_type: v.union(v.literal("landing"), v.literal("simple"), v.literal("info")),

@@ -65,6 +65,12 @@ function v5Fields(title: string, blocks: PageBlock[]) {
 
 // ============ QUERIES ============
 
+/** Unpublished edits stay out of the public queries. */
+function live(page: Doc<"pages">): Omit<Doc<"pages">, "draft"> {
+  const { draft: _, ...rest } = page;
+  return rest;
+}
+
 export const list = query({
   args: {},
   handler: async (ctx) => await ctx.db.query("pages").order("desc").collect(),
@@ -77,7 +83,8 @@ export const listPublished = query({
       .query("pages")
       .withIndex("by_status", (q) => q.eq("status", "published"))
       .order("desc")
-      .collect(),
+      .collect()
+      .then((pages) => pages.map(live)),
 });
 
 export const getBySlug = query({
@@ -90,7 +97,7 @@ export const getPublishedBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
     const page = await findBySlug(ctx, args.slug);
-    return page?.status === "published" ? page : null;
+    return page?.status === "published" ? live(page) : null;
   },
 });
 
@@ -99,7 +106,7 @@ export const getPublicBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
     const page = await findBySlug(ctx, args.slug);
-    return page && page.status !== "draft" ? page : null;
+    return page && page.status !== "draft" ? live(page) : null;
   },
 });
 
@@ -171,26 +178,67 @@ export const update = mutation({
   },
   handler: async (ctx, { slug, secret, ...fields }) => {
     const page = await requirePage(ctx, secret, slug);
-    await ctx.db.patch(page._id, { ...fields, blocks: undefined, updated_at: Date.now() });
+    await ctx.db.patch(page._id, {
+      ...fields,
+      blocks: undefined,
+      revision: (page.revision ?? 0) + 1,
+      updated_at: Date.now(),
+    });
   },
 });
 
-export const saveBlocks = mutation({
-  args: {
-    slug: v.string(),
-    title: v.string(),
-    description: v.string(),
-    blocks: v.array(pageBlock),
-    secret: v.string(),
-  },
-  handler: async (ctx, { slug, secret, description, ...fields }) => {
+const content = {
+  title: v.string(),
+  description: v.string(),
+  blocks: v.array(pageBlock),
+};
+
+/** The editor sends the revision it's working from, so two tabs can't overwrite each other. */
+function nextRevision(page: Doc<"pages">, base: number) {
+  if ((page.revision ?? 0) !== base) {
+    throw new ConvexError("This page was changed somewhere else. Reload to get the latest version.");
+  }
+  return base + 1;
+}
+
+/** Saves edits without touching the live page. Returns the new revision. */
+export const saveDraft = mutation({
+  args: { slug: v.string(), ...content, base: v.number(), secret: v.string() },
+  handler: async (ctx, { slug, secret, base, ...draft }) => {
     const page = await requirePage(ctx, secret, slug);
+    const revision = nextRevision(page, base);
+    await ctx.db.patch(page._id, { draft: { ...draft, edited_at: Date.now() }, revision });
+    return revision;
+  },
+});
+
+/** Makes these edits the live page. Archived pages stay archived, everything else goes live. */
+export const publishChanges = mutation({
+  args: { slug: v.string(), ...content, base: v.number(), secret: v.string() },
+  handler: async (ctx, { slug, secret, base, description, ...fields }) => {
+    const page = await requirePage(ctx, secret, slug);
+    const revision = nextRevision(page, base);
+    const status = page.status === "archived" ? ("archived" as const) : ("published" as const);
     await ctx.db.patch(page._id, {
       ...fields,
       ...v5Fields(fields.title, fields.blocks),
       description: description || undefined,
+      draft: undefined,
+      revision,
+      status,
       updated_at: Date.now(),
     });
+    return { revision, status };
+  },
+});
+
+export const discardDraft = mutation({
+  args: { slug: v.string(), base: v.number(), secret: v.string() },
+  handler: async (ctx, { slug, secret, base }) => {
+    const page = await requirePage(ctx, secret, slug);
+    const revision = nextRevision(page, base);
+    await ctx.db.patch(page._id, { draft: undefined, revision });
+    return revision;
   },
 });
 

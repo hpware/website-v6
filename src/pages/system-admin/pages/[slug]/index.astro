@@ -10,13 +10,13 @@ const page = await convex.query(api.pages.getBySlug, { slug });
 if (!page) return Astro.redirect("/system-admin/pages");
 ---
 
-<Admin title={page.title} wide>
+<Admin title={page.draft?.title ?? page.title} wide>
     <PageEditor
         client:load
         slug={page.slug}
         status={page.status}
-        title={page.title}
-        description={page.description ?? ""}
-        blocks={pageBlocks(page)}
+        live={{ title: page.title, description: page.description ?? "", blocks: pageBlocks(page) }}
+        draft={page.draft ?? null}
+        revision={page.revision ?? 0}
     />
 </Admin>
