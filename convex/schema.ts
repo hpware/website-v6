@@ -1,5 +1,33 @@
 import { defineSchema, defineTable } from "convex/server";
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
+
+const pageLink = v.object({ label: v.string(), href: v.string() });
+
+/** A section of a page. Empty strings mean "not set", so the editor never deals with undefined. */
+export const pageBlock = v.union(
+  v.object({
+    type: v.literal("hero"),
+    title: v.string(),
+    subtitle: v.string(),
+    image: v.string(),
+    links: v.array(pageLink),
+  }),
+  v.object({ type: v.literal("text"), markdown: v.string() }),
+  v.object({
+    type: v.literal("features"),
+    title: v.string(),
+    items: v.array(v.object({ title: v.string(), body: v.string() })),
+  }),
+  v.object({ type: v.literal("image"), src: v.string(), alt: v.string(), caption: v.string() }),
+  v.object({
+    type: v.literal("faq"),
+    title: v.string(),
+    items: v.array(v.object({ question: v.string(), answer: v.string() })),
+  }),
+  v.object({ type: v.literal("cta"), title: v.string(), body: v.string(), links: v.array(pageLink) }),
+);
+
+export type PageBlock = Infer<typeof pageBlock>;
 
 export const pcbFields = {
   title: v.string(),
@@ -33,8 +61,23 @@ export default defineSchema({
     slug: v.string(),
     title: v.string(),
     writer: v.union(v.string(), v.array(v.string())), // Can be string (new) or array (legacy from PostgreSQL)
-    page_type: v.union(v.literal("landing"), v.literal("simple"), v.literal("info")),
     status: v.union(v.literal("draft"), v.literal("published"), v.literal("archived")),
+    description: v.optional(v.string()), // Meta description; falls back to the first text on the page
+    blocks: v.optional(v.array(pageBlock)),
+    // Goes up on every content change, so an editor working from an older version can't overwrite it.
+    revision: v.optional(v.number()),
+    // Edits the editor saved but hasn't published yet. The fields above are what's live.
+    draft: v.optional(
+      v.object({
+        title: v.string(),
+        description: v.string(),
+        blocks: v.array(pageBlock),
+        edited_at: v.number(),
+      }),
+    ),
+    // The v5 site's fields. Every save also writes the blocks into them (see v5Fields in pages.ts),
+    // so v5 keeps working. Pages without blocks are read from them (see pageBlocks()).
+    page_type: v.union(v.literal("landing"), v.literal("simple"), v.literal("info")),
     markdown_content: v.string(),
     landing_image: v.optional(v.string()),
     created_at: v.union(v.number(), v.string()), // Can be number (new) or string (legacy from PostgreSQL)

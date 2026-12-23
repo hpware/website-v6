@@ -272,4 +272,22 @@
     .admin-notice-error {
         @apply bg-red-500/15 text-red-800 dark:text-red-200;
     }
+    .admin-menu {
+        @apply min-w-40 flex-col rounded-xl border border-gray-300/30 bg-background p-1 text-foreground shadow-lg;
+    }
+    .admin-menu:popover-open {
+        @apply flex;
+    }
+    .admin-menu > * {
+        @apply cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-gray-500/15;
+    }
+}
+
+/* Opens below the button that toggles it, where anchor positioning is supported. */
+@supports (position-area: bottom) {
+    .admin-menu {
+        inset: auto;
+        margin: 0.25rem 0 0;
+        position-area: bottom span-left;
+    }
 }
