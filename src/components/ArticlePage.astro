@@ -1,0 +1,264 @@
+---
+// Shared page for a blog post or food review.
+// Wide screens: the article sits in the middle of the page, with a sticky column (back link,
+// meta, table of contents) in the left margin, right next to it.
+// Narrow screens: everything stacks, with the meta under the title.
+// The "meta" slot holds the dates (blog) or the review info box (food).
+import type { ImageMetadata, MarkdownHeading } from "astro";
+import type { CollectionEntry } from "astro:content";
+import { Image } from "astro:assets";
+import { ArrowLeft, ArrowRight, ChevronLeft } from "@lucide/astro";
+import ArticleTranslation from "./ArticleTranslation.astro";
+import Link from "./Link.astro";
+import Prose from "./Prose.astro";
+import Layout from "../layouts/Default.astro";
+import { createTranslator, type Locale } from "../i18n";
+import { postLocale } from "../lib/postLocale";
+import type { TranslatableCollection } from "../lib/translations";
+
+interface Neighbour {
+    title: string;
+    href: string;
+}
+
+interface Props {
+    locale: Locale;
+    collection: TranslatableCollection;
+    slug: string;
+    markdown: string | undefined;
+    translationPath: string;
+    article: CollectionEntry<TranslatableCollection>;
+    backHref: string;
+    title: string;
+    description: string;
+    heroImage?: ImageMetadata;
+    headings: MarkdownHeading[];
+    /** The older post. */
+    previous?: Neighbour;
+    /** The newer post. */
+    next?: Neighbour;
+}
+
+const {
+    locale,
+    collection,
+    slug,
+    markdown,
+    translationPath,
+    article,
+    backHref,
+    title,
+    description,
+    heroImage,
+    headings,
+    previous,
+    next,
+} = Astro.props;
+const T = createTranslator(locale);
+const toc = headings.filter((heading) => heading.depth <= 3);
+const showToc = toc.length >= 2;
+// The post may be in another language than the page around it.
+const language = postLocale(markdown);
+// Rendered once, shown in two places: under the title, or in the side column.
+const meta = await Astro.slots.render("meta");
+---
+
+<Layout
+    locale={locale}
+    translationPath={translationPath}
+    article={article}
+    title={title}
+    description={description}
+>
+    <div
+        class="mx-auto max-w-2xl xl:grid xl:max-w-none xl:grid-cols-[1fr_minmax(0,44rem)_1fr] xl:gap-12"
+    >
+        <aside class="hidden xl:col-start-1 xl:row-start-1 xl:block xl:justify-self-end">
+            <div class="sticky top-28 flex max-h-[calc(100vh-8rem)] w-56 flex-col text-sm">
+                <Link href={backHref} class="w-fit text-muted-foreground">
+                    <ChevronLeft class="h-4 w-4" />{T("返回")}
+                </Link>
+                <div class="mt-4 [&>*]:mt-0"><Fragment set:html={meta} /></div>
+                {
+                    showToc && (
+                        <nav
+                            data-toc
+                            aria-labelledby="toc-heading"
+                            class="mt-6 flex min-h-0 flex-col border-t border-foreground/10 pt-6"
+                        >
+                            <p
+                                id="toc-heading"
+                                class="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase"
+                            >
+                                {T("目錄")}
+                            </p>
+                            <ul lang={language} data-toc-list class="-mr-2 overflow-y-auto pr-2 text-[13px] leading-snug">
+                                {toc.map((heading) => (
+                                    <li>
+                                        <a
+                                            href={`#${heading.slug}`}
+                                            data-toc-link
+                                            class:list={[
+                                                "relative block rounded-md py-1.5 pr-2 text-muted-foreground transition-colors before:absolute before:top-1/2 before:left-0 before:h-4 before:w-0.5 before:-translate-y-1/2 before:rounded-full before:bg-primary before:opacity-0 before:transition-opacity hover:text-foreground aria-[current=true]:text-foreground aria-[current=true]:before:opacity-100",
+                                                heading.depth === 3 ? "pl-6" : "pl-3",
+                                            ]}
+                                        >
+                                            {heading.text}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </nav>
+                    )
+                }
+            </div>
+        </aside>
+
+        <article class="min-w-0 pb-3 xl:col-start-2 xl:row-start-1">
+            <header>
+                <Link href={backHref} class="text-sm text-muted-foreground xl:hidden">
+                    <ChevronLeft class="h-5 w-5" />{T("返回")}
+                </Link>
+                <h1
+                    data-article-title
+                    lang={language}
+                    class="mt-4 text-4xl leading-tight font-bold xl:mt-0"
+                >
+                    {title}
+                </h1>
+                {
+                    description && (
+                        <p lang={language} class="mt-3 text-lg text-muted-foreground">
+                            {description}
+                        </p>
+                    )
+                }
+                <div class="xl:hidden"><Fragment set:html={meta} /></div>
+            </header>
+
+            {
+                heroImage && (
+                    <Image
+                        width={1020}
+                        height={510}
+                        src={heroImage}
+                        alt=""
+                        class="mt-8 w-full rounded-xl"
+                    />
+                )
+            }
+
+            <hr class="my-8 border-t border-foreground/10" />
+
+            <ArticleTranslation
+                locale={locale}
+                collection={collection}
+                slug={slug}
+                markdown={markdown}
+            />
+            <Prose data-article-body lang={language}>
+                <slot />
+            </Prose>
+
+            {
+                (previous || next) && (
+                    <nav class="mt-16 grid gap-3 sm:grid-cols-2">
+                        {previous ? (
+                            <a
+                                href={previous.href}
+                                class="card-soft px-5 py-4"
+                            >
+                                <span class="flex items-center gap-1 text-sm text-muted-foreground">
+                                    <ArrowLeft class="h-4 w-4" />
+                                    {T("上一篇")}
+                                </span>
+                                <span lang={postLocale(previous.title)} class="mt-1 block">{previous.title}</span>
+                            </a>
+                        ) : (
+                            <span class="hidden sm:block" />
+                        )}
+                        {next && (
+                            <a
+                                href={next.href}
+                                class="card-soft px-5 py-4 text-right"
+                            >
+                                <span class="flex items-center justify-end gap-1 text-sm text-muted-foreground">
+                                    {T("下一篇")}
+                                    <ArrowRight class="h-4 w-4" />
+                                </span>
+                                <span lang={postLocale(next.title)} class="mt-1 block">{next.title}</span>
+                            </a>
+                        )}
+                    </nav>
+                )
+            }
+        </article>
+    </div>
+</Layout>
+
+<script>
+    // Highlight the table of contents entry for the section being read. The
+    // client router swaps the page on every navigation, so this is (re)set up
+    // on each page load.
+    let links: HTMLAnchorElement[] = [];
+    let headings: HTMLElement[] = [];
+    let current: HTMLAnchorElement | undefined;
+
+    // The table of contents is only shown on wide screens (xl).
+    const wide = window.matchMedia("(min-width: 80rem)");
+
+    const highlight = () => {
+        if (headings.length === 0 || !wide.matches) return;
+        const page = document.documentElement;
+        const atEnd = window.scrollY + window.innerHeight >= page.scrollHeight - 2;
+        // The last heading above the top third of the window; none before the first one.
+        const index = atEnd
+            ? headings.length - 1
+            : headings.findLastIndex(
+                  (heading) => heading.getBoundingClientRect().top <= window.innerHeight * 0.3,
+              );
+        const active = links[index];
+        if (active === current) return;
+        current?.removeAttribute("aria-current");
+        current = active;
+        if (!active) return;
+        active.setAttribute("aria-current", "true");
+        // A long TOC scrolls by itself: keep the active entry in sight
+        // (moving only the list, never the page).
+        const list = active.closest("ul");
+        if (!list) return;
+        const listBox = list.getBoundingClientRect();
+        const linkBox = active.getBoundingClientRect();
+        if (linkBox.top < listBox.top) list.scrollTop -= listBox.top - linkBox.top;
+        else if (linkBox.bottom > listBox.bottom)
+            list.scrollTop += linkBox.bottom - listBox.bottom;
+    };
+
+    // Pairs the entries with the headings now in the body. A translation has the
+    // same headings in the same order, only with translated text and ids.
+    const pairHeadings = () => {
+        const body = document.querySelector<HTMLElement>("[data-article-body]");
+        links = [...document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")];
+        headings = [
+            ...(body?.querySelectorAll<HTMLElement>("h1[id], h2[id], h3[id]") ?? []),
+        ];
+        if (headings.length !== links.length) headings = [];
+        // A translation that doesn't line up would leave links to nowhere.
+        const toc = document.querySelector<HTMLElement>("[data-toc]");
+        if (toc) toc.hidden = headings.length === 0;
+        headings.forEach((heading, index) => {
+            links[index].href = `#${heading.id}`;
+            links[index].textContent = heading.textContent;
+        });
+        highlight();
+    };
+
+    document.addEventListener("scroll", highlight, { passive: true });
+    wide.addEventListener("change", highlight);
+    document.addEventListener("astro:page-load", () => {
+        pairHeadings();
+        document
+            .querySelector("[data-article-body]")
+            ?.addEventListener("article-body-swap", pairHeadings);
+    });
+</script>

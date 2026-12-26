@@ -3,12 +3,13 @@
 import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
 import vercel from "@astrojs/vercel";
-import { defineConfig, envField, fontProviders } from "astro/config";
+import { defineConfig, envField } from "astro/config";
 
 import tailwindcss from "@tailwindcss/vite";
 
 import react from "@astrojs/react";
 import { PHOTO_HOSTS } from "./src/lib/photoHosts";
+import { prerenderedMarkdown } from "./src/lib/prerenderedMarkdown";
 import { rehypeImageAttributes } from "./src/lib/rehypeImageAttributes";
 
 // https://astro.build/config
@@ -16,7 +17,10 @@ export default defineConfig({
   site: "https://yuanhau.com",
   output: "server",
   adapter: vercel(),
-  integrations: [mdx(), react()],
+  integrations: [mdx(), react(), prerenderedMarkdown()],
+  // Warm the next page on hover so router navigation feels instant on top of
+  // the prerendered, CDN-served pages.
+  prefetch: { prefetchAll: true },
   // Admin panel secrets (read at runtime on the server, never sent to the browser).
   env: {
     schema: {
@@ -80,31 +84,6 @@ export default defineConfig({
   markdown: {
     processor: unified({ rehypePlugins: [rehypeImageAttributes] }),
   },
-
-  fonts: [
-    {
-      provider: fontProviders.local(),
-      name: "Atkinson",
-      cssVariable: "--font-atkinson",
-      fallbacks: ["sans-serif"],
-      options: {
-        variants: [
-          {
-            src: ["./src/assets/fonts/atkinson-regular.woff"],
-            weight: 400,
-            style: "normal",
-            display: "swap",
-          },
-          {
-            src: ["./src/assets/fonts/atkinson-bold.woff"],
-            weight: 700,
-            style: "normal",
-            display: "swap",
-          },
-        ],
-      },
-    },
-  ],
 
   vite: {
     plugins: [tailwindcss()],

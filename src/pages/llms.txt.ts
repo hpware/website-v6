@@ -5,6 +5,7 @@ import { locales, type Locale, createTranslator } from "../i18n";
 import { SITE_NAME } from "../consts";
 import contributions from "../data/contributions.json";
 import { achievements } from "../data/achievements";
+import { projectSections } from "../lib/projects";
 
 export const prerender = false;
 
@@ -53,7 +54,7 @@ export const GET: APIRoute = async (context) => {
       link(origin, T("首頁"), `/${LOCALE}/`),
       link(origin, T("部落格"), `/${LOCALE}/blog/`),
       link(origin, T("食記"), `/${LOCALE}/food/`),
-      link(origin, T("專案"), `/${LOCALE}/contributions/#projects`),
+      link(origin, T("專案"), `/${LOCALE}/projects/`),
       link(origin, T("貢獻"), `/${LOCALE}/contributions/`),
       link(origin, T("AI 使用量"), `/${LOCALE}/tokens/`),
       link(origin, T("濫用回報"), `/${LOCALE}/abuse/`),
@@ -124,6 +125,18 @@ export const GET: APIRoute = async (context) => {
         ...achievements.map(
           (item) =>
             `- ${item.title} (${item.date}): ${item.description.replaceAll("\n", " ")}`,
+        ),
+      ].join("\n"),
+    );
+  }
+
+  for (const shelf of projectSections) {
+    sections.push(
+      [
+        `## ${T(shelf.title)}`,
+        ...(shelf.description ? [T(shelf.description)] : []),
+        ...shelf.items.map((item) =>
+          link(origin, item.title, `/${LOCALE}/project/${item.slug}/`, item.description),
         ),
       ].join("\n"),
     );

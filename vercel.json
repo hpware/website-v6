@@ -3,15 +3,6 @@
     "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm exec convex deploy --cmd 'pnpm build'; else pnpm build; fi",
     "headers": [
         {
-            "source": "/fonts/(.*)",
-            "headers": [
-                {
-                    "key": "Cache-Control",
-                    "value": "public, max-age=2592000"
-                }
-            ]
-        },
-        {
             "source": "/_astro/(.*)",
             "headers": [
                 {
@@ -22,6 +13,24 @@
         }
     ],
     "redirects": [
+        {
+            "source": "/:locale(en|zh-TW){/}?",
+            "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+            "destination": "/:locale/index.md",
+            "permanent": false
+        },
+        {
+            "source": "/:locale(en|zh-TW)/:page(blog|food|projects|contributions|abuse){/}?",
+            "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+            "destination": "/:locale/:page/index.md",
+            "permanent": false
+        },
+        {
+            "source": "/:locale(en|zh-TW)/project/:slug{/}?",
+            "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
+            "destination": "/:locale/project/:slug/index.md",
+            "permanent": false
+        },
         {
             "source": "/:path*",
             "has": [{ "type": "host", "value": "v6.yuanhau.com" }],
@@ -69,14 +78,14 @@
             "permanent": false
         },
         {
-            "source": "/hosting/:path*",
-            "destination": "/zh-TW/hosting/:path*",
+            "source": "/projects",
+            "destination": "/zh-TW/projects/",
             "permanent": false
         },
         {
-            "source": "/projects",
-            "destination": "/zh-TW/contributions/#projects",
-            "permanent": true
+            "source": "/project/:slug",
+            "destination": "/zh-TW/project/:slug/",
+            "permanent": false
         },
         {
             "source": "/",

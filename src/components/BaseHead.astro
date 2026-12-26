@@ -7,7 +7,7 @@ import { postLocale } from "../lib/postLocale";
 import { socials } from "../data/about.json";
 import FallbackImage from "../assets/pfp.jpg";
 import { SITE_NAME } from "../consts";
-import { Font } from "astro:assets";
+import latinFont from "../assets/fonts/huninn/latin.woff2?url";
 import { locales, localizedPath, type Locale } from "../i18n";
 
 interface Props {
@@ -95,9 +95,33 @@ const page = {
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.documentElement.dataset.theme = theme;
     })();
+    // The client router swaps in a server-rendered document that doesn't know
+    // the theme applied above, so copy it over before the new page paints.
+    document.addEventListener("astro:before-swap", (event) => {
+        const current = document.documentElement;
+        const next = event.newDocument.documentElement;
+        next.classList.toggle("dark", current.classList.contains("dark"));
+        if (current.dataset.theme) next.dataset.theme = current.dataset.theme;
+    });
 </script>
 
-<Font cssVariable="--font-atkinson" />
+<!-- Marks the first page opened in this tab, so the staggered entrances (see
+     [data-fresh] in global.css) play once as a first-load moment. The client
+     router keeps this script around after the first page, so it does not re-run
+     on navigation — navigated pages are revealed by the view transition alone. -->
+<script is:inline>
+    (() => {
+        try {
+            const key = `seen:${location.pathname}`;
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, "1");
+        } catch {}
+        document.documentElement.dataset.fresh = "";
+    })();
+</script>
+
+<!-- Only the small Latin file: preloading the Chinese one too delays the first paint. -->
+<link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
 
 <!-- Canonical URL -->
 {translationPath === "/404/" ? <meta name="robots" content="noindex" /> : (

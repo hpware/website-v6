@@ -1,31 +1,8 @@
 @import "tailwindcss";
+@import "./huninn.css";
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where(.dark, .dark *));
-
-@font-face {
-    font-family: "Huninn";
-    src: url("/fonts/Huninn-Regular.woff2") format("woff2");
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Huninn English";
-    src: url("/fonts/Huninn-English.woff2") format("woff2");
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Huninn Traditional Chinese";
-    src: url("/fonts/Huninn-ZhTW.woff2") format("woff2");
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-}
 
 :root {
     --background: oklch(0.995 0.01 195.8);
@@ -34,12 +11,12 @@
     --card-foreground: oklch(0.141 0.005 285.823);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.141 0.005 285.823);
-    --primary: oklch(0.566 0.17 236.6);
+    --primary: oklch(0.53 0.16 236.6);
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
     --muted: oklch(0.967 0.001 286.375);
-    --muted-foreground: oklch(0.552 0.016 285.938);
+    --muted-foreground: oklch(0.52 0.016 285.938);
     --accent: oklch(0.3346 0.1603 227.38);
     --accent-foreground: oklch(0.21 0.006 285.885);
     --destructive: oklch(0.577 0.245 27.325);
@@ -99,8 +76,7 @@
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
-    --font-sans:
-        "Huninn English", "Huninn", var(--font-atkinson), sans-serif;
+    --font-sans: "Huninn", sans-serif;
     --font-mono:
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -143,18 +119,17 @@
         @apply border-border outline-ring/50;
     }
 
+    :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
     html {
-        @apply scroll-smooth bg-background;
+        @apply bg-background motion-safe:scroll-smooth;
     }
 
     body {
-        @apply m-0 min-h-screen bg-background p-0 font-sans text-foreground antialiased transition-colors duration-200;
-    }
-
-    html:lang(zh-TW) body {
-        font-family:
-            "Huninn Traditional Chinese", Huninn, var(--font-atkinson),
-            sans-serif;
+        @apply m-0 min-h-screen bg-background p-0 font-sans text-foreground antialiased;
     }
 
     @keyframes ticker-to-left {
@@ -174,7 +149,8 @@
 .photo-pack-backdrop {
     animation: photo-pack-fade 200ms ease-out;
 }
-.photo-pack-thumb {
+/* Thumbs cascade in once per visit (see data-fresh), not on every navigation. */
+[data-fresh] .photo-pack-thumb {
     animation: photo-pack-fade 300ms ease-out both;
     animation-delay: calc(min(var(--i), 20) * 25ms);
 }
@@ -271,5 +247,102 @@
     }
     .admin-notice-error {
         @apply bg-red-500/15 text-red-800 dark:text-red-200;
+    }
+}
+
+/* Soft filled card: contribution cards, food review info, previous/next post links. */
+@layer components {
+    .card-soft {
+        @apply rounded-xl bg-foreground/[0.04];
+    }
+    a.card-soft {
+        @apply transition-colors duration-200 hover:bg-foreground/[0.08];
+    }
+}
+
+/* Page-to-page navigation: Astro's client router swaps the page inside one
+   same-document view transition — which Firefox supports (cross-document ones,
+   the @view-transition rule below, are Chrome/Safari only for now). The old
+   page stays fully opaque while the new one rises over it — crossfading both
+   leaves a moment where each page is half-transparent and the background
+   bleeds through. The navbar keeps its own name so it never fades; only its
+   position/size morphs (transparent bar ↔ scrolled pill). */
+@view-transition {
+    navigation: auto;
+}
+[data-navbar] {
+    view-transition-name: site-navbar;
+}
+::view-transition-old(root) {
+    animation: none;
+}
+::view-transition-new(root) {
+    animation: page-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* The navbar never animates during a navigation: the old snapshot is hidden and
+   the new one shown the instant the transition starts, in its settled state.
+   Any morphing here (the scrolled pill ↔ full bar) reads as a flash of color
+   the moment the page settles — the old page, pill included, just dissolves
+   under the incoming page instead. */
+::view-transition-old(site-navbar) {
+    animation: none;
+    opacity: 0;
+}
+::view-transition-new(site-navbar) {
+    animation: none;
+}
+::view-transition-group(site-navbar) {
+    animation: none;
+}
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    @view-transition {
+        navigation: none;
+    }
+    /* The client router's page change: swap straight away instead. */
+    ::view-transition-new(root) {
+        animation: none;
+    }
+}
+
+/* Theme toggle (src/components/ThemeToggle.astro): the new theme grows as a circle from the button.
+   The whole page is one snapshot here, so the navbar is not split out. */
+.theme-switching [data-navbar] {
+    view-transition-name: none;
+}
+.theme-switching::view-transition-old(root) {
+    animation: none;
+}
+.theme-switching::view-transition-new(root) {
+    animation: theme-reveal 500ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes theme-reveal {
+    from {
+        clip-path: circle(0 at var(--reveal-x) var(--reveal-y));
+    }
+    to {
+        clip-path: circle(150vmax at var(--reveal-x) var(--reveal-y));
+    }
+}
+
+/* Entrance: elements marked data-rise fade up in order of --i — but only the first
+   time a visitor arrives at a page (BaseHead marks it with data-fresh). Replaying
+   the stagger on every in-site navigation makes the incoming page snapshot arrive
+   without those elements and reassemble itself after the view transition. */
+@media (prefers-reduced-motion: no-preference) {
+    [data-fresh] [data-rise] {
+        animation: rise-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: calc(min(var(--i, 0), 6) * 45ms);
+    }
+}
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
     }
 }
