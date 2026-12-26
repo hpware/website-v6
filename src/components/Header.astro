@@ -57,6 +57,9 @@ const isCurrent = (url: string) =>
     url === localizedPath(locale, "/")
         ? currentPath === url
         : currentPath.startsWith(url);
+// "page" is only for the page itself; a post still lights up its section's tab.
+const ariaCurrent = (url: string) =>
+    !isCurrent(url) ? undefined : localizedPath(locale, translationPath) === url ? "page" : "true";
 const otherLocale: Locale = locale === "en" ? "zh-TW" : "en";
 const languageLabel = locale === "en" ? "繁體中文" : "English";
 const languageUrl = localizedPath(otherLocale, translationPath);
@@ -79,8 +82,8 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                 {tabs.map((tab) => (
                     <a
                         href={tab.url}
-                        aria-current={isCurrent(tab.url) ? "page" : undefined}
-                        class="group flex h-11 items-center text-foreground/65 transition-colors duration-200 hover:text-foreground aria-[current=page]:text-foreground"
+                        aria-current={ariaCurrent(tab.url)}
+                        class="group flex h-11 items-center text-foreground/65 transition-colors duration-200 hover:text-foreground aria-[current]:text-foreground"
                     >
                         <span class="flex flex-row items-center gap-1.5">
                             <tab.icon
@@ -139,8 +142,8 @@ const languageUrl = localizedPath(otherLocale, translationPath);
             {tabs.map((tab) => (
                 <a
                     href={tab.url}
-                    aria-current={isCurrent(tab.url) ? "page" : undefined}
-                    class="flex flex-row items-center gap-3 rounded-xl p-3 transition-colors duration-200 hover:bg-foreground/10 aria-[current=page]:bg-foreground/10"
+                    aria-current={ariaCurrent(tab.url)}
+                    class="flex flex-row items-center gap-3 rounded-xl p-3 transition-colors duration-200 hover:bg-foreground/10 aria-[current]:bg-foreground/10"
                 >
                     <tab.icon class="size-5 shrink-0" aria-hidden="true" />
                     <span>{tab.name}</span>

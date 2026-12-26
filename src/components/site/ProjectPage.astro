@@ -8,6 +8,7 @@ import Pill from "../Pill.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import type { ContributionItem } from "../../lib/contributions";
+import { postLocale } from "../../lib/postLocale";
 import { bookHue, projectSections } from "../../lib/projects";
 
 interface Props {
@@ -58,7 +59,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
                         </p>
                     )
                 }
-                <h1 class="mt-3 text-3xl leading-tight font-bold">{project.title}</h1>
+                <h1 lang={postLocale(project.title)} class="mt-3 text-3xl leading-tight font-bold">{project.title}</h1>
                 {
                     showStatus && (
                         <p class="mt-4 flex items-center gap-2 text-sm">
@@ -85,7 +86,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
             </div>
 
             <div class="page right rounded-b-lg p-7 md:rounded-r-lg md:rounded-bl-none md:p-9">
-                <p class="text-lg leading-8">{project.description}</p>
+                <p lang={postLocale(project.description)} class="text-lg leading-8">{project.description}</p>
 
                 {
                     liveLink && (
@@ -130,7 +131,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
                                 <ArrowLeft class="h-4 w-4" />
                                 {T("上一本")}
                             </span>
-                            <span class="mt-1 block">{previous.title}</span>
+                            <span lang={postLocale(previous.title)} class="mt-1 block">{previous.title}</span>
                         </a>
                     ) : (
                         <span class="hidden sm:block" />
@@ -141,7 +142,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
                                 {T("下一本")}
                                 <ArrowRight class="h-4 w-4" />
                             </span>
-                            <span class="mt-1 block">{next.title}</span>
+                            <span lang={postLocale(next.title)} class="mt-1 block">{next.title}</span>
                         </a>
                     )}
                 </nav>

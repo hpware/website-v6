@@ -127,9 +127,10 @@ const intoGroups = (items: ContributionItem[]) =>
         <section id="pcbs" class="mt-12 scroll-mt-24" aria-labelledby="pcbs-heading">
             <h2 id="pcbs-heading" class="text-xl font-bold">PCBs</h2>
             {/* Edited live from the admin panel, so it is fetched on its own after the
-                page: the shelves don't have to wait for the database. */}
+                page: the shelves don't have to wait for the database. Until then (and
+                in the Markdown version) it shows the list from the last build. */}
             <PcbList server:defer locale={locale}>
-                <p slot="fallback" class="mt-1 text-sm text-muted-foreground">{T("載入中…")}</p>
+                <PcbList slot="fallback" locale={locale} />
             </PcbList>
         </section>
     </div>

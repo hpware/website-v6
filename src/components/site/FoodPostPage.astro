@@ -12,7 +12,7 @@ interface Props {
 const { locale, post } = Astro.props;
 const T = createTranslator(locale);
 const { Content, headings } = await render(post);
-const { rating, location, priceRange, pubDate } = post.data;
+const { rating, location, priceRange, pubDate, updatedDate } = post.data;
 
 // Newest first, so the review after this one in the list is the older one.
 const reviews = (await getCollection("food"))
@@ -78,6 +78,17 @@ const link = (entry: CollectionEntry<"food"> | undefined) =>
                 <FormattedDate date={pubDate} locale={locale} />
             </dd>
         </div>
+        {
+            // Only worth showing when it differs from the publish date.
+            updatedDate && updatedDate.toDateString() !== pubDate.toDateString() && (
+                <div>
+                    <dt class="text-xs text-muted-foreground">{T("更新於")}</dt>
+                    <dd class="mt-1 text-lg">
+                        <FormattedDate date={updatedDate} locale={locale} />
+                    </dd>
+                </div>
+            )
+        }
     </dl>
     <Content />
 </ArticlePage>

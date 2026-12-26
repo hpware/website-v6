@@ -82,6 +82,7 @@ const meta = await Astro.slots.render("meta");
                 {
                     showToc && (
                         <nav
+                            data-toc
                             aria-labelledby="toc-heading"
                             class="mt-6 flex min-h-0 flex-col border-t border-foreground/10 pt-6"
                         >
@@ -171,7 +172,7 @@ const meta = await Astro.slots.render("meta");
                                     <ArrowLeft class="h-4 w-4" />
                                     {T("上一篇")}
                                 </span>
-                                <span class="mt-1 block">{previous.title}</span>
+                                <span lang={postLocale(previous.title)} class="mt-1 block">{previous.title}</span>
                             </a>
                         ) : (
                             <span class="hidden sm:block" />
@@ -185,7 +186,7 @@ const meta = await Astro.slots.render("meta");
                                     {T("下一篇")}
                                     <ArrowRight class="h-4 w-4" />
                                 </span>
-                                <span class="mt-1 block">{next.title}</span>
+                                <span lang={postLocale(next.title)} class="mt-1 block">{next.title}</span>
                             </a>
                         )}
                     </nav>
@@ -242,6 +243,9 @@ const meta = await Astro.slots.render("meta");
             ...(body?.querySelectorAll<HTMLElement>("h1[id], h2[id], h3[id]") ?? []),
         ];
         if (headings.length !== links.length) headings = [];
+        // A translation that doesn't line up would leave links to nowhere.
+        const toc = document.querySelector<HTMLElement>("[data-toc]");
+        if (toc) toc.hidden = headings.length === 0;
         headings.forEach((heading, index) => {
             links[index].href = `#${heading.id}`;
             links[index].textContent = heading.textContent;

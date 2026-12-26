@@ -4,6 +4,7 @@
 // reading left to right; the pile sets how long it is). Unmaintained books lying
 // in a pile look dusty: greyer and quieter.
 import type { ContributionItem } from "../lib/contributions";
+import { postLocale } from "../lib/postLocale";
 import { bookHue, bookSize } from "../lib/projects";
 
 interface Props {
@@ -28,10 +29,10 @@ const size = bookSize(project.slug);
                 project.isUnmaintained && "dusty",
             ]}
         >
-            <span class="line-clamp-2 text-sm leading-snug font-semibold">
+            <span lang={postLocale(project.title)} class="line-clamp-2 text-sm leading-snug font-semibold">
                 {project.title}
             </span>
-            <span class="mt-0.5 hidden truncate text-xs text-foreground/70 sm:block">
+            <span lang={postLocale(project.description)} class="mt-0.5 hidden truncate text-xs text-foreground/70 sm:block">
                 {project.description}
             </span>
         </div>
@@ -45,7 +46,7 @@ const size = bookSize(project.slug);
             }}
             class="book standing flex items-center justify-center rounded-t-sm rounded-b-[2px] py-3 shadow-md shadow-black/20"
         >
-            <span class="max-h-full max-w-full overflow-hidden text-xs leading-tight font-semibold [writing-mode:vertical-rl] sm:text-sm">
+            <span lang={postLocale(project.title)} class="max-h-full max-w-full overflow-hidden text-xs leading-tight font-semibold [writing-mode:vertical-rl] sm:text-sm">
                 {project.title}
             </span>
         </div>

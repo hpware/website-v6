@@ -4,6 +4,7 @@ import type { ImageMetadata } from "astro";
 import { Image } from "astro:assets";
 import FormattedDate from "./FormattedDate.astro";
 import type { Locale } from "../i18n";
+import { postLocale } from "../lib/postLocale";
 
 interface Props {
     href: string;
@@ -23,7 +24,7 @@ const { href, title, description, date, locale, image } = Astro.props;
 >
     <div class="min-w-0 flex-1">
         <div class="flex items-baseline justify-between gap-4">
-            <span class="text-lg leading-snug font-medium transition-colors duration-200 group-hover:text-primary">
+            <span lang={postLocale(title)} class="text-lg leading-snug font-medium transition-colors duration-200 group-hover:text-primary">
                 {title}
             </span>
             <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
@@ -32,7 +33,7 @@ const { href, title, description, date, locale, image } = Astro.props;
         </div>
         {
             description && (
-                <span class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+                <span lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
                     {description}
                 </span>
             )

@@ -54,12 +54,14 @@ def main() -> None:
     frontmatter = [p.split("---", 2)[1] for p in posts if p.startswith("---")]
 
     latin = {c for c in available if c < 0x100 or 0x2000 <= c < 0x2070}
-    site = {ord(c) for text in [*(p.read_text() for p in code), *frontmatter] for c in text} & available - latin
-    post = {ord(c) for text in posts for c in text} & available - latin - site
-    rest = sorted(available - latin - site - post)
+    # On every page, even fully English ones, so they don't need the whole site file.
+    name = {ord(c) for c in "元皓繁體中文"}
+    site = {ord(c) for text in [*(p.read_text() for p in code), *frontmatter] for c in text} & available - latin - name
+    post = {ord(c) for text in posts for c in text} & available - latin - name - site
+    rest = sorted(available - latin - name - site - post)
 
     files = {f"rest-{i // REST_SIZE + 1}": rest[i : i + REST_SIZE] for i in range(0, len(rest), REST_SIZE)}
-    files |= {"posts": sorted(post), "site": sorted(site), "latin": sorted(latin)}
+    files |= {"posts": sorted(post), "site": sorted(site), "latin": sorted(latin), "name": sorted(name)}
 
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
