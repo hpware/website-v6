@@ -201,10 +201,9 @@ const languageUrl = localizedPath(otherLocale, translationPath);
         if (focusInside && menuToggle instanceof HTMLElement) menuToggle.focus();
     });
 
-    // Pages without the router (the admin layout) never fire astro:page-load,
-    // so the elements are also bound right away. The navbar's state reconciles
-    // here too — the incoming page's snapshot is taken right after, so the
-    // transition shows the navbar in exactly the state it should settle in.
+    // Bound right away for the first page, then after every swap: the incoming
+    // page's snapshot is taken right after that, so the transition shows the
+    // navbar in exactly the state it should settle in.
     const bindPage = () => {
         navbar = document.querySelector("[data-navbar]");
         menuToggle = document.querySelector("[data-menu-toggle]");
@@ -212,5 +211,5 @@ const languageUrl = localizedPath(otherLocale, translationPath);
         handleScroll();
     };
     bindPage();
-    document.addEventListener("astro:page-load", bindPage);
+    document.addEventListener("astro:after-swap", bindPage);
 </script>

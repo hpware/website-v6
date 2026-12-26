@@ -76,7 +76,7 @@ const sections = [
                     {T("這是元皓的網站！")}
                 </p>
                 <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
-                    <span class="sr-only">{age}</span>
+                    <span class="sr-only" data-age-text>{age}</span>
                     <span class="tabular-nums select-none" aria-hidden="true" data-age>
                         {age.split("").map((char) =>
                             char === "." ? (
@@ -209,8 +209,10 @@ const sections = [
     // The client router runs this script only once, so set the page up again on
     // every page load (and stop the previous home page's timer).
     let ageTimer: number | undefined;
+    let ageObserver: IntersectionObserver | undefined;
     document.addEventListener("astro:page-load", () => {
         window.clearInterval(ageTimer);
+        ageObserver?.disconnect();
         const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
         if (wheels.length === 0) return;
 
@@ -229,7 +231,7 @@ const sections = [
             });
         }
 
-        ageTimer = window.setInterval(() => {
+        const updateAge = () => {
             const digits = preciseAge().replace(".", "");
             wheels.forEach((wheel, index) => {
                 const digit = digits[index];
@@ -237,7 +239,16 @@ const sections = [
                 wheel.dataset.digit = digit;
                 rollTo(wheel, digit === "0" ? 10 : Number(digit));
             });
-        }, 100);
+        };
+        // The page is prerendered, so its age is from the last build.
+        const ageText = document.querySelector("[data-age-text]");
+        if (ageText) ageText.textContent = preciseAge();
+        // Only counts while it is on screen.
+        ageObserver = new IntersectionObserver(([entry]) => {
+            window.clearInterval(ageTimer);
+            if (entry.isIntersecting) ageTimer = window.setInterval(updateAge, 100);
+        });
+        ageObserver.observe(wheels[0]);
 
         const copyButton = document.querySelector("[data-ssh-copy]");
         const command = document.querySelector("[data-ssh-command]");

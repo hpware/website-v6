@@ -3,15 +3,6 @@
     "buildCommand": "if [ \"$VERCEL_ENV\" = \"production\" ]; then pnpm exec convex deploy --cmd 'pnpm build'; else pnpm build; fi",
     "headers": [
         {
-            "source": "/fonts/(.*)",
-            "headers": [
-                {
-                    "key": "Cache-Control",
-                    "value": "public, max-age=2592000"
-                }
-            ]
-        },
-        {
             "source": "/_astro/(.*)",
             "headers": [
                 {
@@ -29,7 +20,7 @@
             "permanent": false
         },
         {
-            "source": "/:locale(en|zh-TW)/:page(blog|food|contributions|abuse){/}?",
+            "source": "/:locale(en|zh-TW)/:page(blog|food|projects|contributions|abuse){/}?",
             "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
             "destination": "/:locale/:page/index.md",
             "permanent": false

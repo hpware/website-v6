@@ -1,6 +1,6 @@
 ---
 import "../styles/global.css";
-import { Font } from "astro:assets";
+import latinFont from "../assets/fonts/huninn/latin.woff2?url";
 import {
     Ban,
     CircuitBoard,
@@ -86,7 +86,7 @@ const year = new Date().getFullYear();
             document.documentElement.classList.add("dark");
             document.documentElement.dataset.theme = "dark";
         </script>
-        <Font cssVariable="--font-atkinson" preload />
+        <link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
     </head>
     <body>
         {

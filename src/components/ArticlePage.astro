@@ -203,8 +203,11 @@ const meta = await Astro.slots.render("meta");
     let headings: HTMLElement[] = [];
     let current: HTMLAnchorElement | undefined;
 
+    // The table of contents is only shown on wide screens (xl).
+    const wide = window.matchMedia("(min-width: 80rem)");
+
     const highlight = () => {
-        if (headings.length === 0) return;
+        if (headings.length === 0 || !wide.matches) return;
         const page = document.documentElement;
         const atEnd = window.scrollY + window.innerHeight >= page.scrollHeight - 2;
         // The last heading above the top third of the window; none before the first one.
@@ -247,6 +250,7 @@ const meta = await Astro.slots.render("meta");
     };
 
     document.addEventListener("scroll", highlight, { passive: true });
+    wide.addEventListener("change", highlight);
     document.addEventListener("astro:page-load", () => {
         pairHeadings();
         document

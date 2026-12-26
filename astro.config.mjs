@@ -3,7 +3,7 @@
 import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
 import vercel from "@astrojs/vercel";
-import { defineConfig, envField, fontProviders } from "astro/config";
+import { defineConfig, envField } from "astro/config";
 
 import tailwindcss from "@tailwindcss/vite";
 
@@ -84,31 +84,6 @@ export default defineConfig({
   markdown: {
     processor: unified({ rehypePlugins: [rehypeImageAttributes] }),
   },
-
-  fonts: [
-    {
-      provider: fontProviders.local(),
-      name: "Atkinson",
-      cssVariable: "--font-atkinson",
-      fallbacks: ["sans-serif"],
-      options: {
-        variants: [
-          {
-            src: ["./src/assets/fonts/atkinson-regular.woff2"],
-            weight: 400,
-            style: "normal",
-            display: "swap",
-          },
-          {
-            src: ["./src/assets/fonts/atkinson-bold.woff2"],
-            weight: 700,
-            style: "normal",
-            display: "swap",
-          },
-        ],
-      },
-    },
-  ],
 
   vite: {
     plugins: [tailwindcss()],

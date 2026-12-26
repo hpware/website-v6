@@ -250,8 +250,11 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
             let translation = await request("POST");
             while (translation.status === "running" && Date.now() < giveUpAt) {
                 await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+                if (!root.isConnected) break;
                 translation = await request("GET");
             }
+            // The reader went to another page: this one's title and TOC are gone.
+            if (!root.isConnected) throw new Error("Left the article.");
             if (translation.status !== "done") throw new Error(`Translation ${translation.status}.`);
             return translation;
         }

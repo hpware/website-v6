@@ -7,7 +7,7 @@ import { postLocale } from "../lib/postLocale";
 import { socials } from "../data/about.json";
 import FallbackImage from "../assets/pfp.jpg";
 import { SITE_NAME } from "../consts";
-import { Font } from "astro:assets";
+import latinFont from "../assets/fonts/huninn/latin.woff2?url";
 import { locales, localizedPath, type Locale } from "../i18n";
 
 interface Props {
@@ -120,7 +120,8 @@ const page = {
     })();
 </script>
 
-<Font cssVariable="--font-atkinson" preload />
+<!-- Only the small Latin file: preloading the Chinese one too delays the first paint. -->
+<link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
 
 <!-- Canonical URL -->
 {translationPath === "/404/" ? <meta name="robots" content="noindex" /> : (
