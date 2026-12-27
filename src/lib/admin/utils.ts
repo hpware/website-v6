@@ -55,3 +55,11 @@ export function requireHttpUrl(value: string, label: string) {
     }
     throw new Error(`${label} must be an http(s) URL.`);
 }
+
+export function readPhotoPackForm(form: FormData) {
+    const name = text(form, "name");
+    if (!name) throw new Error("Give the pack a name.");
+    const index_image = optionalText(form, "index_image");
+    if (index_image) requireHttpUrl(index_image, "Cover image");
+    return { name, description: optionalText(form, "description"), index_image };
+}

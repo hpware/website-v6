@@ -71,33 +71,19 @@ const passkeys = await convex.query(api.adminPasskeys.list, { secret: adminSecre
         startRegistration,
         type PublicKeyCredentialCreationOptionsJSON,
     } from "@simplewebauthn/browser";
-    import { isCancelled, postJson } from "../../lib/admin/postJson";
+    import { bindPasskeyButton } from "../../lib/admin/passkeyButton";
+    import { postJson } from "../../lib/admin/postJson";
 
-    const button = document.querySelector<HTMLButtonElement>("[data-passkey-add]");
     const nameInput = document.querySelector<HTMLInputElement>("[data-passkey-name]");
-    const errorText = document.querySelector<HTMLElement>("[data-passkey-error]");
-
-    button?.addEventListener("click", async () => {
-        if (!errorText) return;
-        button.disabled = true;
-        errorText.hidden = true;
-        try {
-            const optionsJSON = await postJson<PublicKeyCredentialCreationOptionsJSON>(
-                "/system-admin/api/passkeys/options",
-            );
-            const response = await startRegistration({ optionsJSON });
-            await postJson("/system-admin/api/passkeys/verify", {
-                name: nameInput?.value,
-                response,
-            });
-            window.location.href = "/system-admin/passkeys";
-        } catch (error) {
-            if (!isCancelled(error)) {
-                errorText.textContent = error instanceof Error ? error.message : String(error);
-                errorText.hidden = false;
-            }
-        } finally {
-            button.disabled = false;
-        }
+    bindPasskeyButton("[data-passkey-add]", async () => {
+        const optionsJSON = await postJson<PublicKeyCredentialCreationOptionsJSON>(
+            "/system-admin/api/passkeys/options",
+        );
+        const response = await startRegistration({ optionsJSON });
+        await postJson("/system-admin/api/passkeys/verify", {
+            name: nameInput?.value,
+            response,
+        });
+        window.location.href = "/system-admin/passkeys";
     });
 </script>

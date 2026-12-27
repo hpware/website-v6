@@ -129,27 +129,9 @@ const formatSize = (bytes: number) =>
 </Admin>
 
 <script>
-    import { uploadFiles } from "../../lib/admin/uploadFiles";
+    import { bindFileUpload } from "../../lib/admin/uploadFiles";
 
-    const card = document.querySelector<HTMLElement>("[data-upload]");
-    const input = document.querySelector<HTMLInputElement>("[data-upload-input]");
-    const status = document.querySelector<HTMLElement>("[data-upload-status]");
-
-    input?.addEventListener("change", async () => {
-        const files = [...(input.files ?? [])];
-        if (!card || !status || files.length === 0) return;
-        input.disabled = true;
-        status.hidden = false;
-        try {
-            await uploadFiles(files, card.dataset.prefix ?? "", (message) => {
-                status.textContent = message;
-            });
-            window.location.reload();
-        } catch (error) {
-            status.textContent = error instanceof Error ? error.message : String(error);
-            input.disabled = false;
-        }
-    });
+    bindFileUpload(() => window.location.reload());
 
     for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
         button.addEventListener("click", async () => {
