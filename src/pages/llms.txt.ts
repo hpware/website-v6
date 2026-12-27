@@ -6,8 +6,6 @@ import { SITE_NAME } from "../consts";
 import contributions from "../data/contributions.json";
 import { achievements } from "../data/achievements";
 
-export const prerender = false;
-
 function link(
   origin: string,
   title: string,

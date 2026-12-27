@@ -156,18 +156,6 @@
             "Huninn Traditional Chinese", Huninn, var(--font-atkinson),
             sans-serif;
     }
-
-    @keyframes ticker-to-left {
-        to {
-            transform: translateX(-50%);
-        }
-    }
-
-    @keyframes ticker-to-right {
-        100% {
-            transform: translateX(5%);
-        }
-    }
 }
 
 /* Photo albums: photo grid + popup (src/components/PhotoAlbum.tsx) */

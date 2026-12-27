@@ -36,7 +36,6 @@ const packs = await Promise.all(
                 <ul class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
                     {packs.map((pack) => (
                         <li>
-                            {/* Square cover with the album name over a soft gradient, like a photos app */}
                             <a
                                 href={localizedPath(locale, `/photos/${encodeURIComponent(pack.id)}/`)}
                                 class="relative block aspect-square overflow-hidden rounded-2xl bg-gray-500/20 shadow-md transition-transform duration-300 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none"

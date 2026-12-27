@@ -140,11 +140,4 @@ const languageUrl = localizedPath(otherLocale, Astro.url.pathname);
             mobileMenu.hidden = !mobileMenu.hidden;
         }
     });
-
-    const languageSelect = document.querySelector("[data-language-select]");
-    languageSelect?.addEventListener("change", (event) => {
-        if (event.target instanceof HTMLSelectElement) {
-            window.location.href = event.target.value;
-        }
-    });
 </script>

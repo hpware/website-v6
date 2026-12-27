@@ -13,7 +13,6 @@ type Props = {
     };
 };
 
-// An album's photo grid; clicking a photo opens it in a fullscreen popup.
 export default function PhotoAlbum({ photos, labels }: Props) {
     // Index of the photo shown in the popup, if any.
     const [viewing, setViewing] = useState<number | null>(null);
