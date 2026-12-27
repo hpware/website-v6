@@ -11,18 +11,19 @@ import { createTranslator, localizedPath, type Locale } from "../../i18n";
 
 interface Props {
     locale: Locale;
-    post: CollectionEntry<"blog">;
+    post: CollectionEntry<"blog" | "food">;
 }
 
 const { locale, post } = Astro.props;
 const T = createTranslator(locale);
 const { Content } = await render(post);
 const { heroImage, pubDate, updatedDate } = post.data;
+const indexPath = `/${post.collection}/`;
 ---
 
 <Layout
     locale={locale}
-    translationPath={`/blog/${post.id}/`}
+    translationPath={`${indexPath}${post.id}/`}
     article={post}
     title={post.data.title}
     description={post.data.description}
@@ -38,7 +39,7 @@ const { heroImage, pubDate, updatedDate } = post.data;
         <div>
             <div class="mb-1 pb-4">
                 <Link
-                    href={localizedPath(locale, "/blog/")}
+                    href={localizedPath(locale, indexPath)}
                     class="text-sm text-gray-500 dark:text-gray-400"
                 >
                     <ChevronLeft class="h-5 w-5" />{T("返回")}
@@ -60,12 +61,19 @@ const { heroImage, pubDate, updatedDate } = post.data;
                             </div>
                         )
                     }
+                    {
+                        post.collection === "food" && post.data.rating !== undefined && (
+                            <div class="flex flex-row items-center space-x-1 text-center">
+                                ★ {post.data.rating} / 5
+                            </div>
+                        )
+                    }
                 </div>
             </div>
             <hr class="mb-7 border-t border-border" />
             <ArticleTranslation
                 locale={locale}
-                collection="blog"
+                collection={post.collection}
                 slug={post.id}
                 markdown={post.body}
             />

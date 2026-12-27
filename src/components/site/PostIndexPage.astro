@@ -1,4 +1,5 @@
 ---
+import { SITE_DESCRIPTION } from "../../consts";
 import { getCollection } from "astro:content";
 import FormattedDate from "../FormattedDate.astro";
 import Layout from "../../layouts/Default.astro";
@@ -6,52 +7,53 @@ import { createTranslator, localizedPath, type Locale } from "../../i18n";
 
 interface Props {
     locale: Locale;
+    collection: "blog" | "food";
 }
 
-const { locale } = Astro.props;
+const { locale, collection } = Astro.props;
+const isFood = collection === "food";
 const T = createTranslator(locale);
-const reviews = (await getCollection("food"))
-    .filter((review) => review.data.status === "published")
+const posts = (await getCollection(collection, ({ data }) => data.status === "published"))
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 ---
 
 <Layout
     locale={locale}
-    translationPath="/food/"
-    title={T("美食")}
-    description={T("美食食記，記錄我吃過的東西。")}
+    translationPath={`/${collection}/`}
+    title={isFood ? T("美食") : T("部落格")}
+    description={isFood ? T("美食食記，記錄我吃過的東西。") : T(SITE_DESCRIPTION)}
 >
     <div class="mx-auto max-w-3xl">
-        <h1 class="text-2xl">{T("食記")}</h1>
+        <h1 class="text-2xl">{isFood ? T("食記") : T("貼文")}</h1>
         <ul class="mt-4 flex flex-col gap-4">
             {
-                reviews.map((review) => (
+                posts.map((post) => (
                     <li>
                         <a
                             href={localizedPath(
                                 locale,
-                                `/food/${review.id}/`,
+                                `/${collection}/${post.id}/`,
                             )}
                             class="block rounded-lg border border-accent p-4 transition-all duration-300 hover:bg-gray-500/10 dark:hover:bg-white/10"
                         >
-                            <span class="text-xl">{review.data.title}</span>
+                            <span class="text-xl">{post.data.title}</span>
                             <br />
                             <small>
                                 {T("發佈於")}{" "}
                                 <FormattedDate
-                                    date={review.data.pubDate}
+                                    date={post.data.pubDate}
                                     locale={locale}
                                 />
-                                {review.data.rating !== undefined && (
+                                {post.collection === "food" && post.data.rating !== undefined && (
                                     <>
                                         {" · "}
-                                        {review.data.rating} / 5
+                                        {post.data.rating} / 5
                                     </>
                                 )}
-                                {review.data.location && (
+                                {post.collection === "food" && post.data.location && (
                                     <>
                                         {" · "}
-                                        {review.data.location}
+                                        {post.data.location}
                                     </>
                                 )}
                             </small>
