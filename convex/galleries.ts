@@ -1,18 +1,25 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { query, mutation, type MutationCtx } from "./_generated/server";
+import { query, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./adminAuth";
+
+export function imagesOf(ctx: QueryCtx, galleryId: Id<"galleries">) {
+  return ctx.db
+    .query("gallery_images")
+    .withIndex("by_gallery_sort", (q) => q.eq("gallery_id", galleryId))
+    .order("asc")
+    .collect();
+}
 
 // ============ QUERIES ============
 
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const galleries = await ctx.db
+    return await ctx.db
       .query("galleries")
       .order("desc")
       .collect();
-    return galleries;
   },
 });
 
@@ -37,35 +44,27 @@ export const listWithCovers = query({
 export const listPublished = query({
   args: {},
   handler: async (ctx) => {
-    const galleries = await ctx.db
+    return await ctx.db
       .query("galleries")
       .withIndex("by_status", (q) => q.eq("status", "published"))
       .order("desc")
       .collect();
-    return galleries;
   },
 });
 
 export const getBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const gallery = await ctx.db
+    return await ctx.db
       .query("galleries")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .first();
-    return gallery;
   },
 });
 
 export const getImages = query({
   args: { galleryId: v.id("galleries") },
-  handler: async (ctx, args) => {
-    return await ctx.db
-      .query("gallery_images")
-      .withIndex("by_gallery_sort", (q) => q.eq("gallery_id", args.galleryId))
-      .order("asc")
-      .collect();
-  },
+  handler: (ctx, args) => imagesOf(ctx, args.galleryId),
 });
 
 export const getBySlugWithImages = query({
@@ -78,11 +77,7 @@ export const getBySlugWithImages = query({
     
     if (!gallery) return null;
 
-    const images = await ctx.db
-      .query("gallery_images")
-      .withIndex("by_gallery_sort", (q) => q.eq("gallery_id", gallery._id))
-      .order("asc")
-      .collect();
+    const images = await imagesOf(ctx, gallery._id);
 
     return { ...gallery, images };
   },
@@ -101,11 +96,7 @@ export const listPublishedWithImages = query({
     return await Promise.all(
       galleries.map(async (gallery) => ({
         ...gallery,
-        images: await ctx.db
-          .query("gallery_images")
-          .withIndex("by_gallery_sort", (q) => q.eq("gallery_id", gallery._id))
-          .order("asc")
-          .collect(),
+        images: await imagesOf(ctx, gallery._id),
       })),
     );
   },
@@ -119,14 +110,6 @@ async function requireGallery(ctx: MutationCtx, secret: string, id: Id<"gallerie
   const gallery = await ctx.db.get(id);
   if (!gallery) throw new ConvexError("Gallery not found");
   return gallery;
-}
-
-function imagesOf(ctx: MutationCtx, galleryId: Id<"galleries">) {
-  return ctx.db
-    .query("gallery_images")
-    .withIndex("by_gallery_sort", (q) => q.eq("gallery_id", galleryId))
-    .order("asc")
-    .collect();
 }
 
 export const create = mutation({

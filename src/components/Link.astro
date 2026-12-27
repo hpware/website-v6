@@ -1,10 +1,9 @@
 ---
 import { ExternalLinkIcon } from "@lucide/astro";
-interface Props {
-    href: string;
-    class?: string;
-    [key: string]: any;
-}
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"a"> & { href: string };
+
 const { href, class: linkClass = "", ...attrs } = Astro.props;
 ---
 

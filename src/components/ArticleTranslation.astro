@@ -142,9 +142,7 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
 </style>
 
 <script>
-    type Translation =
-        | { status: "none" | "running" | "failed" }
-        | { status: "done"; title: string; html: string };
+    import type { TranslationResult as Translation } from "../lib/translations";
 
     const POLL_MS = 3000;
     const GIVE_UP_MS = 5 * 60 * 1000;

@@ -21,8 +21,7 @@ export function errorMessage(error: unknown) {
 const ADMIN_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" });
 
 /** Formats created_at / updated_at, which are timestamps or legacy date strings. */
-export function formatDate(value: number | string | undefined) {
-    if (value === undefined) return "";
+export function formatDate(value: number | string) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? String(value) : ADMIN_DATE.format(date);
 }

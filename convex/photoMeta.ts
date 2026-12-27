@@ -7,6 +7,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, mutation, type MutationCtx } from "./_generated/server";
 import { requireAdmin } from "./adminAuth";
+import { imagesOf } from "./galleries";
 import { ask, errorText } from "./openrouter";
 
 const PARALLEL_REQUESTS = 4;
@@ -53,11 +54,7 @@ export const getPack = internalQuery({
   handler: async (ctx, { id }) => {
     const gallery = await ctx.db.get(id);
     if (!gallery) return null;
-    const images = await ctx.db
-      .query("gallery_images")
-      .withIndex("by_gallery_sort", (q) => q.eq("gallery_id", id))
-      .order("asc")
-      .collect();
+    const images = await imagesOf(ctx, id);
     return { name: gallery.name, description: gallery.description, alts: images.map((image) => image.name).filter(Boolean) };
   },
 });
