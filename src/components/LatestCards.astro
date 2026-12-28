@@ -1,0 +1,62 @@
+---
+// The newest blog post and photo pack, as two large cards on the home page.
+import { api } from "../../convex/_generated/api";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { coverUrl } from "../lib/photoUrl";
+import { postPath, publishedPosts } from "../lib/posts";
+import { tryConvex } from "../lib/tryConvex";
+import FormattedDate from "./FormattedDate.astro";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const [[post], packs] = await Promise.all([
+    publishedPosts(),
+    tryConvex((convex) => convex.query(api.galleries.listPublishedWithImages, {})),
+]);
+const pack = packs?.find((pack) => pack.images.length > 0);
+const cover = pack && (await coverUrl(pack.index_image || pack.images[0].image_url, 1000));
+
+const card =
+    "group relative flex min-h-72 flex-1 flex-col justify-between overflow-hidden rounded-2xl p-6 md:aspect-[4/3]";
+---
+
+<section class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-2 pb-24 sm:px-10 md:flex-row">
+    {
+        post && (
+            <a
+                href={localizedPath(locale, postPath(post))}
+                class:list={[card, "bg-foreground/5 transition-colors duration-300 hover:bg-foreground/10", !pack && "md:aspect-auto"]}
+            >
+                <span class="text-sm text-muted-foreground">{T("最新文章")}</span>
+                <div>
+                    <h2 class="line-clamp-3 text-3xl font-bold wrap-anywhere">{post.data.title}</h2>
+                    <p class="mt-2 line-clamp-3 text-muted-foreground wrap-anywhere">{post.data.description}</p>
+                    <p class="mt-4 text-sm text-muted-foreground">
+                        <FormattedDate date={post.data.pubDate} locale={locale} />
+                    </p>
+                </div>
+            </a>
+        )
+    }
+    {
+        pack && (
+            <a href={localizedPath(locale, `/photos/${encodeURIComponent(pack.slug)}/`)} class:list={[card, "text-white"]}>
+                <img
+                    src={cover}
+                    alt=""
+                    class="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+                />
+                <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+                <span class="relative text-sm">{T("最新圖片包")}</span>
+                <div class="relative">
+                    <h2 class="line-clamp-2 text-3xl font-bold wrap-anywhere">{pack.name}</h2>
+                    <p class="mt-2 text-sm">{T("{count} 張照片").replace("{count}", String(pack.images.length))}</p>
+                </div>
+            </a>
+        )
+    }
+</section>
