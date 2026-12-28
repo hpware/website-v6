@@ -141,6 +141,59 @@
     "description": "Things I have built or maintained.",
     "items": [
       {
+        "slug": "p0code",
+        "title": "p0code",
+        "description": "T3 Code 的 fork，在一個介面裡控制電腦上的 coding agents，手機也可以用",
+        "isUnmaintained": false,
+        "categories": [
+          "Working on"
+        ],
+        "links": [
+          {
+            "label": "Website",
+            "url": "/pages/p0code"
+          },
+          {
+            "label": "Docs",
+            "url": "https://p0code.github.io/docs/"
+          },
+          {
+            "label": "Github",
+            "url": "https://github.com/p0code/p0code"
+          }
+        ]
+      },
+      {
+        "slug": "p0server",
+        "title": "p0server",
+        "description": "p0code 的伺服器，跑在自己的電腦上，負責連接 coding agents 跟 p0code 的介面",
+        "isUnmaintained": false,
+        "categories": [
+          "Working on"
+        ],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/p0code/p0code/tree/main/apps/server"
+          }
+        ]
+      },
+      {
+        "slug": "p0relay",
+        "title": "p0relay",
+        "description": "自己架的 relay，讓你從外面連回自己的 p0code，流量有加密",
+        "isUnmaintained": false,
+        "categories": [
+          "Working on"
+        ],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/p0code/p0code/tree/main/apps/relay"
+          }
+        ]
+      },
+      {
         "slug": "hong-chiao",
         "title": "虹橋校務系統代理的東東",
         "description": "新的校務系統太醜太難用所以這是使用學校校務系統所提供的 JSON 或 HTML 並把它使用 Headless chrome + tRPC 全部導入到 Shadcn/UI 的 UI 介面進行使用",
