@@ -1,0 +1,13 @@
+---
+import { render, type CollectionEntry } from "astro:content";
+
+interface Props {
+    entry: CollectionEntry<"contributions">;
+}
+
+const { Content } = await render(Astro.props.entry);
+---
+
+<div class="mt-2 text-sm leading-6 text-muted-foreground space-y-2 [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5">
+    <Content />
+</div>

@@ -1,23 +1,17 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { blogFields, contributionFields } from './lib/websiteSchema';
+
+const contributions = defineCollection({
+	loader: glob({ base: './src/content/contributions', pattern: '*/*.md' }),
+	schema: contributionFields,
+});
 
 const blog = defineCollection({
 	// Load Markdown and MDX files in the `src/content/blog/` directory.
 	loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
-	// Type-check frontmatter using a schema
-	schema: ({ image }) =>
-		z.object({
-			title: z.string(),
-			description: z.string(),
-			// Transform string to Date object
-			pubDate: z.coerce.date(),
-			updatedDate: z.coerce.date().optional(),
-			author: z.string().optional(),
-			status: z.enum(["draft", "published", "archived"]).default("published"),
-			uuid: z.string().optional(),
-			heroImage: z.optional(image()),
-		}),
+	schema: ({ image }) => blogFields.extend({ heroImage: image().optional() }),
 });
 
 const food = defineCollection({
@@ -39,4 +33,4 @@ const food = defineCollection({
 		}),
 });
 
-export const collections = { blog, food };
+export const collections = { blog, food, contributions };

@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "plugin": "esbuild obsidian/website-publisher/plugin.cjs --bundle --platform=browser --format=cjs --external:obsidian --outfile=obsidian/website-publisher/main.js",
     "build": "astro build",
     "check": "astro check && tsc --noEmit",
     "preview": "astro preview",
@@ -38,13 +39,16 @@
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.4",
     "turndown": "^7.2.5",
-    "turndown-plugin-gfm": "^1.0.2"
+    "turndown-plugin-gfm": "^1.0.2",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^25.9.9",
     "@types/turndown": "^5.0.6",
+    "esbuild": "0.28.2",
     "typescript": "^6.0.3"
   },
   "pnpm": {

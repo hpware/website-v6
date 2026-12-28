@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch the synced website publish request
+
+[Path]
+PathChanged=%h/Obsidian/Main Vault/Website/Publish.md
+
+[Install]
+WantedBy=default.target

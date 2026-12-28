@@ -1,0 +1,9 @@
+{
+  "id": "website-publisher",
+  "name": "Website Publisher",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Create blog and project drafts and publish through the synced Website folder.",
+  "author": "Howard Wu",
+  "isDesktopOnly": false
+}

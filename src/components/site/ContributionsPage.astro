@@ -1,31 +1,11 @@
 ---
 import { CircuitBoard } from "@lucide/astro";
 import { api } from "../../../convex/_generated/api";
-import contributionData from "../../data/contributions.json";
+import { getContributions } from "../../lib/contributions";
+import ContributionBody from "../ContributionBody.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
 import Link from "../Link.astro";
-
-interface ContributionLink {
-    label: string;
-    url: string;
-}
-
-interface ContributionItem {
-    slug: string;
-    title: string;
-    description: string;
-    isUnmaintained?: boolean;
-    categories: string[];
-    links: ContributionLink[];
-}
-
-interface ContributionSection {
-    id: string;
-    title: string;
-    description: string | null;
-    items: ContributionItem[];
-}
 
 interface Props {
     locale: Locale;
@@ -33,7 +13,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const sections = contributionData as ContributionSection[];
+const sections = await getContributions();
 async function listBoards() {
     if (!import.meta.env.PUBLIC_CONVEX_URL) return [];
     try {
@@ -70,9 +50,7 @@ const boards = await listBoards();
                         {section.title}
                     </h2>
                     {section.description && (
-                        <p class="mt-1 text-sm text-muted-foreground">
-                            {section.description}
-                        </p>
+                        <ContributionBody entry={section.entry} />
                     )}
 
                     {section.id === "projects" && (
@@ -112,9 +90,7 @@ const boards = await listBoards();
                                         )}
                                     </div>
 
-                                    <p class="mt-2 text-sm leading-6 text-muted-foreground">
-                                        {item.description}
-                                    </p>
+                                    <ContributionBody entry={item.entry} />
 
                                     {item.links.length > 0 && (
                                         <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">

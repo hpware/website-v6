@@ -3,7 +3,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { locales, type Locale, createTranslator } from "../i18n";
 import { SITE_NAME } from "../consts";
-import contributions from "../data/contributions.json";
+import { getContributions } from "../lib/contributions";
 import { achievements } from "../data/achievements";
 
 export const prerender = false;
@@ -129,7 +129,7 @@ export const GET: APIRoute = async (context) => {
     );
   }
 
-  for (const group of contributions) {
+  for (const group of await getContributions()) {
     sections.push(
       [
         `## ${T("貢獻：")}${group.title}`,
