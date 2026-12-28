@@ -106,9 +106,15 @@ const wheelOffset = (position: number | string) =>
 
     <LatestCards locale={locale} />
 
-    <HomeActivity server:defer locale={locale} />
+    <HomeActivity server:defer locale={locale}>
+        <!-- Holds the space, so the page doesn't jump when the graphs arrive. -->
+        <div slot="fallback" class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-2 sm:px-10">
+            <div class="h-56 rounded-2xl bg-foreground/5"></div>
+            <div class="h-56 rounded-2xl bg-foreground/5"></div>
+        </div>
+    </HomeActivity>
 
-    <section class="mx-auto w-full max-w-2xl px-4 pb-24 md:max-w-5xl md:px-10">
+    <section class="mx-auto w-full max-w-2xl px-4 pt-20 pb-24 md:max-w-5xl md:px-10">
         <h2 class="mb-10 text-center text-3xl font-bold">{T("成就")}</h2>
         <AchievementsTimeline />
     </section>

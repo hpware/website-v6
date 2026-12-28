@@ -1,5 +1,6 @@
 ---
 // Rendered as a server island on the home page, so slow APIs never hold the page up.
+import { Bot, Clock, GitCommitHorizontal } from "@lucide/astro";
 import { createTranslator, localizedPath, type Locale } from "../i18n";
 import { getGithubActivity, getHackatime, GITHUB_USERNAME } from "../lib/activity";
 import { getAiUsage } from "../lib/tokscale";
@@ -29,6 +30,7 @@ const tokenLevel = (tokens: number) =>
 const cards = [
     github && {
         name: "GitHub",
+        icon: GitCommitHorizontal,
         href: `https://github.com/${GITHUB_USERNAME}`,
         value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.pastYear)),
         note: T("過去一年"),
@@ -41,6 +43,7 @@ const cards = [
     },
     ai && {
         name: T("AI 使用量"),
+        icon: Bot,
         href: localizedPath(locale, "/tokens/"),
         value: T("{count} 個 token").replace(
             "{count}",
@@ -59,6 +62,7 @@ const cards = [
     },
     hackatime && {
         name: "Hackatime",
+        icon: Clock,
         href: "https://hackatime.hackclub.com",
         value: T("{count} 小時").replace("{count}", formats.number.format(hackatime.hours)),
         note: `${T("過去 30 天")} · ${T("寫程式的時間")}`,
@@ -70,14 +74,18 @@ const cards = [
 
 {
     cards.length > 0 && (
-        <section class="mx-auto w-full max-w-5xl px-2 pb-24 sm:px-10">
-            <h2 class="mb-10 text-center text-3xl font-bold">{T("近況")}</h2>
+        <section class="mx-auto w-full max-w-5xl px-2 sm:px-10">
             <div class="flex flex-col gap-4">
                 {cards.map((card) => (
-                    <div class="rounded-2xl bg-foreground/5 p-6">
+                    <div class="rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
                         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                            <Link href={card.href} class="text-lg">{card.name}</Link>
-                            <p class="text-sm text-muted-foreground">{card.value} · {card.note}</p>
+                            <Link href={card.href} class="text-sm text-muted-foreground">
+                                <card.icon class="mr-2 size-4" aria-hidden="true" />
+                                {card.name}
+                            </Link>
+                            <p class="text-sm text-muted-foreground">
+                                <strong class="text-base text-foreground">{card.value}</strong> · {card.note}
+                            </p>
                         </div>
                         {card.days.length > 0 && (
                             <ActivityCalendar client:visible days={card.days} color={card.color} locale={numberLocale} />
