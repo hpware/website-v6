@@ -50,7 +50,7 @@ export const GET: APIRoute = async (context) => {
       `## ${T("主要頁面")}`,
       link(origin, T("首頁"), `/${LOCALE}/`),
       link(origin, T("部落格"), `/${LOCALE}/blog/`),
-      link(origin, T("食記"), `/${LOCALE}/food/`),
+      link(origin, T("簡報"), `/${LOCALE}/contributions/#slides`),
       link(origin, T("專案"), `/${LOCALE}/contributions/#projects`),
       link(origin, T("貢獻"), `/${LOCALE}/contributions/`),
       link(origin, T("AI 使用量"), `/${LOCALE}/tokens/`),

@@ -1,0 +1,98 @@
+---
+// Rendered as a server island on the home page, so slow APIs never hold the page up.
+import { Bot, Clock, GitCommitHorizontal } from "@lucide/astro";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { getGithubActivity, getHackatime, GITHUB_USERNAME } from "../lib/activity";
+import { getAiUsage } from "../lib/tokscale";
+import ActivityCalendar from "./ActivityCalendar";
+import { formatters, money } from "./ai-usage/shared";
+import Link from "./Link.astro";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const numberLocale = locale === "zh-TW" ? "zh-TW" : "en-US";
+const formats = formatters(numberLocale);
+const [github, hackatime, ai] = await Promise.all([
+    getGithubActivity(),
+    getHackatime(),
+    getAiUsage(),
+]);
+
+// Each shade is a quarter of the active days, so a few huge days don't wash out the rest.
+const activeTokens = (ai?.days ?? []).map((day) => day.tokens).filter(Boolean).sort((a, b) => a - b);
+const tokenLevel = (tokens: number) =>
+    tokens === 0 ? 0 : Math.floor((activeTokens.indexOf(tokens) / activeTokens.length) * 4) + 1;
+
+const cards = [
+    github && {
+        name: "GitHub",
+        icon: GitCommitHorizontal,
+        href: `https://github.com/${GITHUB_USERNAME}`,
+        value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.pastYear)),
+        note: T("過去一年"),
+        color: "green" as const,
+        days: github.days.map(({ date, count, level }) => ({
+            date,
+            level,
+            stats: [{ value: formats.number.format(count), label: T("次貢獻") }],
+        })),
+    },
+    ai && {
+        name: T("AI 使用量"),
+        icon: Bot,
+        href: localizedPath(locale, "/tokens/"),
+        value: T("{count} 個 token").replace(
+            "{count}",
+            formats.compact.format(ai.days.reduce((sum, day) => sum + day.tokens, 0)),
+        ),
+        note: `${T("過去一年")} · ${money(formats, ai.days.reduce((sum, day) => sum + day.cost, 0))}`,
+        color: "blue" as const,
+        days: ai.days.map(({ date, tokens, cost }) => ({
+            date,
+            level: tokenLevel(tokens),
+            stats: [
+                { value: formats.compact.format(tokens), label: "token" },
+                { value: money(formats, cost), label: T("花費") },
+            ],
+        })),
+    },
+    hackatime && {
+        name: "Hackatime",
+        icon: Clock,
+        href: "https://hackatime.hackclub.com",
+        value: T("{count} 小時").replace("{count}", formats.number.format(hackatime.hours)),
+        note: `${T("過去 30 天")} · ${T("寫程式的時間")}`,
+        color: "green" as const,
+        days: [], // Its public API has no daily numbers.
+    },
+].filter((card) => card !== null);
+---
+
+{
+    cards.length > 0 && (
+        <section class="mx-auto w-full max-w-5xl px-2 sm:px-10">
+            <div class="flex flex-col gap-4">
+                {cards.map((card) => (
+                    <div class="rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                            <Link href={card.href} class="text-sm text-muted-foreground">
+                                <card.icon class="mr-2 size-4" aria-hidden="true" />
+                                {card.name}
+                            </Link>
+                            <p class="text-sm text-muted-foreground">
+                                <strong class="text-base text-foreground">{card.value}</strong> · {card.note}
+                            </p>
+                        </div>
+                        {card.days.length > 0 && (
+                            <ActivityCalendar client:visible days={card.days} color={card.color} locale={numberLocale} />
+                        )}
+                    </div>
+                ))}
+            </div>
+        </section>
+    )
+}

@@ -1,5 +1,4 @@
 ---
-import PostIndexPage from "../../../components/site/PostIndexPage.astro";
+// Food reviews are part of the blog now.
+return Astro.redirect("/en/blog/?tag=food", 301);
 ---
-
-<PostIndexPage collection="food" locale="en" />

@@ -49,7 +49,7 @@ export default function PhotoAlbum({ photos, labels }: Props) {
     useEffect(() => {
         if (viewing === null) return;
         const onKey = (event: KeyboardEvent) => {
-            if (event.key === "Escape") setViewing(null);
+            if (event.key === "Escape") close();
             if (event.key === "ArrowRight") step(1);
             if (event.key === "ArrowLeft") step(-1);
             if (event.key === "Tab") trapFocus(event);
@@ -85,6 +85,16 @@ export default function PhotoAlbum({ photos, labels }: Props) {
         setViewing(index);
     }
 
+    // Fade the popup out before removing it.
+    async function close() {
+        const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        await dialogRef.current?.animate(
+            { opacity: 0 },
+            { duration: reducedMotion ? 0 : 180, easing: "ease-out", fill: "forwards" },
+        ).finished;
+        setViewing(null);
+    }
+
     function step(delta: -1 | 1) {
         if (viewing === null) return;
         setFailed(null);
@@ -103,7 +113,7 @@ export default function PhotoAlbum({ photos, labels }: Props) {
                         key={`${photo.src}-${index}`}
                         onClick={(event) => view(index, event.currentTarget)}
                         aria-label={photo.alt ?? `${index + 1} / ${photos.length}`}
-                        className="photo-pack-thumb aspect-square overflow-hidden rounded-md bg-gray-500/20"
+                        className="photo-pack-thumb aspect-square cursor-pointer overflow-hidden rounded-md bg-gray-500/20 transition-[scale] duration-200 active:scale-95 motion-reduce:transition-none"
                         style={{ "--i": index } as CSSProperties}
                     >
                         <img
@@ -111,7 +121,7 @@ export default function PhotoAlbum({ photos, labels }: Props) {
                             alt={photo.alt ?? ""}
                             loading="lazy"
                             decoding="async"
-                            className="size-full object-cover"
+                            className="size-full object-cover transition-[filter] duration-200 hover:brightness-75"
                         />
                     </button>
                 ))}
@@ -127,7 +137,7 @@ export default function PhotoAlbum({ photos, labels }: Props) {
                         aria-modal="true"
                         aria-label={viewingPhoto.alt ?? `${viewing + 1} / ${photos.length}`}
                         className="photo-pack-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 sm:p-16"
-                        onClick={() => setViewing(null)}
+                        onClick={close}
                     >
                         {failed === viewing ? (
                             <button
@@ -164,7 +174,10 @@ export default function PhotoAlbum({ photos, labels }: Props) {
                         )}
                         <button
                             type="button"
-                            onClick={() => setViewing(null)}
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                close();
+                            }}
                             aria-label={labels.close}
                             className="fixed right-4 top-4 flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/25"
                         >
