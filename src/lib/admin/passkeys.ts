@@ -18,12 +18,8 @@ import { saveChallenge, signIn, takeChallenge } from "./session";
 const toBase64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url");
 const fromBase64 = (value: string) => new Uint8Array(Buffer.from(value, "base64url"));
 
-function listPasskeys() {
-    return convex.query(api.adminPasskeys.list, { secret: adminSecret() });
-}
-
 export async function registrationOptions(url: URL, cookies: AstroCookies) {
-    const existing = await listPasskeys();
+    const existing = await convex.query(api.adminPasskeys.list, { secret: adminSecret() });
     const options = await generateRegistrationOptions({
         rpName: "元皓 admin",
         rpID: url.hostname,

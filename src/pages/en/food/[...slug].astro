@@ -1,6 +1,6 @@
 ---
 import { readPost } from "../../../lib/readPost";
-import FoodPostPage from "../../../components/site/FoodPostPage.astro";
+import PostPage from "../../../components/site/PostPage.astro";
 
 const post = await readPost(Astro.request, "food", Astro.params.slug, "en");
 if (post instanceof Response) return post;
@@ -9,4 +9,4 @@ if (!post) {
 }
 ---
 
-<FoodPostPage locale="en" post={post} />
+<PostPage locale="en" post={post} />

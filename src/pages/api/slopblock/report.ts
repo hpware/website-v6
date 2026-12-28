@@ -10,8 +10,6 @@ import {
     parseInstagramInput,
 } from "../../../lib/slopblock";
 
-export const prerender = false;
-
 // POST /api/slopblock/report  { handle?, reason, locale? }
 // The public form at /slopblock/submit throws reports here. They wait in the
 // admin panel (/system-admin/slopblock) until an admin approves them, which

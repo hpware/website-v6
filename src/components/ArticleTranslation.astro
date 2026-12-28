@@ -85,7 +85,6 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
         display: none !important;
     }
 
-    /* The prompt slides up shortly after the page loads, and back down when it closes. */
     [data-translation-prompt]:not([hidden]) {
         animation: translation-in 300ms ease-out 500ms backwards;
     }
@@ -95,7 +94,6 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
     [data-translation-notice]:not([hidden]) {
         animation: translation-in 300ms ease-out;
     }
-    /* While translating, the article is blocked out and the prompt shows a progress bar. */
     :global([data-translating]) {
         opacity: 0.35;
         filter: blur(2px);
@@ -144,9 +142,7 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
 </style>
 
 <script>
-    type Translation =
-        | { status: "none" | "running" | "failed" }
-        | { status: "done"; title: string; html: string };
+    import type { TranslationResult as Translation } from "../lib/translations";
 
     const POLL_MS = 3000;
     const GIVE_UP_MS = 5 * 60 * 1000;
@@ -196,7 +192,6 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
             prompt.addEventListener("animationend", done);
         };
 
-        // While translating, the article is blocked out (see the styles above) and can't be used.
         const setBusy = (busy: boolean) => {
             for (const element of [title, body]) {
                 element.inert = busy;

@@ -5,8 +5,7 @@ import { convex } from "../../../lib/convex";
 import {
     adminSecret,
     errorMessage,
-    optionalText,
-    requireHttpUrl,
+    readPhotoPackForm,
     requireSlug,
     text,
 } from "../../../lib/admin/utils";
@@ -17,17 +16,10 @@ if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     try {
         const slug = requireSlug(text(form, "slug"));
-        const name = text(form, "name");
-        if (!name) throw new Error("Give the pack a name.");
-        const index_image = optionalText(form, "index_image");
-        if (index_image) requireHttpUrl(index_image, "Cover image");
-
         await convex.mutation(api.galleries.create, {
             secret: adminSecret(),
             slug,
-            name,
-            description: optionalText(form, "description"),
-            index_image,
+            ...readPhotoPackForm(form),
         });
         setToast(Astro.cookies, "Created as a draft. Add some photos!");
         return Astro.redirect(`/system-admin/photos/${slug}`, 303);

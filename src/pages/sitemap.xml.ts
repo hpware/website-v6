@@ -55,21 +55,6 @@ export const GET: APIRoute = async ({ site }) => {
       priority: 0.8,
     },
     {
-      url: absoluteUrl(`/${locale}/food/`),
-      changefreq: "monthly" as const,
-      priority: 0.7,
-    },
-    {
-      url: absoluteUrl(`/${locale}/hosting/`),
-      changefreq: "monthly" as const,
-      priority: 0.7,
-    },
-    {
-      url: absoluteUrl(`/${locale}/hosting/pricing/`),
-      changefreq: "monthly" as const,
-      priority: 0.6,
-    },
-    {
       url: absoluteUrl(`/${locale}/abuse/`),
       changefreq: "yearly" as const,
       priority: 0.5,
