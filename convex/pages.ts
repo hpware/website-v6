@@ -149,7 +149,8 @@ export const getStats = query({
 
 // ============ MUTATIONS ============
 // create / update / publish / unpublish / archive keep their v5-field arguments, so older
-// admin builds keep working against these functions. The block editor uses createWithBlocks / saveBlocks.
+// admin builds keep working against these functions. The block editor uses createWithBlocks, saveDraft,
+// publishChanges and discardDraft.
 
 async function insertDraft(ctx: MutationCtx, page: Omit<Doc<"pages">, "_id" | "_creationTime" | "status" | "created_at" | "updated_at">) {
   // /system-admin/pages/new is the new-page form, so a page there could never be opened.
