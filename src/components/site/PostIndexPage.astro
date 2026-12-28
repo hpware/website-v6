@@ -43,7 +43,7 @@ const filters = [
             {
                 years.map((heading) => (
                     <section data-group class="mt-10" aria-labelledby={`year-${heading}`}>
-                        <h2 id={`year-${heading}`} class="text-xl font-bold">{heading}</h2>
+                        <h2 id={`year-${heading}`} class="text-xl font-bold text-muted-foreground">{heading}</h2>
                         <ul class="mt-2">
                             {posts.filter((post) => yearOf(post) === heading).map((post) => (
                                 <li
