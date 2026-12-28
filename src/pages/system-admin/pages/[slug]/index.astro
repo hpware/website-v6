@@ -1,104 +1,23 @@
 ---
-import { Eye, ExternalLink } from "@lucide/astro";
 import { api } from "../../../../../convex/_generated/api";
-import PageFields from "../../../../components/admin/PageFields.astro";
-import StatusBadge from "../../../../components/admin/StatusBadge.astro";
+import PageEditor from "../../../../components/admin/PageEditor";
 import Admin from "../../../../layouts/Admin.astro";
 import { convex } from "../../../../lib/convex";
-import { readPageForm } from "../../../../lib/admin/pageForm";
-import { adminSecret, errorMessage, formatDate, text } from "../../../../lib/admin/utils";
-import { setToast } from "../../../../lib/admin/session";
+import { adminSecret } from "../../../../lib/admin/utils";
+import { pageBlocks } from "../../../../lib/pageBlocks";
 
 const slug = Astro.params.slug ?? "";
-const base = `/system-admin/pages/${slug}`;
-
-let error = "";
-if (Astro.request.method === "POST") {
-    const form = await Astro.request.formData();
-    const secret = adminSecret();
-    try {
-        switch (text(form, "intent")) {
-            case "save":
-                await convex.mutation(api.pages.update, { secret, slug, ...readPageForm(form) });
-                setToast(Astro.cookies, "Saved.");
-                return Astro.redirect(base, 303);
-            case "publish":
-                await convex.mutation(api.pages.publish, { secret, slug });
-                setToast(Astro.cookies, "Published.");
-                return Astro.redirect(base, 303);
-            case "unpublish":
-                await convex.mutation(api.pages.unpublish, { secret, slug });
-                setToast(Astro.cookies, "Moved back to drafts.");
-                return Astro.redirect(base, 303);
-            case "archive":
-                await convex.mutation(api.pages.archive, { secret, slug });
-                setToast(Astro.cookies, "Archived (still online, with a banner).");
-                return Astro.redirect(base, 303);
-            case "delete":
-                await convex.mutation(api.pages.remove, { secret, slug });
-                setToast(Astro.cookies, "Page deleted.");
-                return Astro.redirect("/system-admin/pages", 303);
-        }
-    } catch (caught) {
-        error = errorMessage(caught);
-    }
-}
-
-const page = await convex.query(api.pages.getBySlug, { slug });
+const page = await convex.query(api.pages.getWithDraft, { slug, secret: adminSecret() });
 if (!page) return Astro.redirect("/system-admin/pages");
 ---
 
-<Admin title={page.title} error={error}>
-    <a href="/system-admin/pages" class="text-sm opacity-70 hover:opacity-100">‹ Pages</a>
-    <div class="mt-2 flex flex-wrap items-center gap-3">
-        <h1 class="text-3xl font-bold">{page.title}</h1>
-        <StatusBadge status={page.status} />
-    </div>
-    <p class="admin-hint mt-1">
-        /pages/{page.slug}/ · created {formatDate(page.created_at)} · updated {formatDate(page.updated_at)}
-    </p>
-
-    <div class="mt-4 flex flex-wrap gap-2">
-        <a href={`${base}/preview`} class="admin-btn">
-            <Eye class="size-4" aria-hidden="true" /> Preview
-        </a>
-        {
-            page.status !== "draft" && (
-                <a href={`/en/pages/${page.slug}/`} class="admin-btn">
-                    <ExternalLink class="size-4" aria-hidden="true" /> View live
-                </a>
-            )
-        }
-        {
-            page.status !== "published" && (
-                <form method="post">
-                    <button name="intent" value="publish" class="admin-btn admin-btn-primary">Publish</button>
-                </form>
-            )
-        }
-        {
-            page.status !== "draft" && (
-                <form method="post">
-                    <button name="intent" value="unpublish" class="admin-btn">Unpublish</button>
-                </form>
-            )
-        }
-        {
-            page.status === "published" && (
-                <form method="post">
-                    <button name="intent" value="archive" class="admin-btn">Archive</button>
-                </form>
-            )
-        }
-        <form method="post" data-confirm="Delete this page for good?">
-            <button name="intent" value="delete" class="admin-btn admin-btn-danger">Delete</button>
-        </form>
-    </div>
-
-    <form method="post" class="mt-6 flex flex-col gap-4">
-        <PageFields page={page} />
-        <div>
-            <button name="intent" value="save" class="admin-btn admin-btn-primary">Save</button>
-        </div>
-    </form>
+<Admin title={page.draft?.title ?? page.title}>
+    <PageEditor
+        client:load
+        slug={page.slug}
+        status={page.status}
+        live={{ title: page.title, description: page.description ?? "", blocks: pageBlocks(page) }}
+        draft={page.draft ?? null}
+        revision={page.revision ?? 0}
+    />
 </Admin>

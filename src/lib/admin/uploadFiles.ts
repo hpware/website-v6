@@ -77,7 +77,8 @@ export function bindFileUpload(onUploaded: (files: Uploaded[], status: HTMLEleme
     });
 }
 
-async function uploadFiles(
+/** Also used directly by the page editor, which uploads from React instead of a [data-upload] card. */
+export async function uploadFiles(
     selected: File[],
     prefix: string,
     onProgress?: (message: string) => void,

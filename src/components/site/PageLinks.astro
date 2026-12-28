@@ -1,0 +1,32 @@
+---
+import { createTranslator, type Locale } from "../../i18n";
+import { LEARN_MORE, visibleLinks, type PageLink } from "../../lib/pageBlocks";
+
+interface Props {
+    locale: Locale;
+    links: PageLink[];
+}
+
+const T = createTranslator(Astro.props.locale);
+const links = visibleLinks(Astro.props.links);
+---
+
+{
+    links.length > 0 && (
+        <div class="flex flex-wrap justify-center gap-3">
+            {links.map((link, index) => (
+                <a
+                    href={link.href.trim()}
+                    class:list={[
+                        "rounded-full px-6 py-3 font-semibold transition-colors",
+                        index === 0
+                            ? "bg-primary text-primary-foreground hover:bg-primary/85"
+                            : "border border-current/25 hover:bg-current/10",
+                    ]}
+                >
+                    {link.label === LEARN_MORE ? T(LEARN_MORE) : link.label}
+                </a>
+            ))}
+        </div>
+    )
+}
