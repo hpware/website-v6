@@ -4,6 +4,9 @@ export const GITHUB_USERNAME = "hpware";
 /** Hackatime username or Slack ID. The Hackatime card stays hidden while this is empty. */
 export const HACKATIME_USERNAME = "";
 
+/** level is how green GitHub paints the day, 0 to 4. */
+type GithubDay = { date: string; count: number; level: number };
+
 async function getJson<T>(url: string): Promise<T | null> {
     try {
         const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
@@ -17,13 +20,9 @@ export async function getGithubActivity() {
     // GitHub's own API needs a token for contribution counts; this one reads the public profile.
     const data = await getJson<{
         total: { lastYear: number };
-        contributions: { date: string; count: number }[];
+        contributions: GithubDay[];
     }>(`https://github-contributions-api.jogruber.de/v4/${GITHUB_USERNAME}?y=last`);
-    if (!data) return null;
-    return {
-        pastYear: data.total.lastYear,
-        past30Days: data.contributions.slice(-30).reduce((sum, day) => sum + day.count, 0),
-    };
+    return data && { pastYear: data.total.lastYear, days: data.contributions };
 }
 
 export async function getHackatime() {

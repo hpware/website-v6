@@ -1,6 +1,6 @@
 ---
-import { ChevronDown, Search } from "@lucide/astro";
 import { SITE_DESCRIPTION } from "../../consts";
+import FilterList from "../FilterList.astro";
 import FormattedDate from "../FormattedDate.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
@@ -13,33 +13,19 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const allPosts = await publishedPosts();
-const { searchParams } = Astro.url;
-const query = searchParams.get("q")?.trim() ?? "";
-const year = searchParams.get("year") ?? "";
-const tag = searchParams.get("tag") ?? "";
-
+const posts = await publishedPosts();
 const yearOf = (post: Post) => String(post.data.pubDate.getFullYear());
-const posts = allPosts.filter(
-    (post) =>
-        (!year || yearOf(post) === year) &&
-        (!tag || tagOf(post) === tag) &&
-        `${post.data.title} ${post.data.description} ${post.body}`
-            .toLowerCase()
-            .includes(query.toLowerCase()),
-);
+const years = [...new Set(posts.map(yearOf))];
 
 const filters = [
     {
         name: "year",
         label: T("全部年份"),
-        selected: year,
-        options: [...new Set(allPosts.map(yearOf))].map((value) => ({ value, label: value })),
+        options: years.map((value) => ({ value, label: value })),
     },
     {
         name: "tag",
         label: T("全部分類"),
-        selected: tag,
         options: Object.entries(tagLabels).map(([value, label]) => ({ value, label: T(label) })),
     },
 ];
@@ -53,68 +39,40 @@ const filters = [
 >
     <div class="mx-auto max-w-3xl">
         <h1 class="text-3xl font-bold">{T("貼文")}</h1>
-        <form data-filters class="mt-4 flex flex-wrap gap-2 text-sm">
-            <label class="relative w-full sm:w-auto sm:flex-1">
-                <Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <input
-                    type="search"
-                    name="q"
-                    value={query}
-                    placeholder={T("搜尋文章")}
-                    aria-label={T("搜尋文章")}
-                    class="w-full rounded-lg border border-foreground/15 bg-transparent py-2 pr-3 pl-9"
-                />
-            </label>
+        <FilterList searchLabel={T("搜尋文章")} emptyMessage={T("找不到文章。")} filters={filters}>
             {
-                filters.map(({ name, label, selected, options }) => (
-                    <div class="relative flex-1 sm:flex-none">
-                        <select
-                            name={name}
-                            aria-label={label}
-                            class="w-full appearance-none rounded-lg border border-foreground/15 bg-background py-2 pr-9 pl-3"
-                        >
-                            <option value="">{label}</option>
-                            {options.map((option) => (
-                                <option value={option.value} selected={option.value === selected}>
-                                    {option.label}
-                                </option>
+                years.map((heading) => (
+                    <section data-group class="mt-10" aria-labelledby={`year-${heading}`}>
+                        <h2 id={`year-${heading}`} class="text-xl font-bold">{heading}</h2>
+                        <ul class="mt-2">
+                            {posts.filter((post) => yearOf(post) === heading).map((post) => (
+                                <li
+                                    data-item
+                                    data-year={heading}
+                                    data-tag={tagOf(post)}
+                                    data-search={`${post.data.title} ${post.data.description} ${post.body}`}
+                                    class="flex flex-col gap-1 border-b border-foreground/15 py-4 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+                                >
+                                    <a
+                                        href={localizedPath(locale, postPath(post))}
+                                        class="text-lg transition-colors duration-300 hover:text-primary"
+                                    >
+                                        {post.data.title}
+                                    </a>
+                                    <span class="shrink-0 text-sm text-muted-foreground">
+                                        {post.collection === "food" && post.data.location && `${post.data.location} · `}
+                                        {post.collection === "food" && post.data.rating !== undefined && `★ ${post.data.rating} / 5 · `}
+                                        <FormattedDate
+                                            date={post.data.pubDate}
+                                            locale={locale}
+                                        />
+                                    </span>
+                                </li>
                             ))}
-                        </select>
-                        <ChevronDown class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    </div>
+                        </ul>
+                    </section>
                 ))
             }
-        </form>
-        {posts.length === 0 && <p class="mt-8 text-muted-foreground">{T("找不到文章。")}</p>}
-        <ul class="mt-4 divide-y divide-foreground/15">
-            {
-                posts.map((post) => (
-                    <li class="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                        <a
-                            href={localizedPath(locale, postPath(post))}
-                            class="text-lg transition-colors duration-300 hover:text-primary"
-                        >
-                            {post.data.title}
-                        </a>
-                        <span class="shrink-0 text-sm text-muted-foreground">
-                            {post.collection === "food" && post.data.location && `${post.data.location} · `}
-                            {post.collection === "food" && post.data.rating !== undefined && `★ ${post.data.rating} / 5 · `}
-                            <FormattedDate
-                                date={post.data.pubDate}
-                                locale={locale}
-                            />
-                        </span>
-                    </li>
-                ))
-            }
-        </ul>
+        </FilterList>
     </div>
 </Layout>
-
-<script>
-    // Picking a year or tag filters right away; the search box submits with Enter.
-    const form = document.querySelector<HTMLFormElement>("[data-filters]");
-    for (const select of form?.querySelectorAll("select") ?? []) {
-        select.addEventListener("change", () => form?.requestSubmit());
-    }
-</script>

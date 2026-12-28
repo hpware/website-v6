@@ -3,7 +3,9 @@
 import { createTranslator, localizedPath, type Locale } from "../i18n";
 import { getGithubActivity, getHackatime, GITHUB_USERNAME } from "../lib/activity";
 import { getAiUsage } from "../lib/tokscale";
+import ActivityCalendar from "./ActivityCalendar";
 import { formatters, money } from "./ai-usage/shared";
+import Link from "./Link.astro";
 
 interface Props {
     locale: Locale;
@@ -11,31 +13,57 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const formats = formatters(locale === "zh-TW" ? "zh-TW" : "en-US");
+const numberLocale = locale === "zh-TW" ? "zh-TW" : "en-US";
+const formats = formatters(numberLocale);
 const [github, hackatime, ai] = await Promise.all([
     getGithubActivity(),
     getHackatime(),
     getAiUsage(),
 ]);
 
+// Each shade is a quarter of the active days, so a few huge days don't wash out the rest.
+const activeTokens = (ai?.days ?? []).map((day) => day.tokens).filter(Boolean).sort((a, b) => a - b);
+const tokenLevel = (tokens: number) =>
+    tokens === 0 ? 0 : Math.floor((activeTokens.indexOf(tokens) / activeTokens.length) * 4) + 1;
+
 const cards = [
     github && {
         name: "GitHub",
         href: `https://github.com/${GITHUB_USERNAME}`,
-        value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.past30Days)),
-        note: T("過去一年 {count} 次").replace("{count}", formats.number.format(github.pastYear)),
+        value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.pastYear)),
+        note: T("過去一年"),
+        color: "green" as const,
+        days: github.days.map(({ date, count, level }) => ({
+            date,
+            level,
+            stats: [{ value: formats.number.format(count), label: T("次貢獻") }],
+        })),
+    },
+    ai && {
+        name: T("AI 使用量"),
+        href: localizedPath(locale, "/tokens/"),
+        value: T("{count} 個 token").replace(
+            "{count}",
+            formats.compact.format(ai.days.reduce((sum, day) => sum + day.tokens, 0)),
+        ),
+        note: `${T("過去一年")} · ${money(formats, ai.days.reduce((sum, day) => sum + day.cost, 0))}`,
+        color: "blue" as const,
+        days: ai.days.map(({ date, tokens, cost }) => ({
+            date,
+            level: tokenLevel(tokens),
+            stats: [
+                { value: formats.compact.format(tokens), label: "token" },
+                { value: money(formats, cost), label: T("花費") },
+            ],
+        })),
     },
     hackatime && {
         name: "Hackatime",
         href: "https://hackatime.hackclub.com",
         value: T("{count} 小時").replace("{count}", formats.number.format(hackatime.hours)),
-        note: T("寫程式的時間"),
-    },
-    ai && {
-        name: T("AI 使用量"),
-        href: localizedPath(locale, "/tokens/"),
-        value: money(formats, ai.past30Days),
-        note: T("總共 {count} 個 token").replace("{count}", formats.compact.format(ai.totals.totalTokens)),
+        note: `${T("過去 30 天")} · ${T("寫程式的時間")}`,
+        color: "green" as const,
+        days: [], // Its public API has no daily numbers.
     },
 ].filter((card) => card !== null);
 ---
@@ -43,18 +71,17 @@ const cards = [
 {
     cards.length > 0 && (
         <section class="mx-auto w-full max-w-3xl px-2 pb-24 sm:px-10">
-            <h2 class="text-center text-3xl font-bold">{T("近況")}</h2>
-            <p class="mt-2 mb-10 text-center text-sm text-muted-foreground">{T("過去 30 天")}</p>
-            <div class="grid gap-4 sm:auto-cols-fr sm:grid-flow-col">
+            <h2 class="mb-10 text-center text-3xl font-bold">{T("近況")}</h2>
+            <div class="flex flex-col gap-4">
                 {cards.map((card) => (
-                    <a
-                        href={card.href}
-                        class="rounded-lg border border-foreground/15 p-5 transition-colors duration-300 hover:bg-foreground/5"
-                    >
-                        <p class="text-sm text-muted-foreground">{card.name}</p>
+                    <div class="rounded-lg border border-foreground/15 p-5">
+                        <Link href={card.href} class="text-sm text-muted-foreground">{card.name}</Link>
                         <p class="mt-1 text-2xl font-bold">{card.value}</p>
                         <p class="mt-1 text-sm text-muted-foreground">{card.note}</p>
-                    </a>
+                        {card.days.length > 0 && (
+                            <ActivityCalendar client:visible days={card.days} color={card.color} locale={numberLocale} />
+                        )}
+                    </div>
                 ))}
             </div>
         </section>
