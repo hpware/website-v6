@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api";
 import Link from "./Link.astro";
 import Pill from "./Pill.astro";
 import { createTranslator, type Locale } from "../i18n";
+import { tryConvex } from "../lib/tryConvex";
 
 interface Props {
     locale: Locale;
@@ -12,17 +13,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-async function listBoards() {
-    if (!import.meta.env.PUBLIC_CONVEX_URL) return [];
-    try {
-        const { convex } = await import("../lib/convex");
-        return await convex.query(api.pcbs.list, {});
-    } catch (error) {
-        console.error("Failed to load PCBs", error);
-        return null;
-    }
-}
-const boards = await listBoards();
+const boards = await tryConvex((convex) => convex.query(api.pcbs.list, {}));
 ---
 
 {boards?.length ? (

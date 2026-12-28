@@ -11,7 +11,7 @@ import {
     adminSecret,
     errorMessage,
     formatDate,
-    optionalText,
+    readPhotoPackForm,
     requireHttpUrl,
     text,
 } from "../../../lib/admin/utils";
@@ -44,16 +44,10 @@ if (Astro.request.method === "POST") {
     try {
         switch (text(form, "intent")) {
             case "save": {
-                const name = text(form, "name");
-                if (!name) throw new Error("Give the pack a name.");
-                const index_image = optionalText(form, "index_image");
-                if (index_image) requireHttpUrl(index_image, "Cover image");
                 await convex.mutation(api.galleries.update, {
                     secret,
                     id,
-                    name,
-                    description: optionalText(form, "description"),
-                    index_image,
+                    ...readPhotoPackForm(form),
                 });
                 setToast(Astro.cookies, "Saved.");
                 return Astro.redirect(base, 303);
@@ -294,7 +288,7 @@ const metaRunning = pack.meta_job?.status === "running";
 <script>
     import { api } from "../../../../convex/_generated/api";
     import { convex } from "../../../lib/convex";
-    import { uploadFiles } from "../../../lib/admin/uploadFiles";
+    import { bindFileUpload } from "../../../lib/admin/uploadFiles";
 
     // While the meta tags are generating: show the progress, and refresh when it's done.
     const metaSlug = document.querySelector<HTMLElement>("[data-meta-job]")?.dataset.metaJob;
@@ -316,24 +310,12 @@ const metaRunning = pack.meta_job?.status === "running";
         }, 3000);
     }
 
-    const card = document.querySelector<HTMLElement>("[data-upload]");
-    const input = document.querySelector<HTMLInputElement>("[data-upload-input]");
-    const status = document.querySelector<HTMLElement>("[data-upload-status]");
     const addForm = document.querySelector<HTMLFormElement>("[data-add-photos]");
     const addSubmit = document.querySelector<HTMLButtonElement>("[data-add-photos-submit]");
-
-    input?.addEventListener("change", async () => {
-        const files = [...(input.files ?? [])];
-        if (!card || !status || !addForm || !addSubmit || files.length === 0) return;
-        input.disabled = true;
-        status.hidden = false;
-        try {
-            const uploaded = await uploadFiles(files, card.dataset.prefix ?? "", (message) => {
-                status.textContent = message;
-            });
-            // Hand the new URLs to the "add by URL" form, which saves them to Convex.
-            const textarea = addForm.querySelector("textarea");
-            if (textarea) textarea.value = uploaded.map((file) => file.publicUrl).join("\n");
+    const textarea = addForm?.querySelector("textarea");
+    if (addForm && addSubmit && textarea) {
+        bindFileUpload((uploaded, status) => {
+            textarea.value = uploaded.map((file) => file.publicUrl).join("\n");
             const cameras = addForm.querySelector<HTMLInputElement>("[data-cameras]");
             if (cameras) {
                 cameras.value = JSON.stringify(
@@ -342,9 +324,6 @@ const metaRunning = pack.meta_job?.status === "running";
             }
             status.textContent = "Uploaded, adding to the pack...";
             addForm.requestSubmit(addSubmit);
-        } catch (error) {
-            status.textContent = error instanceof Error ? error.message : String(error);
-            input.disabled = false;
-        }
-    });
+        });
+    }
 </script>

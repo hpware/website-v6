@@ -172,16 +172,12 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                 if (parsed.kind === "handle") handleInput.value = parsed.handle;
             };
 
-            videoInput.addEventListener("change", () => {
+            const updateVideo = () => {
                 tidyVideo();
                 updateDetected();
-            });
-            videoInput.addEventListener("paste", () =>
-                setTimeout(() => {
-                    tidyVideo();
-                    updateDetected();
-                }),
-            );
+            };
+            videoInput.addEventListener("change", updateVideo);
+            videoInput.addEventListener("paste", () => setTimeout(updateVideo));
             videoInput.addEventListener("input", updateDetected);
             handleInput.addEventListener("change", () => {
                 tidyHandle();
@@ -269,8 +265,7 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                 // Don't leave the link in the address bar or history.
                 history.replaceState(history.state, "", location.pathname);
                 videoInput.value = link;
-                tidyVideo();
-                updateDetected();
+                updateVideo();
                 if (send) form.requestSubmit();
                 else button.focus();
             }

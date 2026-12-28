@@ -1,8 +1,6 @@
 import type { APIRoute } from "astro";
 import { formatSlopList, getIgSlopList } from "../../lib/slopblock";
 
-export const prerender = false;
-
 // The machine-readable slop blocklist for AI agents: the accounts approved in
 // /system-admin/slopblock (Convex) plus the hand-written lines in
 // src/data/slopblock/ig.txt. See src/lib/slopblock.ts for the format.

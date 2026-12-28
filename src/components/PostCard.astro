@@ -1,25 +1,25 @@
 ---
-// One row in a list of blog posts or food reviews. Extra pills (rating, location...) go in the slot.
-import type { ImageMetadata } from "astro";
+// One row in a list of blog posts and food reviews. Reviews also show their rating and location.
 import { Image } from "astro:assets";
 import FormattedDate from "./FormattedDate.astro";
-import type { Locale } from "../i18n";
+import Pill from "./Pill.astro";
+import { localizedPath, type Locale } from "../i18n";
 import { postLocale } from "../lib/postLocale";
+import { postPath, type Post } from "../lib/posts";
 
 interface Props {
-    href: string;
-    title: string;
-    description?: string;
-    date: Date;
     locale: Locale;
-    image?: ImageMetadata;
+    post: Post;
 }
 
-const { href, title, description, date, locale, image } = Astro.props;
+const { locale, post } = Astro.props;
+const { title, description, pubDate: date, heroImage: image } = post.data;
+const { rating, location } =
+    post.collection === "food" ? post.data : { rating: undefined, location: undefined };
 ---
 
 <a
-    href={href}
+    href={localizedPath(locale, postPath(post))}
     class="group -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 transition-[background-color,scale] duration-200 ease-out hover:bg-foreground/5 active:scale-[0.99] motion-reduce:transition-none"
 >
     <div class="min-w-0 flex-1">
@@ -39,9 +39,14 @@ const { href, title, description, date, locale, image } = Astro.props;
             )
         }
         {
-            Astro.slots.has("default") && (
+            (rating !== undefined || location) && (
                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                    <slot />
+                    {rating !== undefined && (
+                        <Pill>
+                            <span class="text-[#e8761f]">★</span> {rating}
+                        </Pill>
+                    )}
+                    {location && <Pill>{location}</Pill>}
                 </div>
             )
         }

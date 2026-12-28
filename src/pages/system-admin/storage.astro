@@ -12,7 +12,7 @@ try {
 } catch (caught) {
     error = errorMessage(caught);
 }
-const here = `/system-admin/storage?prefix=${encodeURIComponent(prefix)}`;
+const browse = (target: string) => `/system-admin/storage?prefix=${encodeURIComponent(target)}`;
 
 if (Astro.request.method === "POST" && missingS3Env.length === 0) {
     const form = await Astro.request.formData();
@@ -20,7 +20,7 @@ if (Astro.request.method === "POST" && missingS3Env.length === 0) {
         if (text(form, "intent") === "delete") {
             await deleteObject(text(form, "key"));
             setToast(Astro.cookies, "File deleted.");
-            return Astro.redirect(here, 303);
+            return Astro.redirect(browse(prefix), 303);
         }
     } catch (caught) {
         error = errorMessage(caught);
@@ -41,7 +41,6 @@ const crumbs = prefix
     .split("/")
     .filter(Boolean)
     .map((name, index, parts) => ({ name, prefix: `${parts.slice(0, index + 1).join("/")}/` }));
-const browse = (target: string) => `/system-admin/storage?prefix=${encodeURIComponent(target)}`;
 const isImage = (key: string) => /\.(avif|gif|jpe?g|png|svg|webp)$/i.test(key);
 const formatSize = (bytes: number) =>
     bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`;
@@ -130,27 +129,9 @@ const formatSize = (bytes: number) =>
 </Admin>
 
 <script>
-    import { uploadFiles } from "../../lib/admin/uploadFiles";
+    import { bindFileUpload } from "../../lib/admin/uploadFiles";
 
-    const card = document.querySelector<HTMLElement>("[data-upload]");
-    const input = document.querySelector<HTMLInputElement>("[data-upload-input]");
-    const status = document.querySelector<HTMLElement>("[data-upload-status]");
-
-    input?.addEventListener("change", async () => {
-        const files = [...(input.files ?? [])];
-        if (!card || !status || files.length === 0) return;
-        input.disabled = true;
-        status.hidden = false;
-        try {
-            await uploadFiles(files, card.dataset.prefix ?? "", (message) => {
-                status.textContent = message;
-            });
-            window.location.reload();
-        } catch (error) {
-            status.textContent = error instanceof Error ? error.message : String(error);
-            input.disabled = false;
-        }
-    });
+    bindFileUpload(() => window.location.reload());
 
     for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
         button.addEventListener("click", async () => {

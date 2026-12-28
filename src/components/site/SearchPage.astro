@@ -1,0 +1,128 @@
+---
+import { api } from "../../../convex/_generated/api";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import Layout from "../../layouts/Default.astro";
+import { contributionGroups } from "../../lib/contributions";
+import { postPath, publishedPosts } from "../../lib/posts";
+import { allProjects } from "../../lib/projects";
+import { tryConvex } from "../../lib/tryConvex";
+import FilterList from "../FilterList.astro";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const [posts, packs, pages, boards, contributions] = await Promise.all([
+    publishedPosts(),
+    tryConvex((convex) => convex.query(api.galleries.listPublishedWithImages, {})),
+    tryConvex((convex) => convex.query(api.pages.listPublished, {})),
+    tryConvex((convex) => convex.query(api.pcbs.list, {})),
+    contributionGroups(T),
+]);
+
+const groups = [
+    {
+        id: "posts",
+        title: T("貼文"),
+        items: posts.map((post) => ({
+            title: post.data.title,
+            href: postPath(post),
+            text: `${post.data.description} ${post.body}`,
+        })),
+    },
+    {
+        id: "photos",
+        title: T("圖片包"),
+        items: (packs ?? [])
+            .filter((pack) => pack.images.length > 0)
+            .map((pack) => ({
+                title: pack.name,
+                href: `/photos/${encodeURIComponent(pack.slug)}/`,
+                text: pack.description ?? "",
+            })),
+    },
+    {
+        id: "pages",
+        title: T("網頁"),
+        items: (pages ?? []).map((page) => ({
+            title: page.title,
+            href: `/pages/${page.slug}/`,
+            text: page.markdown_content,
+        })),
+    },
+    {
+        id: "projects",
+        title: T("專案"),
+        items: allProjects.map((project) => ({
+            title: project.title,
+            href: `/project/${project.slug}/`,
+            text: [project.description, ...project.categories].join(" "),
+        })),
+    },
+    {
+        id: "pcbs",
+        title: "PCBs",
+        items: (boards ?? []).map((board) => ({
+            title: board.title,
+            href: "/projects/#pcbs",
+            text: `${board.description ?? ""} ${board.host}`,
+        })),
+    },
+    ...contributions.map((group) => ({
+        id: group.id,
+        title: group.title,
+        items: group.items.map((item) => ({
+            title: item.title,
+            href: `/contributions/#${item.id}`,
+            text: [item.description, ...item.tags].join(" "),
+        })),
+    })),
+].filter((group) => group.items.length > 0);
+
+const filters = [
+    {
+        name: "type",
+        label: T("全部分類"),
+        options: groups.map(({ id, title }) => ({ value: id, label: title })),
+    },
+];
+---
+
+<Layout
+    locale={locale}
+    translationPath="/search/"
+    title={T("搜尋")}
+    description={T("搜尋整個網站")}
+>
+    <div class="mx-auto max-w-4xl">
+        <h1 class="text-3xl font-bold">{T("搜尋")}</h1>
+        <FilterList searchLabel={T("搜尋整個網站")} emptyMessage={T("找不到東西。")} filters={filters}>
+            {
+                groups.map((group) => (
+                    <section data-group class="mt-10" aria-labelledby={`${group.id}-heading`}>
+                        <h2 id={`${group.id}-heading`} class="text-xl font-bold">{group.title}</h2>
+                        <ul class="mt-2">
+                            {group.items.map((item) => (
+                                <li
+                                    data-item
+                                    data-type={group.id}
+                                    data-search={`${group.title} ${item.title} ${item.text}`}
+                                    class="border-b border-foreground/15 py-3 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
+                                >
+                                    <a
+                                        href={localizedPath(locale, item.href)}
+                                        class="transition-colors duration-300 wrap-anywhere hover:text-primary"
+                                    >
+                                        {item.title}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ))
+            }
+        </FilterList>
+    </div>
+</Layout>

@@ -9,6 +9,8 @@ Content-Signal: ai-train=no, search=yes, ai-input=no
 Disallow: /system-admin/
 Disallow: /en/photos/
 Disallow: /zh-TW/photos/
+Disallow: /en/search/
+Disallow: /zh-TW/search/
 
 # ByteSpams
 User-agent: Bytespider

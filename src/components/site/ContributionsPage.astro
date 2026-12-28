@@ -1,8 +1,8 @@
 ---
-// Security findings and hardware tinkering. Projects have their own page (ProjectsPage).
-import data from "../../data/contributions.json";
+// Security findings, hardware tinkering and slides. Projects and PCBs have their own page (ProjectsPage).
 import ContributionSections from "../ContributionSections.astro";
-import type { ContributionSection } from "../../lib/contributions";
+import FilterList from "../FilterList.astro";
+import { contributionGroups } from "../../lib/contributions";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
 
@@ -12,7 +12,14 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const sections = data as ContributionSection[];
+const groups = await contributionGroups(T);
+const filters = [
+    {
+        name: "type",
+        label: T("全部分類"),
+        options: groups.map(({ id, title }) => ({ value: id, label: title })),
+    },
+];
 ---
 
 <Layout
@@ -26,6 +33,8 @@ const sections = data as ContributionSection[];
         <p class="mt-2 text-sm text-muted-foreground">
             {T("我發現的資安問題、錯誤，以及拿來玩的硬體。")}
         </p>
-        <ContributionSections locale={locale} sections={sections} />
+        <FilterList searchLabel={T("搜尋貢獻")} emptyMessage={T("找不到東西。")} filters={filters}>
+            <ContributionSections groups={groups} />
+        </FilterList>
     </div>
 </Layout>

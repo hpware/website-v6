@@ -1,0 +1,111 @@
+---
+// A blog post or a food review.
+import { render } from "astro:content";
+import { Calendar, CalendarSync, Clock, Tag } from "@lucide/astro";
+import ArticlePage from "../ArticlePage.astro";
+import FormattedDate from "../FormattedDate.astro";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import { tagLabels } from "../../data/postTags";
+import { readingMinutes } from "../../lib/postLocale";
+import { postPath, publishedPosts, tagOf, type Post } from "../../lib/posts";
+
+interface Props {
+    locale: Locale;
+    post: Post;
+}
+
+const { locale, post } = Astro.props;
+const T = createTranslator(locale);
+const { Content, headings } = await render(post);
+const { heroImage, pubDate, updatedDate } = post.data;
+// Most posts have an updatedDate that is just the publish day again.
+const wasUpdated = updatedDate && updatedDate.toDateString() !== pubDate.toDateString();
+const tag = tagOf(post);
+
+// Newest first, so the post after this one in the list is the older one.
+const posts = await publishedPosts();
+const position = posts.findIndex((other) => postPath(other) === postPath(post));
+const link = (neighbour: Post | undefined) =>
+    neighbour && {
+        title: neighbour.data.title,
+        href: localizedPath(locale, postPath(neighbour)),
+    };
+
+const review = post.collection === "food" ? post.data : undefined;
+const reviewFacts = [
+    { label: T("地點"), value: review?.location },
+    { label: T("價位"), value: review?.priceRange },
+].filter(({ value }) => value);
+---
+
+<ArticlePage
+    locale={locale}
+    collection={post.collection}
+    slug={post.id}
+    markdown={post.body}
+    translationPath={postPath(post)}
+    backHref={localizedPath(locale, "/blog/")}
+    article={post}
+    title={post.data.title}
+    description={post.data.description}
+    heroImage={heroImage}
+    headings={headings}
+    previous={link(posts[position + 1])}
+    next={link(posts[position - 1])}
+    postCount={posts.length}
+>
+    <div slot="meta" class="mt-4 flex flex-col gap-4">
+        <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground">
+            <div class="flex items-center gap-1.5">
+                <Calendar class="h-4 w-4" aria-hidden="true" />
+                <FormattedDate date={pubDate} locale={locale} />
+            </div>
+            {
+                wasUpdated && (
+                    <div class="flex items-center gap-1.5">
+                        <CalendarSync class="h-4 w-4" aria-hidden="true" />
+                        <span class="sr-only">{T("更新於")}</span>
+                        <FormattedDate date={updatedDate} locale={locale} />
+                    </div>
+                )
+            }
+            <div class="flex items-center gap-1.5">
+                <Clock class="h-4 w-4" aria-hidden="true" />
+                {readingMinutes(post.body)} {T("分鐘閱讀")}
+            </div>
+            {
+                tag && (
+                    <a
+                        href={localizedPath(locale, `/blog/?tag=${tag}`)}
+                        class="flex items-center gap-1.5 hover:text-primary hover:underline"
+                    >
+                        <Tag class="h-4 w-4" aria-hidden="true" />
+                        {T(tagLabels[tag])}
+                    </a>
+                )
+            }
+        </div>
+        {
+            (review?.rating !== undefined || reviewFacts.length > 0) && (
+                <dl class="card-soft flex flex-wrap gap-x-12 gap-y-4 px-5 py-4">
+                    {review?.rating !== undefined && (
+                        <div>
+                            <dt class="text-xs text-muted-foreground">{T("評分")}</dt>
+                            <dd class="mt-1 text-lg">
+                                <span class="text-[#e8761f]">★</span> {review.rating}{" "}
+                                <span class="text-sm text-muted-foreground">/ 5</span>
+                            </dd>
+                        </div>
+                    )}
+                    {reviewFacts.map(({ label, value }) => (
+                        <div>
+                            <dt class="text-xs text-muted-foreground">{label}</dt>
+                            <dd class="mt-1 text-lg">{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )
+        }
+    </div>
+    <Content />
+</ArticlePage>

@@ -20,7 +20,7 @@
             "permanent": false
         },
         {
-            "source": "/:locale(en|zh-TW)/:page(blog|food|projects|contributions|abuse){/}?",
+            "source": "/:locale(en|zh-TW)/:page(blog|projects|abuse){/}?",
             "has": [{ "type": "header", "key": "accept", "value": ".*text/markdown.*" }],
             "destination": "/:locale/:page/index.md",
             "permanent": false

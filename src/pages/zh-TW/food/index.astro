@@ -1,6 +1,4 @@
 ---
-export const prerender = true;
-import FoodIndexPage from "../../../components/site/FoodIndexPage.astro";
+// Food reviews are part of the blog now.
+return Astro.redirect("/zh-TW/blog/?tag=food", 301);
 ---
-
-<FoodIndexPage locale="zh-TW" />

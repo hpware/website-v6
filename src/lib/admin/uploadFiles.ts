@@ -66,7 +66,30 @@ async function shrinkImage(file: File) {
     }
 }
 
-export async function uploadFiles(
+export function bindFileUpload(onUploaded: (files: Uploaded[], status: HTMLElement) => void) {
+    const card = document.querySelector<HTMLElement>("[data-upload]");
+    const input = card?.querySelector<HTMLInputElement>("[data-upload-input]");
+    const status = card?.querySelector<HTMLElement>("[data-upload-status]");
+    if (!card || !input || !status) return;
+
+    input.addEventListener("change", async () => {
+        const files = [...(input.files ?? [])];
+        if (!files.length) return;
+        input.disabled = true;
+        status.hidden = false;
+        try {
+            const uploaded = await uploadFiles(files, card.dataset.prefix ?? "", (message) => {
+                status.textContent = message;
+            });
+            onUploaded(uploaded, status);
+        } catch (error) {
+            status.textContent = error instanceof Error ? error.message : String(error);
+            input.disabled = false;
+        }
+    });
+}
+
+async function uploadFiles(
     selected: File[],
     prefix: string,
     onProgress?: (message: string) => void,

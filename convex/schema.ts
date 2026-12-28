@@ -18,8 +18,16 @@ export const pcbFields = {
   url: v.string(),
 };
 
+export const slideFields = {
+  title: v.string(),
+  description: v.string(),
+  date: v.string(), // YYYY-MM-DD
+  url: v.string(),
+};
+
 export default defineSchema({
   pcbs: defineTable(pcbFields),
+  slides: defineTable(slideFields),
   blog: defineTable({
     title: v.string(),
     slug: v.string(),

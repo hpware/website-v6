@@ -15,7 +15,6 @@ import {
     Images,
     Languages,
     MenuIcon,
-    Utensils,
     XIcon,
 } from "@lucide/astro";
 
@@ -34,7 +33,6 @@ const tabs = [
         icon: FileTextIcon,
         url: localizedPath(locale, "/blog/"),
     },
-    { name: T("美食"), icon: Utensils, url: localizedPath(locale, "/food/") },
     { name: T("圖片包"), icon: Images, url: localizedPath(locale, "/photos/") },
     {
         name: T("專案"),
@@ -48,11 +46,10 @@ const tabs = [
     },
 ];
 // The tab for the current section ("/" only matches the homepage itself).
-// A single project's page (/project/x/) belongs to the Projects tab.
-const currentPath = localizedPath(locale, translationPath).replace(
-    /^(\/[^/]+)\/project\//,
-    "$1/projects/",
-);
+// A single project's page (/project/x/) belongs to the Projects tab, and a food review to the blog.
+const currentPath = localizedPath(locale, translationPath)
+    .replace(/^(\/[^/]+)\/project\//, "$1/projects/")
+    .replace(/^(\/[^/]+)\/food\//, "$1/blog/food/");
 const isCurrent = (url: string) =>
     url === localizedPath(locale, "/")
         ? currentPath === url

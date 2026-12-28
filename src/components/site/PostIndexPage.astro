@@ -1,0 +1,74 @@
+---
+import { SITE_DESCRIPTION } from "../../consts";
+import FilterList from "../FilterList.astro";
+import PostCard from "../PostCard.astro";
+import Layout from "../../layouts/Default.astro";
+import { createTranslator, type Locale } from "../../i18n";
+import { tagLabels } from "../../data/postTags";
+import { publishedPosts, tagOf, type Post } from "../../lib/posts";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const posts = await publishedPosts();
+const yearOf = (post: Post) => String(post.data.pubDate.getFullYear());
+const years = [...new Set(posts.map(yearOf))];
+
+const filters = [
+    {
+        name: "year",
+        label: T("全部年份"),
+        options: years.map((value) => ({ value, label: value })),
+    },
+    {
+        name: "tag",
+        label: T("全部分類"),
+        options: Object.entries(tagLabels).map(([value, label]) => ({ value, label: T(label) })),
+    },
+];
+---
+
+<Layout
+    locale={locale}
+    translationPath="/blog/"
+    title={T("部落格")}
+    description={T(SITE_DESCRIPTION)}
+>
+    <div class="mx-auto max-w-4xl">
+        <h1 class="text-3xl font-bold">{T("貼文")}</h1>
+        <FilterList searchLabel={T("搜尋文章")} emptyMessage={T("找不到文章。")} filters={filters}>
+            {
+                years.map((heading) => (
+                    <section
+                        data-group
+                        class="mt-10 border-t border-foreground/10 pt-6 md:grid md:grid-cols-[6rem_1fr] md:gap-6"
+                        aria-labelledby={`year-${heading}`}
+                    >
+                        <h2
+                            id={`year-${heading}`}
+                            class="text-lg font-semibold text-muted-foreground tabular-nums md:sticky md:top-24 md:self-start md:pt-4"
+                        >
+                            {heading}
+                        </h2>
+                        <ul class="mt-2 flex flex-col md:mt-0">
+                            {posts.filter((post) => yearOf(post) === heading).map((post) => (
+                                <li
+                                    data-item
+                                    data-year={heading}
+                                    data-tag={tagOf(post)}
+                                    data-search={`${post.data.title} ${post.data.description} ${post.body}`}
+                                    class="border-b border-foreground/10 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
+                                >
+                                    <PostCard locale={locale} post={post} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ))
+            }
+        </FilterList>
+    </div>
+</Layout>

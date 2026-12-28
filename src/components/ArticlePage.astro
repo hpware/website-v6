@@ -3,7 +3,7 @@
 // Wide screens: the article sits in the middle of the page, with a sticky column (back link,
 // meta, table of contents) in the left margin, right next to it.
 // Narrow screens: everything stacks, with the meta under the title.
-// The "meta" slot holds the dates (blog) or the review info box (food).
+// The "meta" slot holds the dates, reading time and tag, and the info box of a food review.
 import type { ImageMetadata, MarkdownHeading } from "astro";
 import type { CollectionEntry } from "astro:content";
 import { Image } from "astro:assets";
@@ -37,6 +37,8 @@ interface Props {
     previous?: Neighbour;
     /** The newer post. */
     next?: Neighbour;
+    /** How many posts the blog has. */
+    postCount: number;
 }
 
 const {
@@ -53,6 +55,7 @@ const {
     headings,
     previous,
     next,
+    postCount,
 } = Astro.props;
 const T = createTranslator(locale);
 const toc = headings.filter((heading) => heading.depth <= 3);
@@ -170,7 +173,7 @@ const meta = await Astro.slots.render("meta");
                             >
                                 <span class="flex items-center gap-1 text-sm text-muted-foreground">
                                     <ArrowLeft class="h-4 w-4" />
-                                    {T("上一篇")}
+                                    {T("較舊")}
                                 </span>
                                 <span lang={postLocale(previous.title)} class="mt-1 block">{previous.title}</span>
                             </a>
@@ -183,7 +186,7 @@ const meta = await Astro.slots.render("meta");
                                 class="card-soft px-5 py-4 text-right"
                             >
                                 <span class="flex items-center justify-end gap-1 text-sm text-muted-foreground">
-                                    {T("下一篇")}
+                                    {T("較新")}
                                     <ArrowRight class="h-4 w-4" />
                                 </span>
                                 <span lang={postLocale(next.title)} class="mt-1 block">{next.title}</span>
@@ -192,6 +195,9 @@ const meta = await Astro.slots.render("meta");
                     </nav>
                 )
             }
+            <Link href={backHref} class="mt-6 text-sm text-muted-foreground">
+                {T("所有文章")} ({postCount})
+            </Link>
         </article>
     </div>
 </Layout>

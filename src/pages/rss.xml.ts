@@ -1,5 +1,5 @@
 import { postLocale } from "../lib/postLocale";
-import { getCollection } from "astro:content";
+import { postPath, publishedPosts } from "../lib/posts";
 import rss from "@astrojs/rss";
 import type { APIRoute } from "astro";
 import { SITE_DESCRIPTION, SITE_NAME } from "../consts";
@@ -8,17 +8,14 @@ import { SITE_DESCRIPTION, SITE_NAME } from "../consts";
 export const prerender = true;
 
 export const GET: APIRoute = async (context) => {
-  const posts = await getCollection(
-    "blog",
-    ({ data }) => data.status === "published",
-  );
+  const posts = await publishedPosts();
   return rss({
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
     site: context.site ?? new URL(context.url).origin,
     items: posts.map((post) => ({
       ...post.data,
-      link: `/${postLocale(post.body)}/blog/${post.id}/`,
+      link: `/${postLocale(post.body)}${postPath(post)}`,
     })),
   });
 };

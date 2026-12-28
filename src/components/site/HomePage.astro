@@ -1,13 +1,13 @@
 ---
-import type { ImageMetadata } from "astro";
-import { getCollection } from "astro:content";
 import AchievementsTimeline from "../AchievementsTimeline.astro";
-import Pill from "../Pill.astro";
+import HomeActivity from "../HomeActivity.astro";
+import LatestCards from "../LatestCards.astro";
 import PostCard from "../PostCard.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
 import { preciseAge } from "../../lib/age";
+import { publishedPosts } from "../../lib/posts";
 import { Image } from "astro:assets";
 import ProfilePicture from "../../assets/pfp.jpg";
 import Socials from "../Socials.tsx";
@@ -24,43 +24,18 @@ const wheelDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 const wheelOffset = (position: number | string) =>
     `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
 
-const newestFirst = <T extends { data: { status: string; pubDate: Date } }>(
-    entries: T[],
-) =>
-    entries
-        .filter((entry) => entry.data.status === "published")
-        .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
-// Food reviews also have a rating and location; blog posts leave them out.
-interface Entry {
-    href: string;
-    data: {
-        title: string;
-        description: string;
-        pubDate: Date;
-        heroImage?: ImageMetadata;
-        rating?: number;
-        location?: string;
-    };
-}
-const latest = async (collection: "blog" | "food", count: number) =>
-    newestFirst(await getCollection(collection))
-        .slice(0, count)
-        .map(
-            (entry): Entry => ({
-                href: localizedPath(locale, `/${collection}/${entry.id}/`),
-                data: entry.data,
-            }),
-        );
+// The newest post has its own card (LatestCards), so the lists start after it.
+const posts = (await publishedPosts()).slice(1);
 const sections = [
     {
-        title: T("最新文章"),
+        title: T("更多文章"),
         href: localizedPath(locale, "/blog/"),
-        entries: await latest("blog", 3),
+        posts: posts.filter((post) => post.collection === "blog").slice(0, 3),
     },
     {
         title: T("最新食記"),
-        href: localizedPath(locale, "/food/"),
-        entries: await latest("food", 2),
+        href: localizedPath(locale, "/blog/?tag=food"),
+        posts: posts.filter((post) => post.collection === "food").slice(0, 2),
     },
 ];
 ---
@@ -148,8 +123,13 @@ const sections = [
         </div>
     </section>
 
+    <!-- The photo pack is live, so the page doesn't have to wait for the database or be rebuilt. -->
+    <LatestCards server:defer locale={locale}>
+        <LatestCards slot="fallback" locale={locale} waiting />
+    </LatestCards>
+
     <!-- Latest posts and food reviews sit side by side on wide screens. -->
-    <div class="mx-auto mb-24 grid w-full max-w-4xl gap-16 lg:grid-cols-[3fr_2fr] lg:gap-12">
+    <div class="mx-auto my-16 grid w-full max-w-4xl gap-16 lg:grid-cols-[3fr_2fr] lg:gap-12">
     {
         sections.map((section, index) => (
             <section data-rise style={`--i: ${5 + index}`} class="min-w-0">
@@ -164,24 +144,9 @@ const sections = [
                     </a>
                 </div>
                 <ul class="flex flex-col divide-y divide-foreground/10 border-t border-foreground/10">
-                    {section.entries.map(({ href, data }) => (
+                    {section.posts.map((post) => (
                         <li>
-                            <PostCard
-                                href={href}
-                                title={data.title}
-                                description={data.description}
-                                date={data.pubDate}
-                                locale={locale}
-                                image={data.heroImage}
-                            >
-                                {data.rating !== undefined && (
-                                    <Pill>
-                                        <span class="text-[#e8761f]">★</span>{" "}
-                                        {data.rating}
-                                    </Pill>
-                                )}
-                                {data.location && <Pill>{data.location}</Pill>}
-                            </PostCard>
+                            <PostCard locale={locale} post={post} />
                         </li>
                     ))}
                 </ul>
@@ -190,7 +155,15 @@ const sections = [
     }
     </div>
 
-    <section class="mx-auto w-full max-w-4xl pb-24">
+    <HomeActivity server:defer locale={locale}>
+        <!-- Holds the space, so the page doesn't jump when the graphs arrive. -->
+        <div slot="fallback" class="mx-auto flex w-full max-w-4xl flex-col gap-4">
+            <div class="h-56 rounded-2xl bg-foreground/5"></div>
+            <div class="h-56 rounded-2xl bg-foreground/5"></div>
+        </div>
+    </HomeActivity>
+
+    <section class="mx-auto w-full max-w-4xl pt-20 pb-24">
         <h2 class="mb-10 text-2xl font-bold">{T("成就")}</h2>
         <AchievementsTimeline />
     </section>
