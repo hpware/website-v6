@@ -1,0 +1,111 @@
+---
+import { api } from "../../../convex/_generated/api";
+import Admin from "../../layouts/Admin.astro";
+import { convex } from "../../lib/convex";
+import { missingS3Env } from "../../lib/admin/s3";
+import { setToast } from "../../lib/admin/session";
+import { adminSecret, errorMessage, text } from "../../lib/admin/utils";
+
+const slides = await convex.query(api.slides.list, {});
+const here = "/system-admin/slides";
+const editId = Astro.url.searchParams.get("edit");
+const slide = slides.find(({ _id }) => _id === editId);
+if (editId && !slide) return Astro.redirect(here);
+let error = "";
+const form = Astro.request.method === "POST" ? await Astro.request.formData() : null;
+if (form) {
+    try {
+        const secret = adminSecret();
+        if (text(form, "intent") === "remove") {
+            const target = slides.find(({ _id }) => _id === text(form, "id"));
+            if (!target) throw new Error("Slides not found.");
+            await convex.mutation(api.slides.remove, { secret, id: target._id });
+            setToast(Astro.cookies, "Slides removed. The uploaded file is unchanged.");
+        } else {
+            await convex.mutation(api.slides.save, {
+                secret,
+                id: slide?._id,
+                title: text(form, "title"),
+                description: text(form, "description"),
+                date: text(form, "date"),
+                url: text(form, "url"),
+            });
+            setToast(Astro.cookies, "Slides published.");
+        }
+        return Astro.redirect(here, 303);
+    } catch (caught) {
+        error = errorMessage(caught);
+    }
+}
+const field = (name: "title" | "description" | "date" | "url") =>
+    form ? text(form, name) : slide?.[name];
+---
+
+<Admin title="Slides" error={error}>
+    <h1 class="text-3xl font-bold">Slides</h1>
+    <p class="admin-hint mt-2">Published slides show up at <a class="underline" href="/zh-TW/slides/">/slides/</a>.</p>
+    <form method="post" class="admin-card mt-6 flex flex-col gap-4 p-4">
+        <h2 class="text-xl">{slide ? "Edit slides" : "New slides"}</h2>
+        <label class="admin-label">Title
+            <input name="title" class="admin-input" required value={field("title")} />
+        </label>
+        <label class="admin-label">Description (optional)
+            <textarea name="description" class="admin-input" rows="2">{field("description")}</textarea>
+        </label>
+        <label class="admin-label">Date
+            <input name="date" type="date" class="admin-input" required value={field("date") ?? new Date().toISOString().slice(0, 10)} />
+        </label>
+        {missingS3Env.length > 0 ? (
+            <p class="admin-hint">Direct uploads require S3 configuration. You can still paste a public URL.</p>
+        ) : (
+            <label class="admin-label">Upload a PPTX or PDF, or paste a link below
+                <input type="file" id="slide-file" accept=".pptx,.ppt,.pdf" class="admin-input" />
+                <span id="slide-status" class="admin-hint" role="status">Choosing a file uploads it immediately and fills in the public URL.</span>
+            </label>
+        )}
+        <label class="admin-label">Public URL
+            <input name="url" id="slide-url" type="url" required class="admin-input" value={field("url")} />
+        </label>
+        <div class="flex items-center gap-4">
+            <button id="slide-submit" class="admin-btn admin-btn-primary" type="submit">{slide ? "Save changes" : "Publish slides"}</button>
+            {slide && <a href={here}>Cancel</a>}
+        </div>
+    </form>
+    <ul class="mt-6 flex flex-col gap-3">
+        {slides.map((item) => (
+            <li class="admin-card flex flex-wrap items-center gap-4 p-4">
+                <a class="mr-auto break-all underline" href={item.url}>{item.title} · {item.date}</a>
+                <a class="admin-btn" href={`${here}?edit=${item._id}`}>Edit</a>
+                <form method="post" action={here} onsubmit="return confirm('Remove these slides? The uploaded file will stay in place.')">
+                    <input type="hidden" name="id" value={item._id} />
+                    <button class="admin-btn" name="intent" value="remove">Remove</button>
+                </form>
+            </li>
+        ))}
+    </ul>
+</Admin>
+
+<script>
+    import { uploadOriginalFiles } from "../../lib/admin/uploadFiles";
+
+    const input = document.querySelector<HTMLInputElement>("#slide-file");
+    const status = document.querySelector<HTMLElement>("#slide-status");
+    const url = document.querySelector<HTMLInputElement>("#slide-url")!;
+    const submit = document.querySelector<HTMLButtonElement>("#slide-submit")!;
+    input?.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        if (!file || !status) return;
+        input.disabled = submit.disabled = url.readOnly = true;
+        status.textContent = "Uploading…";
+        try {
+            const [uploaded] = await uploadOriginalFiles([file], "slides");
+            url.value = uploaded.publicUrl;
+            status.textContent = "Uploaded. Publish to put it on the site.";
+        } catch (error) {
+            status.textContent = error instanceof Error ? error.message : "Upload failed.";
+        } finally {
+            input.value = "";
+            input.disabled = submit.disabled = url.readOnly = false;
+        }
+    });
+</script>

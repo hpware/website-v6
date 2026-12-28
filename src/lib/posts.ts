@@ -1,0 +1,18 @@
+import { getCollection, type CollectionEntry } from "astro:content";
+import { postTags, type Tag } from "../data/postTags";
+
+export type Post = CollectionEntry<"blog" | "food">;
+
+/** Every published blog post and food review, newest first. */
+export async function publishedPosts(): Promise<Post[]> {
+    const [blog, food] = await Promise.all([
+        getCollection("blog", ({ data }) => data.status === "published"),
+        getCollection("food", ({ data }) => data.status === "published"),
+    ]);
+    return [...blog, ...food].sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+}
+
+export const postPath = (post: Post) => `/${post.collection}/${post.id}/`;
+
+export const tagOf = (post: Post): Tag | undefined =>
+    post.collection === "food" ? "food" : postTags[post.id];

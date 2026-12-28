@@ -1,0 +1,62 @@
+---
+// Rendered as a server island on the home page, so slow APIs never hold the page up.
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { getGithubActivity, getHackatime, GITHUB_USERNAME } from "../lib/activity";
+import { getAiUsage } from "../lib/tokscale";
+import { formatters, money } from "./ai-usage/shared";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const formats = formatters(locale === "zh-TW" ? "zh-TW" : "en-US");
+const [github, hackatime, ai] = await Promise.all([
+    getGithubActivity(),
+    getHackatime(),
+    getAiUsage(),
+]);
+
+const cards = [
+    github && {
+        name: "GitHub",
+        href: `https://github.com/${GITHUB_USERNAME}`,
+        value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.past30Days)),
+        note: T("過去一年 {count} 次").replace("{count}", formats.number.format(github.pastYear)),
+    },
+    hackatime && {
+        name: "Hackatime",
+        href: "https://hackatime.hackclub.com",
+        value: T("{count} 小時").replace("{count}", formats.number.format(hackatime.hours)),
+        note: T("寫程式的時間"),
+    },
+    ai && {
+        name: T("AI 使用量"),
+        href: localizedPath(locale, "/tokens/"),
+        value: money(formats, ai.past30Days),
+        note: T("總共 {count} 個 token").replace("{count}", formats.compact.format(ai.totals.totalTokens)),
+    },
+].filter((card) => card !== null);
+---
+
+{
+    cards.length > 0 && (
+        <section class="mx-auto w-full max-w-3xl px-2 pb-24 sm:px-10">
+            <h2 class="text-center text-3xl font-bold">{T("近況")}</h2>
+            <p class="mt-2 mb-10 text-center text-sm text-muted-foreground">{T("過去 30 天")}</p>
+            <div class="grid gap-4 sm:auto-cols-fr sm:grid-flow-col">
+                {cards.map((card) => (
+                    <a
+                        href={card.href}
+                        class="rounded-lg border border-foreground/15 p-5 transition-colors duration-300 hover:bg-foreground/5"
+                    >
+                        <p class="text-sm text-muted-foreground">{card.name}</p>
+                        <p class="mt-1 text-2xl font-bold">{card.value}</p>
+                        <p class="mt-1 text-sm text-muted-foreground">{card.note}</p>
+                    </a>
+                ))}
+            </div>
+        </section>
+    )
+}

@@ -1,0 +1,75 @@
+---
+import { api } from "../../../convex/_generated/api";
+import { createTranslator, type Locale } from "../../i18n";
+import Layout from "../../layouts/Default.astro";
+import FormattedDate from "../FormattedDate.astro";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+
+async function listSlides() {
+    try {
+        const { convex } = await import("../../lib/convex");
+        return await convex.query(api.slides.list, {});
+    } catch (error) {
+        console.error("Failed to load slides", error);
+        return null;
+    }
+}
+const slides = await listSlides();
+
+const isPowerPoint = (url: string) => /\.pptx?$/i.test(new URL(url).pathname);
+// Browsers can't show PowerPoint files, so Microsoft's free web viewer does. PDFs and links open as they are.
+const viewUrl = (url: string) =>
+    isPowerPoint(url)
+        ? `https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(url)}`
+        : url;
+---
+
+<Layout
+    locale={locale}
+    translationPath="/slides/"
+    title={T("簡報")}
+    description={T("我做過的簡報。")}
+>
+    <div class="mx-auto max-w-3xl">
+        <h1 class="text-3xl font-bold">{T("簡報")}</h1>
+        <p class="mt-3 text-sm text-muted-foreground">{T("我做過的簡報。")}</p>
+        {slides === null && <p class="mt-6">{T("目前無法載入簡報，請稍後再試。")}</p>}
+        {slides?.length === 0 && <p class="mt-6">{T("目前還沒有簡報。")}</p>}
+        <ul class="mt-6 divide-y divide-foreground/15">
+            {
+                slides?.map((slide) => (
+                    <li class="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                        <div>
+                            <a
+                                href={viewUrl(slide.url)}
+                                target="_blank"
+                                rel="noreferrer"
+                                class="text-lg transition-colors duration-300 hover:text-primary"
+                            >
+                                {slide.title}
+                            </a>
+                            {slide.description && (
+                                <p class="mt-1 text-sm text-muted-foreground">{slide.description}</p>
+                            )}
+                        </div>
+                        <span class="shrink-0 text-sm text-muted-foreground">
+                            {isPowerPoint(slide.url) && (
+                                <>
+                                    <a href={slide.url} class="hover:text-primary hover:underline">{T("下載")}</a>
+                                    {" · "}
+                                </>
+                            )}
+                            <FormattedDate date={new Date(slide.date)} locale={locale} />
+                        </span>
+                    </li>
+                ))
+            }
+        </ul>
+    </div>
+</Layout>
