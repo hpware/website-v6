@@ -10,6 +10,8 @@ import {
     KeyRound,
     LayoutDashboard,
     LogOut,
+    Menu,
+    X,
     NotebookText,
     Plus,
     Presentation,
@@ -96,10 +98,21 @@ const year = new Date().getFullYear();
                 <aside class="sidebar">
                     <div class="sidebar-header">
                         <h1>管理中心</h1>
+                        <button
+                            type="button"
+                            class="menu-toggle"
+                            aria-controls="admin-nav"
+                            aria-expanded="false"
+                            hidden
+                        >
+                            <Menu class="size-5" aria-hidden="true" />
+                            <X class="size-5" aria-hidden="true" />
+                            選單
+                        </button>
                         <p>嗨！管理員，歡迎回來~</p>
                     </div>
                     <hr />
-                    <nav class="nav">
+                    <nav id="admin-nav" class="nav" aria-label="管理中心">
                         {groups.map((group) => (
                             <div class="nav-group">
                                 <h4>{group.title}</h4>
@@ -130,7 +143,7 @@ const year = new Date().getFullYear();
                             </form>
                         </div>
                         <footer class="sidebar-footer">
-                            <span>&copy; {year} 愛樂塢</span>
+                            <span>&copy; {year} yuanhau.com</span>
                             <span>v6</span>
                         </footer>
                     </nav>
@@ -146,6 +159,20 @@ const year = new Date().getFullYear();
         {toast && <p role="status" class="admin-toast">{toast}</p>}
 
         <script>
+            const toggle = document.querySelector<HTMLButtonElement>(".menu-toggle");
+            if (toggle) {
+                toggle.hidden = false;
+                toggle.addEventListener("click", () => {
+                    toggle.ariaExpanded = String(toggle.ariaExpanded !== "true");
+                });
+                document.addEventListener("keydown", (event) => {
+                    if (event.key === "Escape" && toggle.ariaExpanded === "true" && toggle.offsetWidth) {
+                        toggle.ariaExpanded = "false";
+                        toggle.focus();
+                    }
+                });
+            }
+
             // Forms or buttons with data-confirm="Question?" ask before submitting.
             document.addEventListener("submit", (event) => {
                 const form = event.target instanceof HTMLElement ? event.target : null;
@@ -178,6 +205,10 @@ const year = new Date().getFullYear();
         background-color: #1a1a1a;
         border-right: 1px solid #333;
         scrollbar-width: none;
+    }
+
+    .menu-toggle {
+        display: none;
     }
 
     .sidebar-header {
@@ -226,6 +257,12 @@ const year = new Date().getFullYear();
         color: #cbcbcb;
     }
 
+    .nav-group form {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+
     .nav-link {
         display: flex;
         align-items: center;
@@ -242,7 +279,7 @@ const year = new Date().getFullYear();
         border: 0;
         border-left: 3px solid transparent;
         border-radius: 0;
-        transition: all 300ms ease-in-out;
+        transition: background-color 150ms, border-color 150ms, color 150ms;
     }
 
     .nav-link:hover {
@@ -282,14 +319,69 @@ const year = new Date().getFullYear();
 
     @media (max-width: 800px) {
         .sidebar {
-            position: static;
+            position: sticky;
+            max-height: 85dvh;
+            overscroll-behavior: contain;
+            gap: 0;
+            padding: 0 1rem;
             width: 100%;
             height: auto;
             border-right: 0;
             border-bottom: 1px solid #333;
         }
 
+        .sidebar-header {
+            position: sticky;
+            top: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 56px;
+            background: #1a1a1a;
+        }
+
+        .menu-toggle:not([hidden]) {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            min-height: 44px;
+            padding: 0 0.5rem;
+            cursor: pointer;
+        }
+
+        .sidebar-header p,
+        .sidebar hr,
+        .menu-toggle[aria-expanded="false"] svg:last-of-type,
+        .menu-toggle[aria-expanded="true"] svg:first-of-type,
+        .sidebar:has(.menu-toggle:not([hidden])[aria-expanded="false"]) .nav {
+            display: none;
+        }
+
+        .nav-group {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.5rem;
+        }
+
+        .nav-group h4 {
+            grid-column: 1 / -1;
+            margin: 0.75rem 0 0;
+        }
+
+        .nav-link {
+            width: 100%;
+            min-height: 44px;
+            margin: 0;
+            padding: 0.5rem;
+        }
+
+        .sidebar-footer {
+            width: 100%;
+            margin: 1rem 0;
+        }
+
         .main-content {
+            padding: 1rem;
             width: 100%;
             min-height: 0;
             margin-left: 0;

@@ -20,13 +20,13 @@ const stats = [
     {
         label: "Pages",
         value: pageStats.total,
-        detail: `${pageStats.published} published · ${pageStats.drafts} drafts · ${pageStats.archived} archived`,
+        detail: `${pageStats.published}\u00a0published · ${pageStats.drafts}\u00a0drafts · ${pageStats.archived}\u00a0archived`,
         url: "/system-admin/pages",
     },
     {
         label: "Photo packs",
         value: galleries.length,
-        detail: `${count("published")} published · ${count("draft")} drafts`,
+        detail: `${count("published")}\u00a0published · ${count("draft")}\u00a0drafts`,
         url: "/system-admin/photos",
     },
     {
@@ -173,7 +173,7 @@ const stats = [
         text-decoration: none;
         background-color: #545454;
         border-radius: 7px;
-        transition: all 1000ms ease-in-out;
+        transition: background-color 150ms ease-in-out;
     }
 
     .item:hover {
@@ -265,5 +265,61 @@ const stats = [
         margin-left: 0.25rem;
         font-size: 0.75rem;
         opacity: 0.6;
+    }
+
+    @media (max-width: 800px) {
+        .header h1 {
+            margin: 0;
+            font-size: 1.6rem;
+        }
+
+        .header hr {
+            width: 100%;
+        }
+
+        .items {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: stretch;
+            width: 100%;
+            padding: 0.5rem 0 1rem;
+        }
+
+        .item {
+            min-width: 0;
+            margin: 0;
+            padding: 0.75rem 0.5rem;
+            justify-content: flex-start;
+        }
+
+        .i2 {
+            font-size: 1.6rem;
+            line-height: 1.25;
+        }
+
+        .detail {
+            font-size: 0.75rem;
+            text-wrap: balance;
+            opacity: 1;
+        }
+
+        .actions, .panels {
+            padding: 0;
+        }
+
+        .actions a {
+            flex: 1;
+            min-height: 44px;
+        }
+
+        .panels {
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .panel {
+            min-width: 0;
+            padding: 1rem;
+        }
     }
 </style>
