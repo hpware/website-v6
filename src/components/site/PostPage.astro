@@ -40,7 +40,7 @@ const neighbours = [
     title={post.data.title}
     description={post.data.description}
 >
-    <article class="mx-auto max-w-3xl pb-3">
+    <article class="mx-auto min-h-screen max-w-3xl">
         {
             heroImage && (
                 <Image
@@ -94,28 +94,28 @@ const neighbours = [
         <Prose data-article-body>
             <Content />
         </Prose>
-        <nav class="mt-16 border-t border-foreground/15 pt-6">
-            <ul class="flex flex-col gap-3">
-                {
-                    neighbours.map(({ label, post: neighbour }) => neighbour && (
-                        <li class="flex gap-4">
-                            <span class="w-12 shrink-0 text-sm leading-6 text-muted-foreground">{label}</span>
-                            <a
-                                href={localizedPath(locale, postPath(neighbour))}
-                                class="transition-colors duration-300 hover:text-primary"
-                            >
-                                {neighbour.data.title}
-                            </a>
-                        </li>
-                    ))
-                }
-            </ul>
-            <a
-                href={localizedPath(locale, indexPath)}
-                class="mt-5 inline-block text-sm text-muted-foreground hover:text-primary"
-            >
-                {T("所有文章")} ({posts.length})
-            </a>
-        </nav>
     </article>
+    <nav class="mx-auto mt-16 max-w-3xl border-t border-foreground/15 pt-6 pb-3">
+        <ul class="grid grid-cols-2 gap-4 sm:gap-8">
+            {
+                neighbours.map(({ label, post: neighbour }, index) => neighbour && (
+                    <li class:list={[{ "col-start-2 text-right": index === 1 }]}>
+                        <a
+                            href={localizedPath(locale, postPath(neighbour))}
+                            class="block wrap-anywhere transition-colors duration-300 hover:text-primary"
+                        >
+                            <span class="mb-1 block text-sm text-muted-foreground">{label}</span>
+                            {neighbour.data.title}
+                        </a>
+                    </li>
+                ))
+            }
+        </ul>
+        <a
+            href={localizedPath(locale, indexPath)}
+            class="mt-5 inline-block text-sm text-muted-foreground hover:text-primary"
+        >
+            {T("所有文章")} ({posts.length})
+        </a>
+    </nav>
 </Layout>
