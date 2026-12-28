@@ -1,10 +1,12 @@
-import { createContext, use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useEffectEvent, useReducer, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
     ArrowDown,
     ArrowUp,
     ChevronLeft,
     CircleQuestionMark,
+    Copy,
     Ellipsis,
+    GripVertical,
     Image,
     LayoutGrid,
     Megaphone,
@@ -12,8 +14,10 @@ import {
     PanelTop,
     Pilcrow,
     Plus,
+    Redo2,
     Smartphone,
     Trash,
+    Undo2,
     Upload,
     X,
     type LucideIcon,
@@ -33,7 +37,13 @@ import type { PageContent, PageRequest, PageResponse } from "../../pages/system-
 
 type Status = "draft" | "published" | "archived";
 type BlockOf<T extends BlockType> = Extract<PageBlock, { type: T }>;
-type Update<B> = (update: (block: B) => B) => void;
+/**
+ * How an edit joins the undo history. By default typing in a text field joins the step being
+ * typed, anything else is its own step. "step" always starts a new one. "patch" fixes up the
+ * whole history without a step, for an upload landing where its placeholder was.
+ */
+type Kind = "step" | "patch";
+type Update<B> = (update: (block: B) => B, kind?: Kind) => void;
 
 interface Props {
     slug: string;
@@ -61,16 +71,73 @@ const newId = () => String(++lastId);
 function openLinksOutside(event: MouseEvent) {
     const link = (event.target as Element | null)?.closest?.("a[href]");
     const href = link?.getAttribute("href");
-    if (!link || !href || href.startsWith("#")) return;
+    if (!link || !href || href.startsWith("#")) return false;
     event.preventDefault();
     window.open(new URL(href, link.baseURI).href, "_blank", "noopener");
+    return true;
 }
 
 const AUTOSAVE_DELAY = 800;
 
-const keyed = (blocks: PageBlock[]) => blocks.map((block) => ({ key: newId(), block }));
+type Keyed = { key: string; block: PageBlock };
+type Working = { title: string; description: string; blocks: Keyed[] };
+
+const keyed = (blocks: PageBlock[]): Keyed[] => blocks.map((block) => ({ key: newId(), block }));
+const working = ({ title, description, blocks }: PageContent): Working => ({ title, description, blocks: keyed(blocks) });
 // Only the editable fields, so a stored draft's edited_at doesn't count as a change.
 const snapshotOf = ({ title, description, blocks }: PageContent) => JSON.stringify({ title, description, blocks });
+
+// Undo history. Keystrokes in one field join the same step until typing pauses this long.
+const TYPING_PAUSE = 1000;
+const HISTORY_LIMIT = 100;
+
+interface History {
+    now: Working;
+    past: Working[];
+    future: Working[];
+    typing: string;
+    typedAt: number;
+}
+type HistoryAction =
+    | { type: "edit"; update: (now: Working) => Working; typing: string; at: number }
+    | { type: "patch"; update: (now: Working) => Working }
+    | { type: "undo" | "redo" };
+
+function editHistory(state: History, action: HistoryAction): History {
+    if (action.type === "patch") {
+        const { update } = action;
+        return { ...state, now: update(state.now), past: state.past.map(update), future: state.future.map(update) };
+    }
+    if (action.type === "edit") {
+        const now = action.update(state.now);
+        if (now === state.now) return state;
+        const sameStep = action.typing !== "" && action.typing === state.typing && action.at - state.typedAt < TYPING_PAUSE;
+        return {
+            now,
+            past: sameStep ? state.past : [...state.past, state.now].slice(-HISTORY_LIMIT),
+            future: [],
+            typing: action.typing,
+            typedAt: action.at,
+        };
+    }
+    const undo = action.type === "undo";
+    const source = undo ? state.past : state.future;
+    const now = source.at(-1);
+    if (!now) return state;
+    const from = source.slice(0, -1);
+    const to = [...(undo ? state.future : state.past), state.now];
+    return { now, past: undo ? from : to, future: undo ? to : from, typing: "", typedAt: 0 };
+}
+
+// Gives each text field an id while it's on screen, so keystrokes in it undo together.
+const fieldIds = new WeakMap<Element, string>();
+function focusedField() {
+    const field = document.activeElement;
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return "";
+    const id = fieldIds.get(field) ?? newId();
+    fieldIds.set(field, id);
+    return id;
+}
 
 /** Image uploads report here, so the editor waits for them before saving, publishing or leaving. */
 const UploadTracker = createContext<(upload: Promise<unknown>) => void>(() => {});
@@ -80,9 +147,14 @@ type Outcome = { ok: true; result: PageResponse } | { ok: false; error: string }
 export default function PageEditor(props: Props) {
     const { slug } = props;
     const start = props.draft ?? props.live;
-    const [title, setTitle] = useState(start.title);
-    const [description, setDescription] = useState(start.description);
-    const [blocks, setBlocks] = useState(() => keyed(start.blocks));
+    const [{ now, past, future }, dispatch] = useReducer(editHistory, start, (first) => ({
+        now: working(first),
+        past: [],
+        future: [],
+        typing: "",
+        typedAt: 0,
+    }));
+    const { title, description, blocks } = now;
     const [status, setStatus] = useState(props.status);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState("");
@@ -91,6 +163,15 @@ export default function PageEditor(props: Props) {
     const [view, setView] = useState<"edit" | "preview">("edit");
     const [mobile, setMobile] = useState(false);
     const [uploads, setUploads] = useState(0);
+    const [dragging, setDragging] = useState<number | null>(null);
+    const [dropAt, setDropAt] = useState<number | null>(null);
+
+    const edit = (update: (now: Working) => Working, kind?: Kind) =>
+        dispatch(
+            kind === "patch"
+                ? { type: "patch", update }
+                : { type: "edit", update, typing: kind === "step" ? "" : focusedField(), at: Date.now() },
+        );
 
     function trackUpload(upload: Promise<unknown>) {
         setUploads((count) => count + 1);
@@ -118,6 +199,7 @@ export default function PageEditor(props: Props) {
     const generation = useRef(0);
     const leaving = useRef(false);
     const menu = useRef<HTMLDivElement>(null);
+    const list = useRef<HTMLDivElement>(null);
 
     /** after runs before the next queued request does, so that one sees what this one changed. */
     function request(body: () => PageRequest | null, after?: (result: PageResponse) => void) {
@@ -201,6 +283,7 @@ export default function PageEditor(props: Props) {
         setStatus(result.status);
     }
 
+    // Undoable while the editor stays open: undoing saves the old edits as a draft again.
     async function discard() {
         menu.current?.hidePopover();
         if (!window.confirm("Throw away the changes since the last publish?")) return;
@@ -214,9 +297,7 @@ export default function PageEditor(props: Props) {
         if (!result) return;
         const reset = liveRef.current;
         setSaveError("");
-        setTitle(reset.title);
-        setDescription(reset.description);
-        setBlocks(keyed(reset.blocks));
+        edit(() => working(reset), "step");
     }
 
     async function changeStatus(intent: "unpublish" | "archive" | "republish") {
@@ -236,10 +317,17 @@ export default function PageEditor(props: Props) {
     }
 
     const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+        if (!(event.metaKey || event.ctrlKey)) return;
+        const key = event.key.toLowerCase();
+        if (key === "s") {
             event.preventDefault();
             void save(content);
+            return;
         }
+        // Text fields keep their own undo for typing; anywhere else it undoes the page.
+        if ((key !== "z" && key !== "y") || (event.target as Element | null)?.closest?.("input, textarea")) return;
+        event.preventDefault();
+        dispatch({ type: key === "y" || event.shiftKey ? "redo" : "undo" });
     });
     const onBeforeUnload = useEffectEvent((event: BeforeUnloadEvent) => {
         if ((unsaved || saving || uploads > 0) && !leaving.current) event.preventDefault();
@@ -256,13 +344,13 @@ export default function PageEditor(props: Props) {
     }, []);
 
     // The preview is the real page, re-rendered by the server shortly after each change.
-    // Each render gets a fresh iframe: its first load replaces the history entry instead of
-    // adding one, so the back button still leaves the editor.
+    // Each render loads into a new hidden iframe that replaces the shown one once it's ready,
+    // so the preview never flashes blank. A new iframe's first load replaces its history
+    // entry instead of adding one, so the back button still leaves the editor.
     const previewForm = useRef<HTMLFormElement>(null);
-    const frame = useRef<HTMLIFrameElement>(null);
-    const previewScroll = useRef(0);
-    const previewLoaded = useRef(false);
-    const [previewKey, setPreviewKey] = useState(0);
+    const frameEls = useRef(new Map<number, HTMLIFrameElement>());
+    const lastFrame = useRef(0);
+    const [frames, setFrames] = useState({ shown: -1, loading: 0 });
     const firstPreview = useRef(true);
     useEffect(() => {
         if (firstPreview.current) {
@@ -273,46 +361,121 @@ export default function PageEditor(props: Props) {
         return () => clearTimeout(timer);
     }, [snapshot]);
     function refreshPreview() {
-        // Only a finished page has a scroll position worth keeping. Reading it throws if
-        // the frame somehow ended up on another site; then the old position is kept.
-        try {
-            if (previewLoaded.current) previewScroll.current = frame.current?.contentWindow?.scrollY ?? 0;
-        } catch {}
-        previewLoaded.current = false;
-        setPreviewKey((key) => key + 1);
+        const loading = ++lastFrame.current;
+        setFrames((current) => ({ ...current, loading }));
     }
-    useEffect(() => previewForm.current?.requestSubmit(), [previewKey]);
+    useEffect(() => previewForm.current?.requestSubmit(), [frames.loading]);
+
+    function previewLoaded(key: number) {
+        const frame = frameEls.current.get(key)?.contentWindow;
+        // Every iframe starts on a blank page before the form's page arrives.
+        try {
+            if (frame?.location.href === "about:blank") return;
+        } catch {}
+        // Reading another site's page throws; then the preview just starts at the top.
+        let top = 0;
+        try {
+            top = frameEls.current.get(frames.shown)?.contentWindow?.scrollY ?? 0;
+        } catch {}
+        try {
+            frame?.scrollTo({ top, behavior: "instant" });
+            frame?.document.addEventListener("click", previewClicked);
+        } catch {}
+        setFrames((current) => (current.loading === key ? { shown: key, loading: key } : current));
+    }
+
+    /**
+     * Clicking a block in the preview brings up its fields, when they're on screen too.
+     * The preview tags blocks with their editor keys, so this holds even before it catches up.
+     * Uses only refs, so any render's copy works.
+     */
+    function previewClicked(event: MouseEvent) {
+        if (openLinksOutside(event) || !list.current?.offsetParent) return;
+        const target = event.target as Element | null;
+        if (target?.closest?.("summary, button, input, select, textarea, label, video, audio")) return;
+        if (target?.ownerDocument.getSelection()?.toString()) return;
+        const key = target?.closest?.<HTMLElement>("[data-block]")?.dataset.block;
+        const card = key && list.current.querySelector<HTMLElement>(`:scope > [data-key="${key}"]`);
+        if (!card) return;
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.querySelector<HTMLElement>("input:not([type=file]), textarea")?.focus({ preventScroll: true });
+    }
+
+    /** Focusing a block's fields scrolls the preview to it, if it's out of view. */
+    function followInPreview(target: EventTarget) {
+        const key = (target as Element).closest<HTMLElement>("[data-key]")?.dataset.key;
+        if (key === undefined) return;
+        try {
+            const preview = frameEls.current.get(frames.shown)?.contentWindow;
+            const shown = preview?.document.querySelector(`[data-block="${key}"]`);
+            if (!preview || !shown) return;
+            const { top, bottom } = shown.getBoundingClientRect();
+            if (bottom > 0 && top < preview.innerHeight) return;
+            preview.scrollTo({ top: preview.scrollY + top - 80, behavior: "smooth" });
+        } catch {}
+    }
 
     // The hero headline follows the page title for as long as they match.
     function rename(next: string) {
-        setBlocks((list) => {
-            const index = list.findIndex((item) => item.block.type === "hero");
-            const hero = list[index]?.block;
-            if (hero?.type !== "hero" || hero.title !== title) return list;
-            return list.with(index, { ...list[index], block: { ...hero, title: next } });
+        edit((current) => {
+            const index = current.blocks.findIndex((item) => item.block.type === "hero");
+            const hero = current.blocks[index]?.block;
+            const blocks =
+                hero?.type === "hero" && hero.title === current.title
+                    ? current.blocks.with(index, { ...current.blocks[index], block: { ...hero, title: next } })
+                    : current.blocks;
+            return { ...current, title: next, blocks };
         });
-        setTitle(next);
     }
 
-    const updateBlock = (key: string, update: (block: PageBlock) => PageBlock) =>
-        setBlocks((list) => list.map((item) => (item.key === key ? { key, block: update(item.block) } : item)));
-    const moveBlock = (index: number, by: number) =>
+    // Updates that change nothing hand back what they got, so they don't add an undo step.
+    const setBlocks = (update: (list: Keyed[]) => Keyed[], kind?: Kind) =>
+        edit((current) => {
+            const blocks = update(current.blocks);
+            return blocks === current.blocks ? current : { ...current, blocks };
+        }, kind);
+    const updateBlock = (key: string, update: (block: PageBlock) => PageBlock, kind?: Kind) =>
         setBlocks((list) => {
-            const next = [...list];
-            const [item] = next.splice(index, 1);
-            next.splice(index + by, 0, item);
-            return next;
-        });
-    const removeBlock = (key: string, block: PageBlock) => {
-        const untouched = JSON.stringify(block) === JSON.stringify(emptyBlock(block.type));
-        if (untouched || window.confirm(`Remove this ${BLOCK_NAMES[block.type].toLowerCase()} block?`)) {
-            setBlocks((list) => list.filter((item) => item.key !== key));
-        }
-    };
+            const index = list.findIndex((item) => item.key === key);
+            const block = index < 0 ? undefined : update(list[index].block);
+            return !block || block === list[index].block ? list : list.with(index, { key, block });
+        }, kind);
+    const moveBlock = (from: number, to: number) => setBlocks((list) => list.toSpliced(from, 1).toSpliced(to, 0, list[from]));
+    // No confirmation: undo brings a removed block back.
+    const removeBlock = (key: string) => setBlocks((list) => list.filter((item) => item.key !== key));
+    const duplicateBlock = (index: number) =>
+        setBlocks((list) => list.toSpliced(index + 1, 0, { key: newId(), block: structuredClone(list[index].block) }));
     const insertBlock = (index: number, type: BlockType) => {
         setBlocks((list) => list.toSpliced(index, 0, { key: newId(), block: emptyBlock(type) }));
         setInserting(null);
     };
+
+    // Blocks are dragged by their header and dropped into the gap nearest the pointer.
+    function gapAt(event: DragEvent<HTMLDivElement>) {
+        const over = (event.target as Element | null)?.closest?.<HTMLElement>("[data-index]");
+        if (!over) return blocks.length;
+        const { top, height } = over.getBoundingClientRect();
+        const index = Number(over.dataset.index);
+        return event.clientY < top + height / 2 ? index : index + 1;
+    }
+    function dragOver(event: DragEvent<HTMLDivElement>) {
+        if (dragging === null) return;
+        event.preventDefault();
+        setDropAt(gapAt(event));
+    }
+    function drop(event: DragEvent<HTMLDivElement>) {
+        if (dragging === null) return;
+        event.preventDefault();
+        const gap = gapAt(event);
+        if (gap !== dragging && gap !== dragging + 1) moveBlock(dragging, gap > dragging ? gap - 1 : gap);
+        endDrag();
+    }
+    function endDrag() {
+        setDragging(null);
+        setDropAt(null);
+    }
+    // Dropping right next to where the block already is wouldn't move it.
+    const dropLine = dragging !== null && dropAt !== null && dropAt !== dragging && dropAt !== dragging + 1 ? dropAt : null;
 
     const liveUrl = `/en/pages/${slug}/`;
     const state = saveError && unsaved
@@ -334,6 +497,16 @@ export default function PageEditor(props: Props) {
                     {state}
                 </span>
                 <div className="ml-auto flex items-center gap-2">
+                    {(past.length > 0 || future.length > 0) && (
+                        <div className="flex">
+                            <IconButton label="Undo" disabled={past.length === 0} onClick={() => dispatch({ type: "undo" })}>
+                                <Undo2 />
+                            </IconButton>
+                            <IconButton label="Redo" disabled={future.length === 0} onClick={() => dispatch({ type: "redo" })}>
+                                <Redo2 />
+                            </IconButton>
+                        </div>
+                    )}
                     <div className="flex rounded-lg border border-gray-300/40 p-0.5 lg:hidden">
                         {(["edit", "preview"] as const).map((option) => (
                             <button
@@ -405,36 +578,55 @@ export default function PageEditor(props: Props) {
                     <p className="mt-1 font-mono text-xs opacity-50">/pages/{slug}/</p>
                     <textarea
                         value={description}
-                        onChange={(event) => setDescription(event.target.value)}
+                        onChange={(event) => {
+                            const value = event.target.value;
+                            edit((current) => ({ ...current, description: value }));
+                        }}
                         placeholder="Description for search results and link previews"
                         aria-label="Description"
                         rows={1}
                         className="mt-3 w-full resize-none bg-transparent text-sm opacity-70 outline-none field-sizing-content focus:opacity-100"
                     />
 
-                    <div className="mt-6 flex flex-col">
+                    <div
+                        ref={list}
+                        className="mt-6 flex flex-col"
+                        onFocus={(event) => followInPreview(event.target)}
+                        onDragOver={dragOver}
+                        onDragLeave={(event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropAt(null);
+                        }}
+                        onDrop={drop}
+                    >
                         {blocks.map(({ key, block }, index) => (
-                            <div key={key}>
-                                <Inserter
-                                    open={inserting === index}
-                                    onOpen={() => setInserting(index)}
-                                    onClose={() => setInserting(null)}
-                                    onPick={(type) => insertBlock(index, type)}
-                                />
+                            <div key={key} data-index={index} data-key={key}>
+                                {dropLine === index ? (
+                                    <DropLine />
+                                ) : (
+                                    <Inserter
+                                        open={inserting === index}
+                                        onOpen={() => setInserting(index)}
+                                        onClose={() => setInserting(null)}
+                                        onPick={(type) => insertBlock(index, type)}
+                                    />
+                                )}
                                 <BlockCard
                                     block={block}
                                     first={index === 0}
                                     last={index === blocks.length - 1}
                                     slug={slug}
-                                    onChange={(update) => updateBlock(key, update)}
-                                    onMove={(by) => moveBlock(index, by)}
-                                    onRemove={() => removeBlock(key, block)}
+                                    dragging={dragging === index}
+                                    onChange={(update, kind) => updateBlock(key, update, kind)}
+                                    onMove={(by) => moveBlock(index, index + by)}
+                                    onDuplicate={() => duplicateBlock(index)}
+                                    onRemove={() => removeBlock(key)}
+                                    onDragStart={() => setDragging(index)}
+                                    onDragEnd={endDrag}
                                 />
                             </div>
                         ))}
-                        <div className="mt-4">
-                            <Palette onPick={(type) => insertBlock(blocks.length, type)} />
-                        </div>
+                        <div className="h-6">{dropLine === blocks.length && <DropLine />}</div>
+                        <Palette onPick={(type) => insertBlock(blocks.length, type)} />
                     </div>
                 </div>
 
@@ -448,39 +640,46 @@ export default function PageEditor(props: Props) {
                                 <Smartphone />
                             </IconButton>
                         </div>
-                        <div className="flex-1 overflow-hidden rounded-2xl border border-gray-300/30">
-                            <iframe
-                                key={previewKey}
-                                ref={frame}
-                                name="page-preview"
-                                title="Preview"
-                                onLoad={() => {
-                                    previewLoaded.current = true;
-                                    try {
-                                        const preview = frame.current?.contentWindow;
-                                        preview?.scrollTo({ top: previewScroll.current, behavior: "instant" });
-                                        preview?.document.addEventListener("click", openLinksOutside);
-                                    } catch {
-                                        // Another site's page: nothing to restore.
-                                    }
-                                }}
-                                className="mx-auto h-full transition-[width] duration-300"
-                                style={{ width: mobile ? 390 : "100%" }}
-                            />
+                        <div className="relative flex-1 overflow-hidden rounded-2xl border border-gray-300/30">
+                            {[...new Set([frames.shown, frames.loading])]
+                                .filter((key) => key >= 0)
+                                .map((key) => (
+                                    <iframe
+                                        key={key}
+                                        ref={(element) => {
+                                            if (element) frameEls.current.set(key, element);
+                                            return () => void frameEls.current.delete(key);
+                                        }}
+                                        name={`page-preview-${key}`}
+                                        title="Preview"
+                                        onLoad={() => previewLoaded(key)}
+                                        className={`absolute inset-0 mx-auto h-full transition-[width] duration-300 ${key === frames.shown ? "" : "invisible"}`}
+                                        style={{ width: mobile ? 390 : "100%" }}
+                                    />
+                                ))}
                         </div>
                     </div>
                     <form
                         ref={previewForm}
                         method="post"
                         action={`/system-admin/pages/${slug}/preview`}
-                        target="page-preview"
+                        target={`page-preview-${frames.loading}`}
                         hidden
                     >
                         <input type="hidden" name="page" value={snapshot} />
+                        <input type="hidden" name="keys" value={JSON.stringify(blocks.map((item) => item.key))} />
                     </form>
                 </div>
             </div>
         </UploadTracker>
+    );
+}
+
+function DropLine() {
+    return (
+        <div className="flex h-6 items-center">
+            <span className="h-0.5 w-full rounded-full bg-primary" />
+        </div>
     );
 }
 
@@ -560,23 +759,45 @@ function BlockCard(props: {
     first: boolean;
     last: boolean;
     slug: string;
+    dragging: boolean;
     onChange: Update<PageBlock>;
     onMove: (by: number) => void;
+    onDuplicate: () => void;
     onRemove: () => void;
+    onDragStart: () => void;
+    onDragEnd: () => void;
 }) {
     const { block, slug, onChange } = props;
     const Icon = ICONS[block.type];
     return (
-        <section className="admin-card p-0">
-            <header className="flex items-center gap-2 border-b border-gray-300/20 py-1 pr-2 pl-4">
+        <section className={`group admin-card p-0 transition-opacity ${props.dragging ? "opacity-40" : ""}`}>
+            <header
+                draggable
+                onDragStart={(event) => {
+                    const card = event.currentTarget.parentElement;
+                    if (!card) return;
+                    const { left, top } = card.getBoundingClientRect();
+                    event.dataTransfer.effectAllowed = "move";
+                    // Not text/plain, so dropping a block on a text field doesn't type into it.
+                    event.dataTransfer.setData("application/x-page-block", "");
+                    event.dataTransfer.setDragImage(card, event.clientX - left, event.clientY - top);
+                    props.onDragStart();
+                }}
+                onDragEnd={props.onDragEnd}
+                className="flex cursor-grab items-center gap-2 border-b border-gray-300/20 py-1 pr-2 pl-2 active:cursor-grabbing"
+            >
+                <GripVertical className="size-4 opacity-0 transition-opacity group-hover:opacity-40" aria-hidden="true" />
                 <Icon className="size-4 opacity-60" aria-hidden="true" />
                 <h2 className="text-sm font-semibold">{BLOCK_NAMES[block.type]}</h2>
-                <div className="ml-auto flex">
+                <div className="ml-auto flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                     <IconButton label="Move up" disabled={props.first} onClick={() => props.onMove(-1)}>
                         <ArrowUp />
                     </IconButton>
                     <IconButton label="Move down" disabled={props.last} onClick={() => props.onMove(1)}>
                         <ArrowDown />
+                    </IconButton>
+                    <IconButton label="Duplicate" onClick={props.onDuplicate}>
+                        <Copy />
                     </IconButton>
                     <IconButton label="Remove" onClick={props.onRemove}>
                         <Trash />
@@ -597,7 +818,7 @@ function BlockCard(props: {
 
 /** Lets a block's fields update just their own block type. */
 function narrow<T extends BlockType>(type: T, onChange: Update<PageBlock>): Update<BlockOf<T>> {
-    return (update) => onChange((block) => (block.type === type ? update(block as BlockOf<T>) : block));
+    return (update, kind) => onChange((block) => (block.type === type ? update(block as BlockOf<T>) : block), kind);
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -634,7 +855,7 @@ function HeroFields({ block, slug, onChange }: { block: BlockOf<"hero">; slug: s
             <Field label="Subtitle">
                 <Area value={block.subtitle} onChange={(subtitle) => onChange((b) => ({ ...b, subtitle }))} />
             </Field>
-            <ImageInput label="Background image" slug={slug} value={block.image} onChange={(image) => onChange((b) => ({ ...b, image }))} />
+            <ImageInput label="Background image" slug={slug} value={block.image} onChange={(image, kind) => onChange((b) => ({ ...b, image }), kind)} />
             <LinksInput links={block.links} onChange={(links) => onChange((b) => ({ ...b, links }))} />
         </>
     );
@@ -650,8 +871,10 @@ function TextFields({ block, slug, onChange }: { block: BlockOf<"text">; slug: s
         const images = files.filter((file) => file.type.startsWith("image/") || /\.hei[cf]$/i.test(file.name));
         if (images.length === 0) return;
         const placeholder = `![Uploading ${newId()}…]()`;
-        const swap = (text: string) => onChange((b) => ({ ...b, markdown: b.markdown.replace(placeholder, text) }));
-        onChange((b) => ({ ...b, markdown: `${b.markdown.slice(0, at)}${placeholder}${b.markdown.slice(at)}` }));
+        // Patched into the undo history too, so undo and redo never bring the placeholder back.
+        const swap = (text: string) =>
+            onChange((b) => (b.markdown.includes(placeholder) ? { ...b, markdown: b.markdown.replace(placeholder, text) } : b), "patch");
+        onChange((b) => ({ ...b, markdown: `${b.markdown.slice(0, at)}${placeholder}${b.markdown.slice(at)}` }), "step");
         try {
             const upload = uploadFiles(images, `pages/${slug}`, setUploading);
             trackUpload(upload);
@@ -737,7 +960,7 @@ function FaqFields({ block, onChange }: { block: BlockOf<"faq">; onChange: Updat
 function ImageFields({ block, slug, onChange }: { block: BlockOf<"image">; slug: string; onChange: Update<BlockOf<"image">> }) {
     return (
         <>
-            <ImageInput label="Image" slug={slug} value={block.src} onChange={(src) => onChange((b) => ({ ...b, src }))} />
+            <ImageInput label="Image" slug={slug} value={block.src} onChange={(src, kind) => onChange((b) => ({ ...b, src }), kind)} />
             <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Alt text">
                     <input value={block.alt} onChange={(event) => onChange((b) => ({ ...b, alt: event.target.value }))} className="admin-input" />
@@ -823,7 +1046,7 @@ function LinksInput({ links, onChange }: { links: PageLink[]; onChange: (links: 
     );
 }
 
-function ImageInput(props: { label: string; slug: string; value: string; onChange: (url: string) => void }) {
+function ImageInput(props: { label: string; slug: string; value: string; onChange: (url: string, kind?: Kind) => void }) {
     const [uploading, setUploading] = useState("");
     const trackUpload = use(UploadTracker);
     // Bumped by every new choice, so an older upload finishing late can't replace it.
@@ -844,7 +1067,7 @@ function ImageInput(props: { label: string; slug: string; value: string; onChang
             trackUpload(upload);
             const [uploaded] = await upload;
             if (mine !== choice.current) return;
-            props.onChange(uploaded.publicUrl);
+            props.onChange(uploaded.publicUrl, "step");
             setUploading("");
         } catch (caught) {
             report(caught instanceof Error ? caught.message : String(caught));

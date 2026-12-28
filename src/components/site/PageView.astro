@@ -13,9 +13,11 @@ interface Props {
     locale: Locale;
     page: Pick<Doc<"pages">, "slug" | "title" | "description" | "status" | "writer">;
     blocks: PageBlock[];
+    /** The editor's key for each block, tagged on so it can match preview clicks to blocks. */
+    keys?: string[];
 }
 
-const { locale, page, blocks } = Astro.props;
+const { locale, page, blocks, keys } = Astro.props;
 const T = createTranslator(locale);
 
 const rendered = await Promise.all(
@@ -33,7 +35,8 @@ const leadingHero = first?.type === "hero" ? first : null;
 const headline = leadingHero?.title || page.title;
 // Pages without a hero still need a heading, unless their Markdown brings its own.
 const needsHeading = !leadingHero && !rendered.some((text) => text?.html.includes("<h1"));
-const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html ?? "" })).slice(leadingHero ? 1 : 0);
+const body = blocks.map((block, index) => ({ block, index, html: rendered[index]?.html ?? "" })).slice(leadingHero ? 1 : 0);
+const mark = (index: number) => keys?.[index];
 ---
 
 <DefaultLayout locale={locale} translationPath={`/pages/${page.slug}/`} title={page.title} description={description}>
@@ -51,7 +54,7 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
     {
         leadingHero &&
             (leadingHero.image ? (
-                <section class="relative -mx-4 -mt-4 h-[calc(100svh-5rem)] p-4">
+                <section data-block={mark(0)} class="relative -mx-4 -mt-4 h-[calc(100svh-5rem)] p-4">
                     <img
                         src={leadingHero.image}
                         alt=""
@@ -71,7 +74,7 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                     </div>
                 </section>
             ) : (
-                <section class="mx-auto flex min-h-[70svh] max-w-4xl flex-col items-center justify-center gap-6 py-16 text-center">
+                <section data-block={mark(0)} class="mx-auto flex min-h-[70svh] max-w-4xl flex-col items-center justify-center gap-6 py-16 text-center">
                     <h1 class="text-4xl font-bold text-balance sm:text-6xl">{headline}</h1>
                     {leadingHero.subtitle && (
                         <p class="max-w-2xl text-lg text-pretty whitespace-pre-line text-muted-foreground sm:text-xl">
@@ -87,11 +90,11 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
 
     <div id="content" class="scroll-mt-20 pb-16">
         {
-            body.map(({ block, html }) => {
+            body.map(({ block, index, html }) => {
                 switch (block.type) {
                     case "hero":
                         return (
-                            <section class="mx-auto flex max-w-4xl flex-col items-center gap-5 py-16 text-center">
+                            <section data-block={mark(index)} class="mx-auto flex max-w-4xl flex-col items-center gap-5 py-16 text-center">
                                 {block.image && <img src={block.image} alt="" loading="lazy" class="w-full rounded-2xl object-cover shadow-lg" />}
                                 {block.title && <h2 class="text-3xl font-bold text-balance sm:text-5xl">{block.title}</h2>}
                                 {block.subtitle && (
@@ -102,7 +105,7 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                         );
                     case "text":
                         return (
-                            <article class="mx-auto max-w-3xl py-8">
+                            <article data-block={mark(index)} class="mx-auto max-w-3xl py-8">
                                 <Prose>
                                     <Fragment set:html={html} />
                                 </Prose>
@@ -112,7 +115,7 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                         // Without a section heading, the items are the section's headings.
                         const Item = block.title ? "h3" : "h2";
                         return (
-                            <section class="mx-auto max-w-5xl py-12">
+                            <section data-block={mark(index)} class="mx-auto max-w-5xl py-12">
                                 {block.title && <h2 class="mb-6 text-center text-3xl font-bold text-balance">{block.title}</h2>}
                                 <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     {block.items.map((item) => (
@@ -128,7 +131,7 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                     case "image":
                         return (
                             block.src && (
-                                <figure class="mx-auto max-w-5xl py-8">
+                                <figure data-block={mark(index)} class="mx-auto max-w-5xl py-8">
                                     <img src={block.src} alt={block.alt} loading="lazy" class="w-full rounded-2xl shadow-lg" />
                                     {block.caption && (
                                         <figcaption class="mt-3 text-center text-sm text-muted-foreground">{block.caption}</figcaption>
@@ -138,7 +141,7 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                         );
                     case "faq":
                         return (
-                            <section class="mx-auto max-w-3xl py-12">
+                            <section data-block={mark(index)} class="mx-auto max-w-3xl py-12">
                                 {block.title && <h2 class="mb-4 text-3xl font-bold text-balance">{block.title}</h2>}
                                 {block.items.map((item) => (
                                     <details class="group border-b border-current/10 py-4">
@@ -153,7 +156,7 @@ const body = blocks.map((block, index) => ({ block, html: rendered[index]?.html 
                         );
                     case "cta":
                         return (
-                            <section class="mx-auto my-12 flex max-w-5xl flex-col items-center gap-4 rounded-3xl bg-primary/10 px-6 py-14 text-center">
+                            <section data-block={mark(index)} class="mx-auto my-12 flex max-w-5xl flex-col items-center gap-4 rounded-3xl bg-primary/10 px-6 py-14 text-center">
                                 {block.title && <h2 class="text-3xl font-bold text-balance">{block.title}</h2>}
                                 {block.body && <p class="max-w-2xl text-pretty whitespace-pre-line text-muted-foreground">{block.body}</p>}
                                 <Links locale={locale} links={block.links} />
