@@ -51,7 +51,6 @@ function s3() {
     return client;
 }
 
-/** Where the public can load an object from. */
 export function publicUrl(key: string) {
     const base = (S3_PUBLIC_URL ?? "").replace(/\/+$/, "");
     return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;

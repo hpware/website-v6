@@ -1,49 +1,51 @@
 import { v } from "convex/values";
-import { query, mutation } from "./_generated/server";
+import { query, mutation, type QueryCtx } from "./_generated/server";
+
+function findBySlug(ctx: QueryCtx, slug: string) {
+  return ctx.db
+    .query("blog")
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .first();
+}
+
+async function requireBlog(ctx: QueryCtx, slug: string) {
+  const blog = await findBySlug(ctx, slug);
+  if (!blog) throw new Error("Blog post not found");
+  return blog;
+}
 
 // ============ QUERIES ============
 
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const blogs = await ctx.db
+    return await ctx.db
       .query("blog")
       .order("desc")
       .collect();
-    return blogs;
   },
 });
 
 export const listPublished = query({
   args: {},
   handler: async (ctx) => {
-    const blogs = await ctx.db
+    return await ctx.db
       .query("blog")
       .withIndex("by_status", (q) => q.eq("status", "published"))
       .order("desc")
       .collect();
-    return blogs;
   },
 });
 
 export const getBySlug = query({
   args: { slug: v.string() },
-  handler: async (ctx, args) => {
-    const blog = await ctx.db
-      .query("blog")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
-    return blog;
-  },
+  handler: (ctx, args) => findBySlug(ctx, args.slug),
 });
 
 export const getPublishedBySlug = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const blog = await ctx.db
-      .query("blog")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
+    const blog = await findBySlug(ctx, args.slug);
     if (blog?.status !== "published") {
       return null;
     }
@@ -81,11 +83,10 @@ export const getStats = query({
 export const getRecent = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    const blogs = await ctx.db
+    return await ctx.db
       .query("blog")
       .order("desc")
       .take(args.limit ?? 5);
-    return blogs;
   },
 });
 
@@ -103,16 +104,13 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     // Slugs are public URLs, so enforce uniqueness before creating a draft.
-    const existing = await ctx.db
-      .query("blog")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
+    const existing = await findBySlug(ctx, args.slug);
     if (existing) {
       throw new Error("A blog post with this slug already exists");
     }
 
     const now = Date.now();
-    const id = await ctx.db.insert("blog", {
+    return await ctx.db.insert("blog", {
       title: args.title,
       slug: args.slug,
       markdown_content: args.markdown_content,
@@ -121,7 +119,6 @@ export const create = mutation({
       created_at: now,
       updated_at: now,
     });
-    return id;
   },
 });
 
@@ -132,13 +129,7 @@ export const update = mutation({
     markdown_content: v.string(),
   },
   handler: async (ctx, args) => {
-    const blog = await ctx.db
-      .query("blog")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
-    if (!blog) {
-      throw new Error("Blog post not found");
-    }
+    const blog = await requireBlog(ctx, args.slug);
 
     await ctx.db.patch(blog._id, {
       title: args.title,
@@ -151,13 +142,7 @@ export const update = mutation({
 export const publish = mutation({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const blog = await ctx.db
-      .query("blog")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
-    if (!blog) {
-      throw new Error("Blog post not found");
-    }
+    const blog = await requireBlog(ctx, args.slug);
 
     await ctx.db.patch(blog._id, {
       status: "published",
@@ -169,13 +154,7 @@ export const publish = mutation({
 export const unpublish = mutation({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const blog = await ctx.db
-      .query("blog")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
-    if (!blog) {
-      throw new Error("Blog post not found");
-    }
+    const blog = await requireBlog(ctx, args.slug);
 
     await ctx.db.patch(blog._id, {
       status: "draft",
@@ -187,13 +166,7 @@ export const unpublish = mutation({
 export const remove = mutation({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
-    const blog = await ctx.db
-      .query("blog")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .first();
-    if (!blog) {
-      throw new Error("Blog post not found");
-    }
+    const blog = await requireBlog(ctx, args.slug);
 
     await ctx.db.delete(blog._id);
   },

@@ -13,10 +13,9 @@ export const getMDContent = query({
     slug: v.string(),
   },
   handler: async (ctx, args) => {
-    const content = await ctx.db
+    return await ctx.db
       .query("mdcontent")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
       .take(1);
-    return content;
   },
 });

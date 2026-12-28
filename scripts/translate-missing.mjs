@@ -30,10 +30,6 @@ async function collectSourceFiles(directory) {
     return files;
 }
 
-function decodeStringLiteral(value) {
-    return JSON.parse(`"${value}"`);
-}
-
 async function collectMessages() {
     const messages = new Map();
 
@@ -41,7 +37,7 @@ async function collectMessages() {
         const source = await readFile(file, "utf8");
 
         for (const match of source.matchAll(callPattern)) {
-            const message = decodeStringLiteral(match[1]);
+            const message = JSON.parse(`"${match[1]}"`);
             const variant = match[2] ?? "default";
             const variants = messages.get(message) ?? new Set();
             variants.add("default");

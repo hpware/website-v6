@@ -15,14 +15,9 @@ import { cleanReason, isInstagramHandle } from "./slopLinks";
 export {
     cleanReason,
     cleanVideoUrl,
-    isInstagramHandle,
     isInstagramMediaLink,
     parseInstagramInput,
 } from "./slopLinks";
-
-/** Platforms with a blocklist file. Served at /slopblock/<platform>.txt. */
-export const SLOP_PLATFORMS = ["ig"] as const;
-export type SlopPlatform = (typeof SLOP_PLATFORMS)[number];
 
 export interface SlopEntry {
     handle: string;

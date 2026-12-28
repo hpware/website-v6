@@ -4,6 +4,7 @@ import { Languages } from "@lucide/astro";
 import ProfileImage from "../assets/pfp.jpg";
 import { SITE_NAME } from "../consts";
 import Link from "./Link.astro";
+import SearchInput from "./SearchInput.astro";
 import Socials from "./Socials.tsx";
 import {
     createTranslator,
@@ -29,7 +30,7 @@ const linkColumns = [
     [
         { name: T("首頁"), href: localizedPath(locale, "/") },
         { name: T("部落格"), href: localizedPath(locale, "/blog/") },
-        { name: T("美食"), href: localizedPath(locale, "/food/") },
+        { name: T("美食"), href: localizedPath(locale, "/blog/?tag=food") },
         {
             name: T("貢獻"),
             href: localizedPath(locale, "/contributions/"),
@@ -89,6 +90,9 @@ const linkColumns = [
                 </i>
             </span>
             <Socials />
+            <form action={localizedPath(locale, "/search/")} class="mt-4 max-w-sm">
+                <SearchInput label={T("搜尋整個網站")} />
+            </form>
 
             <div class="mt-auto pt-6">
                 <Link

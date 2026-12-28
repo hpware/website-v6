@@ -90,10 +90,6 @@ export function cleanReason(reason: string): string {
 // Path segments that are never a profile (instagram.com/p/..., /reel/...,
 // /legal/privacy/, ...). Any other top-level path is a username.
 const NON_PROFILE_SEGMENTS = new Set([
-    "p",
-    "reel",
-    "reels",
-    "tv",
     "stories",
     "explore",
     "accounts",
