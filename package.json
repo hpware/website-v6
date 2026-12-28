@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "plugin": "esbuild obsidian/website-publisher/plugin.cjs --bundle --platform=browser --format=cjs --external:obsidian --outfile=obsidian/website-publisher/main.js",
+    "plugin": "tsc --noEmit -p obsidian/website-publisher && esbuild obsidian/website-publisher/main.ts --bundle --platform=browser --format=cjs --external:obsidian --outfile=obsidian/website-publisher/main.js",
     "build": "astro build",
     "check": "astro check && tsc --noEmit",
     "preview": "astro preview",
@@ -49,6 +49,7 @@
     "@types/node": "^25.9.9",
     "@types/turndown": "^5.0.6",
     "esbuild": "0.28.2",
+    "obsidian": "^1.16.0",
     "typescript": "^6.0.3"
   },
   "pnpm": {

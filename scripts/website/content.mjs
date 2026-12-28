@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { parse, stringify } from "yaml";
 import { blogFields, contributionFields } from "../../src/lib/websiteSchema.ts";
 
-import { imageFile, references, resolveImage, rewriteImages, split as parseNote } from "../../obsidian/website-publisher/images.js";
+import { imageFile, references, resolveImage, rewriteImages, split as parseNote } from "../../obsidian/website-publisher/images.ts";
 
 const hash = data => createHash("sha256").update(data).digest("hex");
 const split = bytes => parseNote(bytes.toString(), text => parse(text, { maxAliasCount: 0 }));

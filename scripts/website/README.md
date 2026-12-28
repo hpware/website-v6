@@ -1,6 +1,6 @@
 # Website Publisher
 
-Edit Markdown in the synced `Website` folder. After sync finishes, check **Publish website** in `Website/Publish.md`. The publisher writes the result there. The optional plugin adds a ribbon button and commands to create drafts. The button includes a digest of the notes and referenced images so the server waits for the same snapshot.
+Edit Markdown in the synced `Website` folder. Click **Publish website** in the plugin and sign in to the publisher. The server compares the digest of the synced notes and referenced images with the one sent by the plugin. The plugin retries for up to 30 seconds if sync is still in progress. It keeps a 30-minute session token in memory. Passwords are never written to the vault. The server uses the existing Git credentials and remote, a temporary index and a normal fast-forward push.
 
 ## Content
 
@@ -12,18 +12,19 @@ Edit Markdown in the synced `Website` folder. After sync finishes, check **Publi
 
 ## Setup
 
-Use Node 24.2+ and the project’s pnpm dependencies. Run `node --test scripts/website/publish.test.mjs` for local Git and import tests. To initialize a new folder once, run `node scripts/website/import.mjs "/path/to/vault/Website"`. The importer refuses to overwrite an existing folder. Add `Publish.md` with a single line `- [ ] Publish website`.
+Use Node 24.2+ and the project’s pnpm dependencies. Run `node --test scripts/website/*.test.mjs` for local Git and import tests. To initialize a new folder once, run `node scripts/website/import.mjs "/path/to/vault/Website"`. The importer refuses to overwrite an existing folder.
 
-For the optional plugin, run `pnpm plugin` and copy main.js and manifest.json from obsidian/website-publisher into the vault’s .obsidian/plugins/website-publisher folder. Enable Website Publisher in Community plugins. No Git credentials belong in Obsidian.
+The plugin targets the HTTPS origin in `obsidian/website-publisher/login.ts`. Run `pnpm plugin` and copy main.js and manifest.json from obsidian/website-publisher into the vault’s .obsidian/plugins/website-publisher folder. Enable Website Publisher in Community plugins. No Git credentials belong in Obsidian.
 
-The included systemd user units use remoteTasker4’s paths. The service uses the existing Git credentials and remote, a temporary index, and a normal fast-forward push. Install a reviewed copy of the worker from the repository root.
+The systemd user service uses remoteTasker4’s paths. Create a private `~/.config/website-publisher` directory (mode 700). Set `PUBLISHER_HOST` in `server.env` to the server’s LAN address, install the upstream TLS key and certificate as `key.pem` and `cert.pem`, and proxy HTTPS to port 41846. Configure the account from two private single-line files outside the vault and remove them afterward. Restart the service after any credentials change to invalidate sessions. Disable and remove any old website-publisher.path unit during upgrade.
 
 ```sh
-pnpm exec esbuild scripts/website/publish.mjs --bundle --platform=node --format=esm --banner:js='import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' --outfile="$HOME/.local/share/website-publisher/publish.mjs"
+node scripts/website/auth.ts configure "$USERNAME_FILE" "$PASSWORD_FILE" "$HOME/.config/website-publisher/credentials.json"
+pnpm exec esbuild scripts/website/server.ts --bundle --platform=node --format=esm --banner:js='import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' --outfile="$HOME/.local/share/website-publisher/server.mjs"
 git update-ref refs/website/last HEAD ''
-install -Dm644 -t "$HOME/.config/systemd/user" scripts/website/website-publisher.path scripts/website/website-publisher.service
+install -Dm644 -t "$HOME/.config/systemd/user" scripts/website/website-publisher.service
 systemctl --user daemon-reload
-systemctl --user enable --now website-publisher.path website-publisher.service
+systemctl --user enable --now website-publisher.service
 ```
 
 The baseline must describe the content imported into the vault. If blog or contribution notes change independently on master, reconcile the affected notes first. After checking the vault against the fetched master, advance the baseline with `git update-ref refs/website/last origin/master`. For diagnostics use `journalctl --user -u website-publisher.service`. A successful push starts the normal deployment. Its result is separate from the push result.

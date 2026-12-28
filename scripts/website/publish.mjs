@@ -1,9 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { setTimeout as delay } from "node:timers/promises";
-import { changes, snapshot } from "./content.mjs";
+import { changes } from "./content.mjs";
 
 const baseline = "refs/website/last";
 const remote = "refs/website/master";
@@ -49,42 +48,3 @@ export function publish(files, cwd, checkRequest) {
         rmSync(dir, { recursive: true, force: true });
     }
 }
-
-export function dashboard(result) {
-    return "# Website\n\n- [ ] Publish website\n\nLast result: " + result +
-        "\n\nPublishes every note marked `published`. Set `archived` to take one down. See [[Website/Guide]].\n";
-}
-
-export async function processRequest(root, cwd) {
-    const path = join(root, "Publish.md");
-    const read = () => readFileSync(path, "utf8");
-    const request = read();
-    if (!/^- \[[xX]\] Publish website\s*$/m.test(request)) return;
-    const expected = request.match(/^Snapshot: (.+)$/m)?.[1];
-    const check = () => {
-        if (read() !== request) throw new Error("Request changed.");
-    };
-    let result;
-    try {
-        // A request can sync before the edits. The checkbox alone has no client digest.
-        let current = snapshot(root);
-        for (let count = 0; count < 24; count++) {
-            await delay(expected ? 2500 : 8000);
-            check();
-            const next = snapshot(root);
-            if (next.digest === current.digest && (!expected || next.digest === expected)) {
-                result = publish(next.files, cwd, check);
-                break;
-            }
-            current = next;
-        }
-        result ??= "Files still syncing or changed. Try publishing again after Sync finishes.";
-    } catch (error) {
-        console.error(error);
-        result = error.code ? "Git or file operation failed. Check the publisher log."
-            : error.message.split("\n")[0].slice(0, 240);
-    }
-    if (read() === request) writeFileSync(path, dashboard(result));
-}
-
-if (import.meta.main) await processRequest(process.argv[2], process.cwd());
