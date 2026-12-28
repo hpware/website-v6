@@ -29,3 +29,11 @@ export const contributionFields = z.object({
     isUnmaintained: z.boolean().default(false),
     status: z.enum(["draft", "published", "archived"]).default("draft"),
 });
+
+export const achievementFields = z.object({
+    title: z.string().trim().min(1),
+    year: z.coerce.number().int().min(1000).max(9999),
+    icon: z.enum(["scroll", "award", "flag", "building", "trophy", "code", "graduation"]).default("award"),
+    order: z.number().default(0),
+    status: z.enum(["draft", "published", "archived"]).default("draft"),
+});

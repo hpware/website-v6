@@ -28,7 +28,7 @@ export function publish(files, cwd, checkRequest) {
         if (!edits.size) return "No published changes.";
         const changed = git(["diff", "--name-only", "-z", last, base, "--", "src/content"]).toString().split("\0");
         for (const path of changed) {
-            if (/^src\/content\/(blog|contributions)\//.test(path)) throw new Error("Changed on GitHub. Reconcile before publishing " + path);
+            if (/^src\/content\/(blog|contributions|achievements)\//.test(path)) throw new Error("Changed on GitHub. Reconcile before publishing " + path);
         }
         git(["read-tree", base]);
         for (const [path, data] of edits) {

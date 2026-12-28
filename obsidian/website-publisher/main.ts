@@ -2,6 +2,12 @@ import { Plugin, Notice, MarkdownView, parseYaml, type TFile } from "obsidian";
 import { imageFile, references, resolveImage, split } from "./images";
 import { login, push } from "./login";
 
+const draftFolders = {
+    blog: "Website/Blog",
+    project: "Website/Contributions/projects",
+    achievement: "Website/Achievements",
+};
+
 const hash = async (bytes: BufferSource) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)))
     .map(byte => byte.toString(16).padStart(2, "0")).join("");
 
@@ -17,7 +23,7 @@ export default class WebsitePublisher extends Plugin {
             this.token = undefined;
             new Notice("Publisher session cleared.");
         } });
-        for (const type of ["blog", "project"] as const) {
+        for (const type of ["blog", "project", "achievement"] as const) {
             this.addCommand({
                 id: "new-" + type, name: "New " + type + " draft",
                 callback: () => this.draft(type).catch(error => new Notice(error.message)),
@@ -25,13 +31,16 @@ export default class WebsitePublisher extends Plugin {
         }
     }
 
-    private async draft(type: "blog" | "project") {
-        const blog = type === "blog";
-        const folder = blog ? "Website/Blog" : "Website/Contributions/projects";
+    private async draft(type: keyof typeof draftFolders) {
+        const folder = draftFolders[type];
         const today = new Date();
+        const year = today.getFullYear();
         today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
-        const fields = blog ? `description: ""\npubDate: ${today.toISOString().slice(0, 10)}`
-            : "categories: []\nlinks: []\nisUnmaintained: false\norder: 0";
+        const fields = {
+            blog: `description: ""\npubDate: ${today.toISOString().slice(0, 10)}`,
+            project: "categories: []\nlinks: []\nisUnmaintained: false\norder: 0",
+            achievement: `year: ${year}\nicon: award\norder: 0`,
+        }[type];
         const note = await this.app.vault.create(
             `${folder}/new-${type}-${Date.now()}.md`,
             `---\ntitle: ""\nstatus: draft\n${fields}\n---\n\n`,
@@ -68,7 +77,7 @@ export default class WebsitePublisher extends Plugin {
         const selected = new Set<TFile>();
         const lines: string[] = [];
         for (const note of files) {
-            if (!/^Website\/(Blog\/[^/]+|Contributions\/[^/]+\/[^/]+)\.md$/i.test(note.path)) continue;
+            if (!/^Website\/((?:Blog|Achievements)\/[^/]+|Contributions\/[^/]+\/[^/]+)\.md$/i.test(note.path)) continue;
             const name = note.path.slice("Website/".length);
             const bytes = await vault.readBinary(note);
             lines.push(name + ":" + await hash(bytes));

@@ -30,8 +30,13 @@ test("the publisher requires login and a matching snapshot before pushing to its
     mkdirSync(join(root, "Contributions"));
     const note = join(root, "Blog/test.md");
     writeFileSync(note, "---\ntitle: Demo\ndescription: Example\npubDate: 2026-12-01\nstatus: published\n---\nDemo");
+    mkdirSync(join(root, "Achievements"));
+    const achievement = join(root, "Achievements/first.md");
+    const fields = "---\ntitle: First place\nyear: 2026\nicon: trophy\nstatus: ";
+    writeFileSync(achievement, fields + "draft\n---\nPrivate");
     const stale = snapshot(root).digest;
-    writeFileSync(note, " update", { flag: "a" });
+    writeFileSync(achievement, fields + "published\n---\n![[award.png]]");
+    writeFileSync(join(root, "award.png"), "certificate");
     const digest = snapshot(root).digest;
 
     const login = { username: "author", password: "test-only-password" };
@@ -55,6 +60,18 @@ test("the publisher requires login and a matching snapshot before pushing to its
     const pushed = await post("/publish", { digest }, token);
     assert.equal(pushed.status, 200);
     assert.match((await pushed.json()).message, /Pushed/);
-    assert.match(git("--git-dir=remote.git", "show", "master:src/content/blog/test.md"), /Demo update/);
+    assert.match(git("--git-dir=remote.git", "show", "master:src/content/blog/test.md"), /Demo/);
+    const remoteNote = "master:src/content/achievements/first.md";
+    const published = git("--git-dir=remote.git", "show", remoteNote);
+    assert.match(published, /First place/);
+    assert.match(published, /\.\.\/\.\.\/assets\/website\/[a-f0-9]{64}\.png/);
     assert.equal((await (await post("/publish", { digest }, token)).json()).message, "No published changes.");
+
+    const publishLatest = () => post("/publish", { digest: snapshot(root).digest }, token);
+    writeFileSync(achievement, fields + "draft\n---\nPrivate");
+    assert.equal((await publishLatest()).status, 200);
+    assert.equal(git("--git-dir=remote.git", "show", remoteNote), published);
+    writeFileSync(achievement, fields + "archived\n---\nPrivate");
+    assert.equal((await publishLatest()).status, 200);
+    assert.doesNotMatch(git("--git-dir=remote.git", "ls-tree", "-r", "--name-only", "master"), /achievements/);
 });

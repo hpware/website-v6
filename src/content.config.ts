@@ -1,7 +1,12 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { blogFields, contributionFields } from './lib/websiteSchema';
+import { achievementFields, blogFields, contributionFields } from './lib/websiteSchema';
+
+const achievements = defineCollection({
+	loader: glob({ base: './src/content/achievements', pattern: '*.md' }),
+	schema: achievementFields,
+});
 
 const contributions = defineCollection({
 	loader: glob({ base: './src/content/contributions', pattern: '*/*.md' }),
@@ -33,4 +38,4 @@ const food = defineCollection({
 		}),
 });
 
-export const collections = { blog, food, contributions };
+export const collections = { blog, food, contributions, achievements };

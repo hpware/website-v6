@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, lstatSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, lstatSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse, stringify } from "yaml";
-import { blogFields, contributionFields } from "../../src/lib/websiteSchema.ts";
+import { achievementFields, blogFields, contributionFields } from "../../src/lib/websiteSchema.ts";
 
 import { imageFile, references, resolveImage, rewriteImages, split as parseNote } from "../../obsidian/website-publisher/images.ts";
 
@@ -28,6 +28,7 @@ export function snapshot(root) {
         }
     }
     folder("Blog");
+    if (existsSync(join(root, "Achievements"))) folder("Achievements");
     folder("Contributions", true);
     const vault = dirname(root);
     const images = new Set();
@@ -62,7 +63,8 @@ export function changes(files, existing) {
             const { fields, body } = split(bytes);
             if (fields?.status == null || fields.status === "draft") continue;
             const blog = name.startsWith("Blog/");
-            if (!/^(?:Blog|Contributions\/[a-z0-9][a-z0-9_-]*)\/[a-z0-9][a-z0-9_-]*\.md$/.test(name))
+            const contribution = name.startsWith("Contributions/");
+            if (!/^(?:Blog|Achievements|Contributions\/[a-z0-9][a-z0-9_-]*)\/[a-z0-9][a-z0-9_-]*\.md$/.test(name))
                 throw new Error("Use lowercase letters, numbers, hyphens or underscores in the filename.");
             const path = "src/content/" + name[0].toLowerCase() + name.slice(1);
             const previous = existing(path);
@@ -70,10 +72,10 @@ export function changes(files, existing) {
                 if (previous) edits.set(path, null);
                 continue;
             }
-            const schema = blog ? blogFields : contributionFields;
+            const schema = contribution ? contributionFields : blog ? blogFields : achievementFields;
             const valid = schema.safeParse(fields);
             if (!valid.success) throw new Error("Invalid " + valid.error.issues.map(i => i.path.join(".")).join(", "));
-            if (!blog) {
+            if (contribution) {
                 const group = name.split("/")[1];
                 (name.endsWith("/section.md") ? sections : needed).add(group);
             }
@@ -94,7 +96,7 @@ export function changes(files, existing) {
                 if (!existing("src/assets/" + dest)) edits.set("src/assets/" + dest, content);
                 return dest;
             }
-            const prefix = blog ? "../../assets/" : "../../../assets/";
+            const prefix = contribution ? "../../../assets/" : "../../assets/";
             if (blog && fields.heroImage) data.heroImage = prefix + asset(fields.heroImage);
             const markdown = rewriteImages(body, raw => prefix + asset(raw));
             if (previous) {

@@ -59,6 +59,7 @@ test("only published notes and referenced images reach master, even with other f
 test("bad metadata, missing images and unsafe paths stop the batch", () => {
     for (const [name, note, message] of [
         ["Blog/demo.md", post, /Missing image/],
+        ["Achievements/demo.md", project, /Invalid year/],
         ["Blog/..\/demo.md", post, /filename/],
         [section, Buffer.from(project.toString().replace("https://", "javascript:")), /Invalid links/],
         ["Contributions/projects/demo.md", project, /Missing published section/],
@@ -66,7 +67,7 @@ test("bad metadata, missing images and unsafe paths stop the batch", () => {
     ]) assert.throws(() => changes(new Map([[name, note]]), () => null), message);
 });
 
-test("import preserves every contribution and produces no initial edits", t => {
+test("import round-trips Markdown collections without an initial commit", t => {
     const dir = mkdtempSync(join(tmpdir(), "website-import-"));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const root = join(dir, "Website");

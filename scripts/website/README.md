@@ -5,6 +5,7 @@ Edit Markdown in the synced `Website` folder. Click **Publish website** in the p
 ## Content
 
 - `Blog/my-post.md` uses the existing Astro blog fields. Set title, description, pubDate and status. Keep lowercase filenames with digits, dashes or underscores. A filename sets the URL.
+- `Achievements/my-award.md` uses title, year (four digits), status, optional order and icon (award, trophy, flag, scroll, code, graduation or building). The Markdown body supports links and images. The homepage groups entries by descending year, then ascending order and filename. Use Website Publisher 1.2.0 or later so the plugin includes this folder in its snapshot.
 - `Contributions/projects/section.md` holds the heading, order and introduction. Other Markdown files in that folder are cards. Each card supports title, order, categories, isUnmaintained, anchor, and a list of links written as `Label | https://example.org`. Put the description in the body. Other contribution groups use the same structure.
 - Only `status: published` sends content. Set `status: archived` to withdraw it. Drafts, missing status and deleted files leave the previous public copy alone. Renaming a published note requires archiving the old filename first.
 - Embed PNG, JPEG, GIF, WebP or AVIF files with normal Markdown or `![[photo.png]]`. Blog heroImage accepts a relative path or a quoted wikilink. Keep attachments synced, and use full vault paths for ambiguous names. Only referenced images are included. Existing website images are reused, new ones use a hash of the file contents. Old assets and Git history are retained.
@@ -27,4 +28,4 @@ systemctl --user daemon-reload
 systemctl --user enable --now website-publisher.service
 ```
 
-The baseline must describe the content imported into the vault. If blog or contribution notes change independently on master, reconcile the affected notes first. After checking the vault against the fetched master, advance the baseline with `git update-ref refs/website/last origin/master`. For diagnostics use `journalctl --user -u website-publisher.service`. A successful push starts the normal deployment. Its result is separate from the push result.
+The baseline must describe the content imported into the vault. If blog, achievement or contribution notes change independently on master, reconcile the affected notes first. After checking the vault against the fetched master, advance the baseline with `git update-ref refs/website/last origin/master`. For diagnostics use `journalctl --user -u website-publisher.service`. A successful push starts the normal deployment. Its result is separate from the push result.

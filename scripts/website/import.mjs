@@ -28,6 +28,7 @@ function copyFolder(source, target, depth) {
 }
 
 copyFolder("src/content/blog", "Blog", 1);
+copyFolder("src/content/achievements", "Achievements", 1);
 for (const group of readdirSync("src/content/contributions", { withFileTypes: true })) {
     if (group.isDirectory()) copyFolder("src/content/contributions/" + group.name, "Contributions/" + group.name, 2);
 }
