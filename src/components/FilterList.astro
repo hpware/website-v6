@@ -43,7 +43,9 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
 </form>
 
 <slot />
-<p data-empty hidden class="mt-8 text-muted-foreground">{emptyMessage}</p>
+<div role="status">
+    <p data-empty hidden class="mt-8 text-muted-foreground">{emptyMessage}</p>
+</div>
 
 <script is:inline>
     // Inline, so a link like ?tag=food is filtered before the page first shows.
@@ -84,7 +86,7 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
         // Keep the filters in the URL, so they can be shared and survive going back.
         form.addEventListener("change", () => {
             const query = new URLSearchParams(values()).toString();
-            history.replaceState(history.state, "", location.pathname + (query && `?${query}`));
+            history.replaceState(history.state, "", location.pathname + (query && `?${query}`) + location.hash);
         });
     })();
 </script>

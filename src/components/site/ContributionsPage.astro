@@ -3,7 +3,6 @@ import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
 import { contributionGroups } from "../../lib/contributions";
 import FilterList from "../FilterList.astro";
-import Link from "../Link.astro";
 
 interface Props {
     locale: Locale;
@@ -13,6 +12,9 @@ const { locale } = Astro.props;
 const T = createTranslator(locale);
 
 const groups = await contributionGroups(T);
+// The title already goes to the first link. A longer list is a set (like the schools), so keep it whole.
+const otherLinks = <T,>(links: T[]) => (links.length > 2 ? links : links.slice(1));
+
 const filters = [
     {
         name: "type",
@@ -34,7 +36,7 @@ const filters = [
             {
                 groups.map((group) => (
                     <section data-group id={group.id} class="mt-10 scroll-mt-20" aria-labelledby={`${group.id}-heading`}>
-                        <h2 id={`${group.id}-heading`} class="text-xl font-bold">{group.title}</h2>
+                        <h2 id={`${group.id}-heading`} class="text-xl font-bold text-muted-foreground">{group.title}</h2>
                         {group.description && (
                             <p class="mt-1 text-sm text-muted-foreground">{group.description}</p>
                         )}
@@ -46,21 +48,31 @@ const filters = [
                                 <li
                                     data-item
                                     data-type={group.id}
-                                    data-search={`${item.title} ${item.description} ${item.note}`}
+                                    data-search={`${group.title} ${item.title} ${item.description} ${item.note}`}
                                     id={item.id}
-                                    class="scroll-mt-20 border-b border-foreground/15 py-4 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
+                                    class="scroll-mt-20 border-b border-foreground/15 py-3 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
                                 >
-                                    <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-                                        <h3 class="text-lg wrap-anywhere">{item.title}</h3>
-                                        <span class="shrink-0 text-sm text-muted-foreground">{item.note}</span>
+                                    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                                        <h3 class="text-lg wrap-anywhere">
+                                            {item.links[0] ? (
+                                                <a href={item.links[0].url} class="transition-colors duration-300 hover:text-primary">
+                                                    {item.title}
+                                                </a>
+                                            ) : (
+                                                item.title
+                                            )}
+                                        </h3>
+                                        {item.note && <span class="text-xs text-muted-foreground">{item.note}</span>}
                                     </div>
                                     {item.description && (
                                         <p class="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground wrap-anywhere">{item.description}</p>
                                     )}
-                                    {item.links.length > 0 && (
-                                        <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                                            {item.links.map((link) => (
-                                                <Link href={link.url}>{link.label}</Link>
+                                    {item.links.length > 1 && (
+                                        <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                                            {otherLinks(item.links).map((link) => (
+                                                <a href={link.url} class="underline underline-offset-4 decoration-foreground/20 transition-colors duration-300 hover:text-primary">
+                                                    {link.label}
+                                                </a>
                                             ))}
                                         </div>
                                     )}
