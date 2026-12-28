@@ -51,7 +51,7 @@ if (!page) return Astro.redirect("/system-admin/pages");
 <Admin title={page.title} error={error}>
     <a href="/system-admin/pages" class="text-sm opacity-70 hover:opacity-100">‹ Pages</a>
     <div class="mt-2 flex flex-wrap items-center gap-3">
-        <h1 class="text-3xl font-bold">{page.title}</h1>
+        <h1 class="admin-title">{page.title}</h1>
         <StatusBadge status={page.status} />
     </div>
     <p class="admin-hint mt-1">
@@ -95,7 +95,7 @@ if (!page) return Astro.redirect("/system-admin/pages");
         </form>
     </div>
 
-    <form method="post" class="mt-6 flex flex-col gap-4">
+    <form method="post" class="admin-card mt-6 flex flex-col gap-4">
         <PageFields page={page} />
         <div>
             <button name="intent" value="save" class="admin-btn admin-btn-primary">Save</button>

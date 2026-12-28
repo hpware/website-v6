@@ -163,6 +163,7 @@ const year = new Date().getFullYear();
             if (toggle) {
                 toggle.hidden = false;
                 toggle.addEventListener("click", () => {
+                    toggle.dataset.interacted = "";
                     toggle.ariaExpanded = String(toggle.ariaExpanded !== "true");
                 });
                 document.addEventListener("keydown", (event) => {
@@ -186,6 +187,7 @@ const year = new Date().getFullYear();
 
 <style>
     :global(body) {
+        color-scheme: dark;
         margin: 0;
     }
 
@@ -320,6 +322,9 @@ const year = new Date().getFullYear();
     @media (max-width: 800px) {
         .sidebar {
             position: sticky;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            overflow: hidden;
             max-height: 85dvh;
             overscroll-behavior: contain;
             gap: 0;
@@ -331,8 +336,6 @@ const year = new Date().getFullYear();
         }
 
         .sidebar-header {
-            position: sticky;
-            top: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -352,9 +355,41 @@ const year = new Date().getFullYear();
         .sidebar-header p,
         .sidebar hr,
         .menu-toggle[aria-expanded="false"] svg:last-of-type,
-        .menu-toggle[aria-expanded="true"] svg:first-of-type,
-        .sidebar:has(.menu-toggle:not([hidden])[aria-expanded="false"]) .nav {
+        .menu-toggle[aria-expanded="true"] svg:first-of-type {
             display: none;
+        }
+
+        .nav {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .sidebar:has(.menu-toggle:not([hidden])[aria-expanded="false"]) {
+            grid-template-rows: auto 0fr;
+        }
+
+        .sidebar:has(.menu-toggle:not([hidden])[aria-expanded="false"]) .nav {
+            visibility: hidden;
+            opacity: 0;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .sidebar:has([data-interacted]) {
+                transition: grid-template-rows 240ms ease-out;
+            }
+
+            .sidebar:has([data-interacted]) .nav {
+                transition: opacity 180ms ease, visibility 180ms;
+            }
+
+            .menu-toggle svg {
+                animation: turn-in 180ms ease-out;
+            }
+        }
+
+        @keyframes turn-in {
+            from { transform: rotate(-60deg) scale(0.7); }
         }
 
         .nav-group {

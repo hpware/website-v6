@@ -10,9 +10,9 @@ const pages = await convex.query(api.pages.list, {});
 ---
 
 <Admin title="Pages">
-    <div class="flex items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold">Pages</h1>
+            <h1 class="admin-title">Pages</h1>
             <p class="mt-1 text-sm opacity-70">Shown at /pages/&lt;slug&gt;/ once published.</p>
         </div>
         <a href="/system-admin/pages/new" class="admin-btn admin-btn-primary">

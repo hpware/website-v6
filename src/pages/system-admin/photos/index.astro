@@ -15,9 +15,9 @@ const packs = await Promise.all(
 ---
 
 <Admin title="Photos">
-    <div class="flex items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-            <h1 class="text-3xl font-bold">Photo packs</h1>
+            <h1 class="admin-title">Photo packs</h1>
             <p class="mt-1 text-sm opacity-70">Published packs with photos show up at /photos/.</p>
         </div>
         <a href="/system-admin/photos/new" class="admin-btn admin-btn-primary">
@@ -31,7 +31,7 @@ const packs = await Promise.all(
             packs.map((pack) => (
                 <li>
                     <a href={`/system-admin/photos/${pack.slug}`} class="block">
-                        <div class="aspect-square overflow-hidden rounded-2xl bg-gray-500/20 shadow-md">
+                        <div class="aspect-square overflow-hidden rounded-lg border border-white/10 bg-[#2b2b2b]">
                             {pack.coverSrc && (
                                 <img
                                     src={pack.coverSrc}
@@ -41,8 +41,8 @@ const packs = await Promise.all(
                                 />
                             )}
                         </div>
-                        <div class="mt-2 flex items-center justify-between gap-2">
-                            <span class="truncate font-medium">{pack.name}</span>
+                        <div class="mt-2 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between">
+                            <span class="max-w-full truncate font-medium">{pack.name}</span>
                             <StatusBadge status={pack.status} />
                         </div>
                     </a>

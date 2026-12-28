@@ -31,9 +31,9 @@ if (Astro.request.method === "POST") {
 
 <Admin title="New photo pack" error={error}>
     <a href="/system-admin/photos" class="text-sm opacity-70 hover:opacity-100">‹ Photos</a>
-    <h1 class="mt-2 text-3xl font-bold">New photo pack</h1>
+    <h1 class="mt-2 admin-title">New photo pack</h1>
 
-    <form method="post" class="mt-6 flex max-w-xl flex-col gap-4">
+    <form method="post" class="admin-card mt-6 flex max-w-xl flex-col gap-4">
         <label class="admin-label">
             Name
             <input name="name" required class="admin-input" />

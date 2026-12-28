@@ -99,7 +99,7 @@ const metaRunning = pack.meta_job?.status === "running";
 <Admin title={pack.name} error={error}>
     <a href="/system-admin/photos" class="text-sm opacity-70 hover:opacity-100">‹ Photos</a>
     <div class="mt-2 flex flex-wrap items-center gap-3">
-        <h1 class="text-3xl font-bold">{pack.name}</h1>
+        <h1 class="admin-title">{pack.name}</h1>
         <StatusBadge status={pack.status} />
     </div>
     <p class="admin-hint mt-1">
@@ -227,7 +227,7 @@ const metaRunning = pack.meta_job?.status === "running";
         <ol class="mt-4 flex flex-col gap-2">
             {
                 pack.images.map((image, index) => (
-                    <li class="admin-card flex items-center gap-3 p-2">
+                    <li class="admin-card flex flex-wrap items-center gap-3 p-2">
                         <img
                             src={image.image_url}
                             alt=""
@@ -238,7 +238,7 @@ const metaRunning = pack.meta_job?.status === "running";
                             <p class="truncate text-sm font-medium">{image.name || <span class="opacity-50">No alt text</span>}</p>
                             <p class="admin-hint truncate">{image.image_url}</p>
                         </div>
-                        <form method="post" class="flex shrink-0 gap-1">
+                        <form method="post" class="flex w-full shrink-0 justify-end gap-1 sm:w-auto">
                             <input type="hidden" name="image" value={image._id} />
                             <button name="intent" value="move-up" title="Move up" disabled={index === 0} class="admin-btn px-2">
                                 <ArrowUp class="size-4" aria-hidden="true" />
