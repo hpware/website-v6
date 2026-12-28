@@ -8,8 +8,6 @@ type Props = {
     locale: string;
 };
 
-const CELL = 9;
-const GAP = 2;
 // From no activity to the most: GitHub's own greens, and the tokens page's blues.
 const COLORS = {
     green: [
@@ -46,20 +44,21 @@ export default function ActivityCalendar({ days, color, locale }: Props) {
     const lastColumn = column(days.length - 1);
 
     return (
-        <div ref={scroller} className="mt-4 overflow-x-auto pb-2" onScroll={hide}>
+        <div ref={scroller} className="mt-3 overflow-x-auto" onScroll={hide}>
             <div
-                className="grid w-max text-xs leading-none text-muted-foreground"
-                style={{ gridTemplateRows: `16px repeat(7, ${CELL}px)`, gridTemplateColumns: "28px", gridAutoColumns: CELL, gap: GAP }}
+                className="grid gap-[3px] p-px text-xs leading-none text-muted-foreground"
+                // Weeks share the full width, but never get smaller than 9px: then it scrolls.
+                style={{ gridTemplateColumns: `28px repeat(${lastColumn - 1}, minmax(9px, 1fr))`, gridTemplateRows: "16px" }}
             >
                 {[1, 3, 5].map((weekday) => (
-                    <span key={weekday} className="text-[10px]" style={{ gridColumn: 1, gridRow: weekday + 2 }}>
+                    <span key={weekday} className="flex h-0 items-center self-center text-[10px]" style={{ gridColumn: 1, gridRow: weekday + 2 }}>
                         {formats.weekday.format(new Date(Date.UTC(2023, 0, 1 + weekday)))}
                     </span>
                 ))}
                 {days.map(({ date, level, stats }, index) => (
                     <span
                         key={date}
-                        className={`rounded-[2px] hover:outline-1 hover:outline-foreground ${COLORS[color][level]}`}
+                        className={`aspect-square rounded-[2px] hover:outline-1 hover:outline-foreground ${COLORS[color][level]}`}
                         style={{ gridColumn: column(index), gridRow: utcDate(date).getUTCDay() + 2 }}
                         {...bind(
                             <>
