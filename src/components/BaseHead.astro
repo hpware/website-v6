@@ -1,6 +1,4 @@
 ---
-// Import the global.css file here so that it is included on
-// all pages through the use of the <BaseHead /> component.
 import "../styles/global.css";
 import type { CollectionEntry } from "astro:content";
 import { postLocale } from "../lib/postLocale";
@@ -87,11 +85,10 @@ const page = {
 <meta name="generator" content={Astro.generator} />
 <script is:inline>
     (() => {
-        const theme =
-            localStorage.getItem("theme") ??
-            (window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light");
+        let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        try {
+            theme = localStorage.getItem("theme") ?? theme;
+        } catch { /* Storage may be disabled. */ }
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.documentElement.dataset.theme = theme;
     })();
@@ -99,7 +96,6 @@ const page = {
 
 <Font cssVariable="--font-atkinson" />
 
-<!-- Canonical URL -->
 {translationPath === "/404/" ? <meta name="robots" content="noindex" /> : (
     <Fragment>
         <script type="application/ld+json" is:inline set:html={JSON.stringify(page).replaceAll("<", "\\u003c")} />

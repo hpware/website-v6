@@ -111,8 +111,8 @@ const field = (name: "title" | "description" | "host" | "url") =>
         input.disabled = host.disabled = submit.disabled = url.readOnly = true;
         status.textContent = "Uploading…";
         try {
-            const [uploaded] = await uploadOriginalFiles([file], "pcbs");
-            url.value = uploaded.publicUrl;
+            const [publicUrl] = await uploadOriginalFiles([file], "pcbs");
+            url.value = publicUrl;
             status.textContent = "Uploaded. Save the listing to publish the link.";
         } catch (error) {
             status.textContent = error instanceof Error ? error.message : "Upload failed.";

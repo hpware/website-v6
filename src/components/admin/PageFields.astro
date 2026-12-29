@@ -1,11 +1,15 @@
 ---
+import { rawText } from "../../lib/admin/utils";
 import type { Doc } from "../../../convex/_generated/dataModel";
 
 interface Props {
     page?: Doc<"pages">;
+    draft?: FormData;
 }
 
-const { page } = Astro.props;
+const { page, draft } = Astro.props;
+const value = (name: "title" | "page_type" | "landing_image" | "markdown_content") =>
+    draft ? rawText(draft, name) : page?.[name];
 const types = [
     { value: "simple", label: "Simple" },
     { value: "info", label: "Info" },
@@ -15,7 +19,7 @@ const types = [
 
 <label class="admin-label">
     Title
-    <input name="title" required value={page?.title} class="admin-input" />
+    <input name="title" required value={value("title")} class="admin-input" />
 </label>
 <div class="grid gap-4 sm:grid-cols-2">
     <label class="admin-label">
@@ -23,7 +27,7 @@ const types = [
         <select name="page_type" class="admin-input">
             {
                 types.map((type) => (
-                    <option value={type.value} selected={(page?.page_type ?? "simple") === type.value}>
+                    <option value={type.value} selected={(value("page_type") ?? "simple") === type.value}>
                         {type.label}
                     </option>
                 ))
@@ -35,7 +39,7 @@ const types = [
         <input
             name="landing_image"
             type="url"
-            value={page?.landing_image}
+            value={value("landing_image")}
             placeholder="https://..."
             class="admin-input"
         />
@@ -48,5 +52,5 @@ const types = [
         name="markdown_content"
         required
         class="admin-input min-h-[55vh] font-mono text-sm leading-relaxed"
-    >{page?.markdown_content}</textarea>
+    >{value("markdown_content")}</textarea>
 </label>

@@ -13,15 +13,19 @@ const slug = Astro.params.slug ?? "";
 const base = `/system-admin/pages/${slug}`;
 
 let error = "";
+let draft: FormData | undefined;
 if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     const secret = adminSecret();
     try {
         switch (text(form, "intent")) {
-            case "save":
-                await convex.mutation(api.pages.update, { secret, slug, ...readPageForm(form) });
+            case "save": {
+                draft = form;
+                const fields = readPageForm(form);
+                await convex.mutation(api.pages.update, { secret, slug, ...fields, landing_image: fields.landing_image ?? null });
                 setToast(Astro.cookies, "Saved.");
                 return Astro.redirect(base, 303);
+            }
             case "publish":
                 await convex.mutation(api.pages.publish, { secret, slug });
                 setToast(Astro.cookies, "Published.");
@@ -96,7 +100,7 @@ if (!page) return Astro.redirect("/system-admin/pages");
     </div>
 
     <form method="post" class="admin-card mt-6 flex flex-col gap-4">
-        <PageFields page={page} />
+        <PageFields page={page} draft={draft} />
         <div>
             <button name="intent" value="save" class="admin-btn admin-btn-primary">Save</button>
         </div>

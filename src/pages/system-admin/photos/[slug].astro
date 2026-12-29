@@ -11,6 +11,7 @@ import {
     adminSecret,
     errorMessage,
     formatDate,
+    rawText,
     readPhotoPackForm,
     requireHttpUrl,
     text,
@@ -21,36 +22,48 @@ const slug = Astro.params.slug ?? "";
 const base = `/system-admin/photos/${slug}`;
 
 let error = "";
-const before = await convex.query(api.galleries.getBySlugWithImages, { slug });
-if (!before) return Astro.redirect("/system-admin/photos");
+let draft: FormData | undefined;
+let photoUrls = "";
+const pack = await convex.query(api.galleries.getBySlugWithImages, { slug });
+if (!pack) return Astro.redirect("/system-admin/photos");
 
 if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     const secret = adminSecret();
-    const id = before._id;
+    const id = pack._id;
     // Convex checks these are real image ids.
     const imageId = text(form, "image") as Id<"gallery_images">;
     try {
         switch (text(form, "intent")) {
             case "save": {
+                draft = form;
+                const fields = readPhotoPackForm(form);
                 await convex.mutation(api.galleries.update, {
                     secret,
                     id,
-                    ...readPhotoPackForm(form),
+                    name: fields.name,
+                    description: fields.description ?? null,
+                    index_image: fields.index_image ?? null,
                 });
                 setToast(Astro.cookies, "Saved.");
                 return Astro.redirect(base, 303);
             }
             case "publish": {
                 await convex.mutation(api.galleries.setStatus, { secret, id, status: "published" });
-                // Publishing doesn't wait for the AI, or depend on it working.
-                const generate = !before.meta_description && !before.meta_job && before.images.length > 0;
-                if (generate) await startPhotoMeta(before, Astro.url.origin);
-                setToast(Astro.cookies, generate ? "Published. Generating the meta tags in the background." : "Published.");
+                let message = "Published.";
+                if (!pack.meta_description && !pack.meta_job && pack.images.length > 0) {
+                    try {
+                        await startPhotoMeta(pack, Astro.url.origin);
+                        message += " Generating the meta tags in the background.";
+                    } catch (caught) {
+                        message += " Could not start metadata generation: " + errorMessage(caught);
+                    }
+                }
+                setToast(Astro.cookies, message);
                 return Astro.redirect(base, 303);
             }
             case "generate-meta":
-                await startPhotoMeta(before, Astro.url.origin);
+                await startPhotoMeta(pack, Astro.url.origin);
                 setToast(Astro.cookies, "Generating the meta tags in the background.");
                 return Astro.redirect(base, 303);
             case "unpublish":
@@ -63,14 +76,14 @@ if (Astro.request.method === "POST") {
                 return Astro.redirect("/system-admin/photos", 303);
             case "add-photos": {
                 // One photo per line: "URL" or "URL | alt text".
-                const lines = text(form, "photos").split("\n").map((line) => line.trim()).filter(Boolean);
+                photoUrls = rawText(form, "photos");
+                const lines = photoUrls.split("\n").map((line) => line.trim()).filter(Boolean);
+                if (!lines.length) throw new Error("Add at least one photo URL.");
                 const photos = lines.map((line) => {
                     const [url = "", ...alt] = line.split("|");
                     return { image_url: requireHttpUrl(url.trim(), "Each photo"), name: alt.join("|").trim() };
                 });
-                for (const photo of photos) {
-                    await convex.mutation(api.galleries.addImage, { secret, gallery_id: id, ...photo });
-                }
+                await convex.mutation(api.galleries.addImages, { secret, gallery_id: id, photos });
                 setToast(Astro.cookies, `Added ${photos.length} photo(s).`);
                 return Astro.redirect(`${base}#photos`, 303);
             }
@@ -92,7 +105,6 @@ if (Astro.request.method === "POST") {
     }
 }
 
-const pack = (await convex.query(api.galleries.getBySlugWithImages, { slug })) ?? before;
 const metaRunning = pack.meta_job?.status === "running";
 ---
 
@@ -110,9 +122,11 @@ const metaRunning = pack.meta_job?.status === "running";
         {
             pack.status === "published" ? (
                 <>
-                    <a href={`/en/photos/${pack.slug}/`} class="admin-btn">
-                        <ExternalLink class="size-4" aria-hidden="true" /> View live
-                    </a>
+                    {pack.images.length > 0 && (
+                        <a href={`/en/photos/${pack.slug}/`} class="admin-btn">
+                            <ExternalLink class="size-4" aria-hidden="true" /> View live
+                        </a>
+                    )}
                     <form method="post">
                         <button name="intent" value="unpublish" class="admin-btn">Unpublish</button>
                     </form>
@@ -140,14 +154,14 @@ const metaRunning = pack.meta_job?.status === "running";
         <div class="grid gap-4 sm:grid-cols-2">
             <label class="admin-label">
                 Name
-                <input name="name" required value={pack.name} class="admin-input" />
+                <input name="name" required value={draft ? rawText(draft, "name") : pack.name} class="admin-input" />
             </label>
             <label class="admin-label">
                 Cover image URL
                 <input
                     name="index_image"
                     type="url"
-                    value={pack.index_image}
+                    value={draft ? rawText(draft, "index_image") : pack.index_image}
                     placeholder="Defaults to the first photo"
                     class="admin-input"
                 />
@@ -155,7 +169,7 @@ const metaRunning = pack.meta_job?.status === "running";
         </div>
         <label class="admin-label">
             Description
-            <input name="description" value={pack.description} class="admin-input" />
+            <input name="description" value={draft ? rawText(draft, "description") : pack.description} class="admin-input" />
         </label>
         <div>
             <button name="intent" value="save" class="admin-btn admin-btn-primary">Save details</button>
@@ -215,7 +229,7 @@ const metaRunning = pack.meta_job?.status === "running";
                     rows="4"
                     placeholder={"https://.../01.jpg\nhttps://.../02.jpg | Shibuya at night"}
                     class="admin-input font-mono text-sm"
-                ></textarea>
+                >{photoUrls}</textarea>
                 <span class="admin-hint">One URL per line. Add " | alt text" after a URL to describe it.</span>
             </label>
             <div>
@@ -274,7 +288,10 @@ const metaRunning = pack.meta_job?.status === "running";
     import { convex } from "../../../lib/convex";
     import { bindFileUpload } from "../../../lib/admin/uploadFiles";
 
-    // While the meta tags are generating: show the progress, and refresh when it's done.
+    let editing = !!document.querySelector(".admin-notice-error");
+    document.addEventListener("input", (event) => {
+        if (event.target instanceof Element && !event.target.matches("[data-upload-input]")) editing = true;
+    });
     const metaSlug = document.querySelector<HTMLElement>("[data-meta-job]")?.dataset.metaJob;
     const metaStatus = document.querySelector<HTMLElement>("[data-meta-status]");
     if (metaSlug && metaStatus) {
@@ -285,8 +302,8 @@ const metaRunning = pack.meta_job?.status === "running";
                 return;
             }
             clearInterval(poll);
-            // Don't throw away something being typed.
-            if (document.activeElement?.matches("input, textarea")) {
+            const uploading = document.querySelector("[data-upload-input]:disabled");
+            if (editing || uploading || document.activeElement?.matches("input, textarea")) {
                 metaStatus.textContent = "Finished. Refresh to see the results.";
             } else {
                 window.location.reload();
@@ -298,8 +315,14 @@ const metaRunning = pack.meta_job?.status === "running";
     const addSubmit = document.querySelector<HTMLButtonElement>("[data-add-photos-submit]");
     const textarea = addForm?.querySelector("textarea");
     if (addForm && addSubmit && textarea) {
-        bindFileUpload((uploaded, status) => {
-            textarea.value = uploaded.map((file) => file.publicUrl).join("\n");
+        bindFileUpload((urls, status) => {
+            if (editing || textarea.value.trim()) {
+                editing = true;
+                textarea.value = [textarea.value, ...urls].filter(Boolean).join("\n");
+                status.textContent = "Uploaded. Review the URLs below and click Add.";
+                return;
+            }
+            textarea.value = urls.join("\n");
             status.textContent = "Uploaded, adding to the pack...";
             addForm.requestSubmit(addSubmit);
         });

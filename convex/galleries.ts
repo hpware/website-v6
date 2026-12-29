@@ -144,12 +144,17 @@ export const update = mutation({
     secret: v.string(),
     id: v.id("galleries"),
     name: v.string(),
-    description: v.optional(v.string()),
-    index_image: v.optional(v.string()),
+    description: v.optional(v.union(v.string(), v.null())),
+    index_image: v.optional(v.union(v.string(), v.null())),
   },
-  handler: async (ctx, { secret, id, ...fields }) => {
+  handler: async (ctx, { secret, id, name, description, index_image }) => {
     await requireGallery(ctx, secret, id);
-    await ctx.db.patch(id, { ...fields, updated_at: Date.now() });
+    await ctx.db.patch(id, {
+      name,
+      ...(description !== undefined && { description: description ?? undefined }),
+      ...(index_image !== undefined && { index_image: index_image ?? undefined }),
+      updated_at: Date.now(),
+    });
   },
 });
 
@@ -179,25 +184,40 @@ export const remove = mutation({
 
 // ============ IMAGE MUTATIONS ============
 
+const imageFields = {
+  name: v.string(),
+  description: v.optional(v.string()),
+  image_url: v.string(),
+};
+
+async function nextImageOrder(ctx: QueryCtx, galleryId: Id<"galleries">) {
+  const last = await ctx.db.query("gallery_images")
+    .withIndex("by_gallery_sort", (q) => q.eq("gallery_id", galleryId))
+    .order("desc")
+    .first();
+  return (last?.sort_order ?? -1) + 1;
+}
+
 export const addImage = mutation({
-  args: {
-    secret: v.string(),
-    gallery_id: v.id("galleries"),
-    name: v.string(),
-    description: v.optional(v.string()),
-    image_url: v.string(),
-  },
+  args: { secret: v.string(), gallery_id: v.id("galleries"), ...imageFields },
   handler: async (ctx, { secret, ...args }) => {
     await requireGallery(ctx, secret, args.gallery_id);
-    // Append after the highest existing sort order to preserve the current sequence.
-    const images = await imagesOf(ctx, args.gallery_id);
-    const maxOrder = images.length > 0 ? images[images.length - 1].sort_order : -1;
+    const sort_order = await nextImageOrder(ctx, args.gallery_id);
+    return await ctx.db.insert("gallery_images", { ...args, sort_order, created_at: Date.now() });
+  },
+});
 
-    return await ctx.db.insert("gallery_images", {
-      ...args,
-      sort_order: maxOrder + 1,
-      created_at: Date.now(),
-    });
+// A single transaction keeps a failed submission from leaving a partial batch.
+export const addImages = mutation({
+  args: { secret: v.string(), gallery_id: v.id("galleries"), photos: v.array(v.object(imageFields)) },
+  handler: async (ctx, { secret, gallery_id, photos }) => {
+    await requireGallery(ctx, secret, gallery_id);
+    const start = await nextImageOrder(ctx, gallery_id);
+    for (const [index, photo] of photos.entries()) {
+      await ctx.db.insert("gallery_images", {
+        ...photo, gallery_id, sort_order: start + index, created_at: Date.now(),
+      });
+    }
   },
 });
 

@@ -17,15 +17,6 @@ function link(
   return `- [${title}](${url})${description ? `: ${description}` : ""}`;
 }
 
-function byNewest<T extends { data: { pubDate: Date; updatedDate?: Date } }>(
-  a: T,
-  b: T,
-) {
-  const aDate = a.data.updatedDate ?? a.data.pubDate;
-  const bDate = b.data.updatedDate ?? b.data.pubDate;
-  return bDate.getTime() - aDate.getTime();
-}
-
 export const GET: APIRoute = async (context) => {
   const origin = (context.site ?? new URL(context.url)).origin;
   const lang = context.url.searchParams.get("lang");
@@ -33,13 +24,6 @@ export const GET: APIRoute = async (context) => {
     ? (lang as Locale)
     : "en";
   const T = createTranslator(LOCALE);
-
-  const posts = (
-    await getCollection("blog", ({ data }) => data.status === "published")
-  ).sort(byNewest);
-  const reviews = (
-    await getCollection("food", ({ data }) => data.status === "published")
-  ).sort(byNewest);
 
   const sections = [
     `# ${SITE_NAME}`,
@@ -79,41 +63,28 @@ export const GET: APIRoute = async (context) => {
     ].join("\n"),
   );
 
-  if (posts.length) {
-    sections.push(
-      [
-        `## ${T("部落格")}`,
+  for (const collection of ["blog", "food"] as const) {
+    const posts = await getCollection(collection, ({ data }) => data.status === "published");
+    if (!posts.length) continue;
+    posts.sort(({ data: a }, { data: b }) =>
+      (b.updatedDate ?? b.pubDate).getTime() - (a.updatedDate ?? a.pubDate).getTime(),
+    );
+    const heading = collection === "blog" ? T("部落格") : T("食記");
+    const lines = ["## " + heading];
+    if (collection === "blog") {
+      lines.push(
         "",
         T(
           "AI 助理可將文章網址的語言前綴改為 `/en/`（英文）或 `/zh-TW/`（繁體中文），再加上 `?translate` 取得已儲存的 Markdown 譯文。若無可用譯文，會回傳原文。",
         ),
         "",
-        ...posts.map((post) =>
-          link(
-            origin,
-            post.data.title,
-            `/${postLocale(post.body)}${postPath(post)}`,
-            post.data.description,
-          ),
-        ),
-      ].join("\n"),
-    );
-  }
-
-  if (reviews.length) {
-    sections.push(
-      [
-        `## ${T("食記")}`,
-        ...reviews.map((review) =>
-          link(
-            origin,
-            review.data.title,
-            `/${postLocale(review.body)}${postPath(review)}`,
-            review.data.description,
-          ),
-        ),
-      ].join("\n"),
-    );
+      );
+    }
+    for (const post of posts) {
+      const path = `/${postLocale(post.body)}${postPath(post)}`;
+      lines.push(link(origin, post.data.title, path, post.data.description));
+    }
+    sections.push(lines.join("\n"));
   }
 
   if (achievements.length) {

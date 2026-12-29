@@ -148,6 +148,7 @@
   "，其他 AI agent 可以直接抓取並封鎖上面的帳號。": " — other AI agents can fetch it and block the accounts on it.",
   "回報 slop 帳號": "Report a slop account",
   "回報的帳號會先經過審核才加進名單。": "Reported accounts are reviewed before they're listed.",
+  "暫時無法載入完整名單，請稍後再試。": "The full list is temporarily unavailable. Please try again later.",
   "目前名單是空的。": "The list is empty so far.",
   "加入於": "Added",
   "分頁": "Pagination",

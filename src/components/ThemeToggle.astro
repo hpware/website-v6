@@ -24,34 +24,35 @@ const T = createTranslator(locale);
     const storageKey = "theme";
     const root = document.documentElement;
 
-    const getSystemTheme = () =>
-        window.matchMedia("(prefers-color-scheme: dark)").matches
-            ? "dark"
-            : "light";
-
-    const getTheme = () => localStorage.getItem(storageKey) ?? getSystemTheme();
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    let preference: string | null = null;
+    try {
+        preference = localStorage.getItem(storageKey);
+    } catch { /* Use the system preference until the user toggles. */ }
 
     const applyTheme = (theme: string) => {
         root.classList.toggle("dark", theme === "dark");
         root.dataset.theme = theme;
     };
 
-    applyTheme(getTheme());
+    const syncTheme = () => applyTheme(preference ?? (system.matches ? "dark" : "light"));
+    syncTheme();
 
     document.addEventListener("click", (event) => {
         const button = (event.target as HTMLElement).closest("[data-theme-toggle]");
         if (!button) return;
 
-        const nextTheme = root.classList.contains("dark") ? "light" : "dark";
-        localStorage.setItem(storageKey, nextTheme);
-        applyTheme(nextTheme);
+        preference = root.classList.contains("dark") ? "light" : "dark";
+        syncTheme();
+        try {
+            localStorage.setItem(storageKey, preference);
+        } catch { /* Keep the selection for this page. */ }
     });
 
-    window
-        .matchMedia("(prefers-color-scheme: dark)")
-        .addEventListener("change", () => {
-            if (!localStorage.getItem(storageKey)) {
-                applyTheme(getSystemTheme());
-            }
-        });
+    system.addEventListener("change", syncTheme);
+    window.addEventListener("storage", (event) => {
+        if (event.key !== storageKey && event.key !== null) return;
+        preference = event.newValue;
+        syncTheme();
+    });
 </script>

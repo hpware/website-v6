@@ -1,5 +1,9 @@
 ---
+import { getIgSlopList } from "../../../lib/slopblock";
 import SlopBlockPage from "../../../components/site/SlopBlockPage.astro";
+
+const list = await getIgSlopList();
+if (!list.ok) Astro.response.headers.set("Cache-Control", "no-store");
 ---
 
-<SlopBlockPage locale="zh-TW" />
+<SlopBlockPage locale="zh-TW" list={list} />

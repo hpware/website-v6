@@ -80,11 +80,6 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
 }
 
 <style>
-    /* Display utilities must not reveal controls before their hidden state is cleared. */
-    [data-article-translation] [hidden] {
-        display: none !important;
-    }
-
     [data-translation-prompt]:not([hidden]) {
         animation: translation-in 300ms ease-out 500ms backwards;
     }

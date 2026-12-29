@@ -6,7 +6,6 @@ import { formatters, money, vendorColor } from "../ai-usage/shared";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
 import { getAiUsage, TOKSCALE_PROFILE_URL, vendors } from "../../lib/tokscale";
-import Link from "../Link.astro";
 
 interface Props {
     locale: Locale;
@@ -76,7 +75,7 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
             usage === null ? (
                 <p class="mt-10 rounded-lg border border-accent p-4 text-sm">
                     {T("目前無法從 Tokscale 取得資料，請稍後再試。")}{" "}
-                    <Link href={TOKSCALE_PROFILE_URL}>{T("在 Tokscale 上查看")}</Link>
+                    <a class="underline" href={TOKSCALE_PROFILE_URL}>{T("在 Tokscale 上查看")}</a>
                 </p>
             ) : (
                 <>
@@ -194,8 +193,8 @@ const clientMax = Math.max(1, ...(usage?.clients.map((client) => client.cost) ??
                                         </div>
                                         <div class="mt-1 h-1.5 rounded-full bg-muted-foreground/10">
                                             <div
-                                                class="h-full min-w-1 rounded-full bg-[var(--series-openai)]"
-                                                style={`width: ${(item.value / tokenMixTotal) * 100}%`}
+                                                class="h-full rounded-full bg-[var(--series-openai)]"
+                                                style={`width: ${tokenMixTotal ? (item.value / tokenMixTotal) * 100 : 0}%`}
                                             />
                                         </div>
                                     </li>

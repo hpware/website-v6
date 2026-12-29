@@ -14,7 +14,6 @@ type Props = {
 };
 
 export default function PhotoAlbum({ photos, labels }: Props) {
-    // Index of the photo shown in the popup, if any.
     const [viewing, setViewing] = useState<number | null>(null);
     // Which way the last prev/next went, so the photo slides in from that side.
     const [direction, setDirection] = useState<-1 | 0 | 1>(0);
@@ -39,7 +38,6 @@ export default function PhotoAlbum({ photos, labels }: Props) {
         }
     }, [viewing, photos]);
 
-    // Move focus into the popup when it opens and back to the thumbnail when it closes.
     useEffect(() => {
         if (!isOpen) return;
         dialogRef.current?.querySelector<HTMLElement>("button")?.focus();

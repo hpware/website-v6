@@ -106,12 +106,16 @@ export const update = mutation({
     title: v.string(),
     page_type: pageType,
     markdown_content: v.string(),
-    landing_image: v.optional(v.string()),
+    landing_image: v.optional(v.union(v.string(), v.null())),
     secret: v.string(),
   },
-  handler: async (ctx, { slug, secret, ...fields }) => {
+  handler: async (ctx, { slug, secret, landing_image, ...fields }) => {
     const page = await requirePage(ctx, secret, slug);
-    await ctx.db.patch(page._id, { ...fields, updated_at: Date.now() });
+    await ctx.db.patch(page._id, {
+      ...fields,
+      ...(landing_image !== undefined && { landing_image: landing_image ?? undefined }),
+      updated_at: Date.now(),
+    });
   },
 });
 

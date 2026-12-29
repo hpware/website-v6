@@ -5,23 +5,21 @@ import Link from "../Link.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import {
     INSTAGRAM_LIST_URL,
-    getIgSlopList,
+    type SlopList,
     instagramProfileUrl,
     isHttpUrl,
 } from "../../lib/slopblock";
 
 interface Props {
     locale: Locale;
+    list: SlopList;
 }
 
-const { locale } = Astro.props;
+const { locale, list } = Astro.props;
 const T = createTranslator(locale);
 const submitUrl = localizedPath(locale, "/slopblock/submit");
 
-// Live from Convex (approved reports + admin additions) merged with the
-// hand-written lines in src/data/slopblock/ig.txt. Newest first here.
-const { entries: allEntries } = await getIgSlopList();
-const igSlopList = [...allEntries].reverse();
+const igSlopList = [...list.entries].reverse();
 // Shown in the owner's timezone (Asia/Taipei) — a UTC ISO date would read as
 // "yesterday" for anything listed before 08:00 local. "en-CA" → YYYY-MM-DD.
 const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei" });
@@ -73,7 +71,9 @@ const pageHref = (target: number) => `${Astro.url.pathname}?page=${target}`;
 
         <ul class="mt-8 flex flex-col gap-3">
             {
-                entries.length === 0 && (
+                !list.ok ? (
+                    <li role="status">{T("暫時無法載入完整名單，請稍後再試。")}</li>
+                ) : entries.length === 0 && (
                     <li class="rounded-lg border border-border p-4 text-sm text-muted-foreground">
                         {T("目前名單是空的。")}
                     </li>
