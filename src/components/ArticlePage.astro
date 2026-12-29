@@ -74,7 +74,7 @@ const meta = await Astro.slots.render("meta");
     description={description}
 >
     <div
-        class="mx-auto max-w-2xl xl:grid xl:max-w-none xl:grid-cols-[1fr_minmax(0,44rem)_1fr] xl:gap-12"
+        class="mx-auto max-w-2xl xl:grid xl:max-w-none xl:grid-cols-[1fr_minmax(0,44rem)_1fr] xl:gap-x-12"
     >
         <aside class="hidden xl:col-start-1 xl:row-start-1 xl:block xl:justify-self-end">
             <div class="sticky top-28 flex max-h-[calc(100vh-8rem)] w-56 flex-col text-sm">
@@ -117,7 +117,7 @@ const meta = await Astro.slots.render("meta");
             </div>
         </aside>
 
-        <article class="min-w-0 pb-3 xl:col-start-2 xl:row-start-1">
+        <article class="min-h-screen min-w-0 xl:col-start-2 xl:row-start-1">
             <header>
                 <Link href={backHref} class="text-sm text-muted-foreground xl:hidden">
                     <ChevronLeft class="h-5 w-5" />{T("返回")}
@@ -162,14 +162,16 @@ const meta = await Astro.slots.render("meta");
             <Prose data-article-body lang={language}>
                 <slot />
             </Prose>
+        </article>
 
+        <nav class="mt-16 min-w-0 border-t border-foreground/15 pt-6 pb-3 xl:col-start-2">
             {
                 (previous || next) && (
-                    <nav class="mt-16 grid gap-3 sm:grid-cols-2">
-                        {previous ? (
+                    <div class="mb-5 grid grid-cols-2 gap-3 wrap-anywhere sm:gap-6">
+                        {previous && (
                             <a
                                 href={previous.href}
-                                class="card-soft px-5 py-4"
+                                class="card-soft p-3 sm:px-5 sm:py-4"
                             >
                                 <span class="flex items-center gap-1 text-sm text-muted-foreground">
                                     <ArrowLeft class="h-4 w-4" />
@@ -177,13 +179,11 @@ const meta = await Astro.slots.render("meta");
                                 </span>
                                 <span lang={postLocale(previous.title)} class="mt-1 block">{previous.title}</span>
                             </a>
-                        ) : (
-                            <span class="hidden sm:block" />
                         )}
                         {next && (
                             <a
                                 href={next.href}
-                                class="card-soft px-5 py-4 text-right"
+                                class="card-soft col-start-2 p-3 text-right sm:px-5 sm:py-4"
                             >
                                 <span class="flex items-center justify-end gap-1 text-sm text-muted-foreground">
                                     {T("較新")}
@@ -192,13 +192,13 @@ const meta = await Astro.slots.render("meta");
                                 <span lang={postLocale(next.title)} class="mt-1 block">{next.title}</span>
                             </a>
                         )}
-                    </nav>
+                    </div>
                 )
             }
-            <Link href={backHref} class="mt-6 text-sm text-muted-foreground">
+            <Link href={backHref} class="text-sm text-muted-foreground">
                 {T("所有文章")} ({postCount})
             </Link>
-        </article>
+        </nav>
     </div>
 </Layout>
 

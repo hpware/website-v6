@@ -213,31 +213,34 @@
     }
 }
 
-/* Admin panel (src/layouts/Admin.astro and src/pages/admin/) */
+/* Admin panel (src/layouts/Admin.astro and src/pages/system-admin/) */
 @layer components {
+    .admin-title {
+        @apply text-[1.6rem] leading-tight font-bold wrap-anywhere min-[801px]:text-3xl;
+    }
     .admin-card {
-        @apply rounded-2xl border border-gray-300/30 p-5 shadow-sm;
+        @apply min-w-0 rounded-lg border border-[#3d3d3d] bg-[#2b2b2b] p-4 sm:p-5;
     }
     .admin-label {
-        @apply flex flex-col gap-1.5 text-sm font-medium;
+        @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium;
     }
     .admin-input {
-        @apply w-full rounded-lg border border-gray-300/40 bg-transparent px-3 py-2 text-base font-normal outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30;
+        @apply min-w-0 w-full rounded-md border border-white/20 bg-[#1a1a1a] px-3 py-2 text-base font-normal outline-none transition-colors focus:border-[#75bfff] focus:ring-2 focus:ring-[#75bfff]/25;
     }
     .admin-hint {
-        @apply text-xs font-normal opacity-60;
+        @apply text-xs font-normal wrap-anywhere text-[#cbcbcb];
     }
     .admin-btn {
-        @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-300/40 px-3 py-2 text-sm font-medium whitespace-nowrap transition hover:bg-gray-500/15 disabled:cursor-default disabled:opacity-50;
+        @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-[#393939] px-3 py-2 text-sm font-medium transition-colors hover:bg-[#484848] sm:min-h-10 disabled:cursor-default disabled:opacity-50;
     }
     .admin-btn-primary {
-        @apply border-transparent bg-primary text-primary-foreground hover:bg-primary/85;
+        @apply border-transparent bg-[#75bfff] text-[#091c2b] hover:bg-[#9bd1ff];
     }
     .admin-btn-danger {
-        @apply border-red-500/40 text-red-600 hover:bg-red-500/10 dark:text-red-400;
+        @apply border-red-400/40 bg-red-500/10 text-red-300 hover:bg-red-500/20;
     }
     .admin-notice {
-        @apply rounded-xl px-4 py-3 text-sm;
+        @apply rounded-lg px-4 py-3 text-sm wrap-anywhere;
     }
     .admin-notice-error {
         @apply bg-red-500/15 text-red-800 dark:text-red-200;

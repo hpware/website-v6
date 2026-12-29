@@ -7,7 +7,7 @@
       {
         "slug": "p0code",
         "title": "p0code",
-        "description": "T3 Code 的 fork，在一個介面裡控制電腦上的 coding agents，手機也可以用",
+        "description": "T3 Code 的 fork，在一個介面裡控制電腦上的 coding agents",
         "isUnmaintained": false,
         "categories": [
           "Working on"
@@ -30,7 +30,7 @@
       {
         "slug": "p0server",
         "title": "p0server",
-        "description": "p0code 的伺服器，跑在自己的電腦上，負責連接 coding agents 跟 p0code 的介面",
+        "description": "p0server 是一個類似 Dokploy 的部署工具!",
         "isUnmaintained": false,
         "categories": [
           "Working on"
@@ -45,7 +45,7 @@
       {
         "slug": "p0relay",
         "title": "p0relay",
-        "description": "自己架的 relay，讓你從外面連回自己的 p0code，流量有加密",
+        "description": "自己架的 relay，讓你從外面連回自己的 p0code",
         "isUnmaintained": false,
         "categories": [
           "Working on"

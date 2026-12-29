@@ -25,7 +25,7 @@ const passkeys = await convex.query(api.adminPasskeys.list, { secret: adminSecre
 ---
 
 <Admin title="Passkeys" error={error}>
-    <h1 class="text-3xl font-bold">Passkeys</h1>
+    <h1 class="admin-title">Passkeys</h1>
     <p class="mt-1 text-sm opacity-70">
         Passkeys only work on the domain they were added on ({Astro.url.hostname}).
     </p>
