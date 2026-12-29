@@ -77,7 +77,6 @@ export function useTooltip() {
     return { bind, element, hide: () => setTip(null) };
 }
 
-// One tooltip row: a short line in the series color, the value, then its label.
 export function TipRow({ color, value, label }: { color?: string; value: string; label: string }) {
     return (
         <div className="flex items-center gap-2">

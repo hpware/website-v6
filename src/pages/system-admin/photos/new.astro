@@ -5,8 +5,7 @@ import { convex } from "../../../lib/convex";
 import {
     adminSecret,
     errorMessage,
-    optionalText,
-    requireHttpUrl,
+    readPhotoPackForm,
     requireSlug,
     text,
 } from "../../../lib/admin/utils";
@@ -17,17 +16,10 @@ if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     try {
         const slug = requireSlug(text(form, "slug"));
-        const name = text(form, "name");
-        if (!name) throw new Error("Give the pack a name.");
-        const index_image = optionalText(form, "index_image");
-        if (index_image) requireHttpUrl(index_image, "Cover image");
-
         await convex.mutation(api.galleries.create, {
             secret: adminSecret(),
             slug,
-            name,
-            description: optionalText(form, "description"),
-            index_image,
+            ...readPhotoPackForm(form),
         });
         setToast(Astro.cookies, "Created as a draft. Add some photos!");
         return Astro.redirect(`/system-admin/photos/${slug}`, 303);
@@ -39,9 +31,9 @@ if (Astro.request.method === "POST") {
 
 <Admin title="New photo pack" error={error}>
     <a href="/system-admin/photos" class="text-sm opacity-70 hover:opacity-100">‹ Photos</a>
-    <h1 class="mt-2 text-3xl font-bold">New photo pack</h1>
+    <h1 class="mt-2 admin-title">New photo pack</h1>
 
-    <form method="post" class="mt-6 flex max-w-xl flex-col gap-4">
+    <form method="post" class="admin-card mt-6 flex max-w-xl flex-col gap-4">
         <label class="admin-label">
             Name
             <input name="name" required class="admin-input" />

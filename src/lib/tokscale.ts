@@ -15,7 +15,6 @@ interface TokscaleProfile {
         cacheWriteTokens: number;
         reasoningTokens: number;
         activeDays: number;
-        sessionCount: number;
     };
     chartRange: { start: string; end: string };
     updatedAt: string;
@@ -24,7 +23,6 @@ interface TokscaleProfile {
         totals: { tokens: number; cost: number };
         clients: {
             client: string;
-            cost: number;
             models: Record<
                 string,
                 { cost: number; tokens: number }

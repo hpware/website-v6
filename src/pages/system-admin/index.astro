@@ -20,13 +20,13 @@ const stats = [
     {
         label: "Pages",
         value: pageStats.total,
-        detail: `${pageStats.published} published · ${pageStats.drafts} drafts · ${pageStats.archived} archived`,
+        detail: `${pageStats.published}\u00a0published · ${pageStats.drafts}\u00a0drafts · ${pageStats.archived}\u00a0archived`,
         url: "/system-admin/pages",
     },
     {
         label: "Photo packs",
         value: galleries.length,
-        detail: `${count("published")} published · ${count("draft")} drafts`,
+        detail: `${count("published")}\u00a0published · ${count("draft")}\u00a0drafts`,
         url: "/system-admin/photos",
     },
     {
@@ -45,10 +45,7 @@ const stats = [
 ---
 
 <Admin title="Dashboard">
-    <div class="header">
-        <h1>Dashboard</h1>
-        <hr />
-    </div>
+    <h1 class="admin-title mb-4">Dashboard</h1>
 
     {
         passkeys.length === 0 && (
@@ -62,8 +59,8 @@ const stats = [
     <div class="glance">
         <div class="items">
             {
-                stats.map((stat) => (
-                    <a href={stat.url} class="item">
+                stats.map((stat, index) => (
+                    <a href={stat.url} class="item" style={`--order: ${index}`}>
                         <span>{stat.label}</span>
                         <span class="i2">{stat.value}</span>
                         <span class="detail">{stat.detail}</span>
@@ -83,7 +80,7 @@ const stats = [
     </div>
 
     <div class="panels">
-        <section class="panel">
+        <section class="admin-card">
             <h2>
                 <NotebookText class="size-4" aria-hidden="true" /> Latest pages
             </h2>
@@ -101,7 +98,7 @@ const stats = [
                 }
             </ul>
         </section>
-        <section class="panel">
+        <section class="admin-card">
             <h2>
                 <Images class="size-4" aria-hidden="true" /> Latest photo packs
             </h2>
@@ -126,24 +123,6 @@ const stats = [
 </Admin>
 
 <style>
-    .header {
-        text-align: left;
-    }
-
-    .header h1 {
-        margin: 0 0 0 20px;
-        padding-bottom: 0;
-        font-size: 2em;
-        font-weight: 700;
-    }
-
-    .header hr {
-        width: 95%;
-        margin: 0.5rem auto;
-        border: 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
     .glance {
         display: flex;
         align-items: center;
@@ -171,13 +150,27 @@ const stats = [
         padding: 12px 16px;
         color: inherit;
         text-decoration: none;
-        background-color: #545454;
+        background-color: #2b2b2b;
+        border: 1px solid #454545;
         border-radius: 7px;
-        transition: all 1000ms ease-in-out;
+        transition: background-color 150ms ease-in-out;
     }
 
     .item:hover {
-        background-color: #646464;
+        background-color: #393939;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .item {
+            animation: arrive 280ms ease-out calc(var(--order) * 45ms) backwards;
+        }
+    }
+
+    @keyframes arrive {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
     }
 
     .item > span:first-child {
@@ -188,7 +181,7 @@ const stats = [
 
     .i2 {
         font-size: 1.2em;
-        color: #ffffff;
+        color: #75bfff;
     }
 
     .detail {
@@ -215,14 +208,7 @@ const stats = [
         padding: 0 20px;
     }
 
-    .panel {
-        padding: 1.25rem;
-        background-color: #2b2b2b;
-        border: 1px solid #3d3d3d;
-        border-radius: 7px;
-    }
-
-    .panel h2 {
+    .admin-card h2 {
         display: flex;
         align-items: center;
         gap: 0.5rem;
@@ -231,7 +217,7 @@ const stats = [
         font-weight: 700;
     }
 
-    .panel ul {
+    .admin-card ul {
         display: flex;
         flex-direction: column;
         gap: 0.25rem;
@@ -265,5 +251,47 @@ const stats = [
         margin-left: 0.25rem;
         font-size: 0.75rem;
         opacity: 0.6;
+    }
+
+    @media (max-width: 800px) {
+        .items {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: stretch;
+            width: 100%;
+            padding: 0.5rem 0 1rem;
+        }
+
+        .item {
+            min-width: 0;
+            margin: 0;
+            padding: 0.75rem 0.5rem;
+            justify-content: flex-start;
+        }
+
+        .i2 {
+            font-size: 1.6rem;
+            line-height: 1.25;
+        }
+
+        .detail {
+            font-size: 0.75rem;
+            text-wrap: balance;
+            opacity: 1;
+        }
+
+        .actions, .panels {
+            padding: 0;
+        }
+
+        .actions a {
+            flex: 1;
+            min-height: 44px;
+        }
+
+        .panels {
+            gap: 1rem;
+            margin-top: 1rem;
+        }
     }
 </style>

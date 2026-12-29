@@ -4,12 +4,11 @@ import { query, mutation } from "./_generated/server";
 export const listByArticle = query({
   args: { article_id: v.string() },
   handler: async (ctx, args) => {
-    const comments = await ctx.db
+    return await ctx.db
       .query("comments")
       .withIndex("by_article", (q) => q.eq("article_id", args.article_id))
       .order("desc")
       .collect();
-    return comments;
   },
 });
 
@@ -21,14 +20,13 @@ export const create = mutation({
     parent_id: v.optional(v.id("comments")),
   },
   handler: async (ctx, args) => {
-    const id = await ctx.db.insert("comments", {
+    return await ctx.db.insert("comments", {
       article_id: args.article_id,
       clerk_user: args.clerk_user,
       comment: args.comment,
       parent_id: args.parent_id,
       created_at: Date.now(),
     });
-    return id;
   },
 });
 

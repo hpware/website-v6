@@ -1,3 +1,4 @@
+import { postPath } from "../lib/posts";
 import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
@@ -5,8 +6,6 @@ import { locales, type Locale, createTranslator } from "../i18n";
 import { SITE_NAME } from "../consts";
 import { getContributions } from "../lib/contributions";
 import { getAchievements } from "../lib/achievements";
-
-export const prerender = false;
 
 function link(
   origin: string,
@@ -52,7 +51,7 @@ export const GET: APIRoute = async (context) => {
       `## ${T("主要頁面")}`,
       link(origin, T("首頁"), `/${LOCALE}/`),
       link(origin, T("部落格"), `/${LOCALE}/blog/`),
-      link(origin, T("食記"), `/${LOCALE}/food/`),
+      link(origin, T("簡報"), `/${LOCALE}/contributions/#slides`),
       link(origin, T("專案"), `/${LOCALE}/contributions/#projects`),
       link(origin, T("貢獻"), `/${LOCALE}/contributions/`),
       link(origin, T("AI 使用量"), `/${LOCALE}/tokens/`),
@@ -93,7 +92,7 @@ export const GET: APIRoute = async (context) => {
           link(
             origin,
             post.data.title,
-            `/${postLocale(post.body)}/blog/${post.id}/`,
+            `/${postLocale(post.body)}${postPath(post)}`,
             post.data.description,
           ),
         ),
@@ -109,7 +108,7 @@ export const GET: APIRoute = async (context) => {
           link(
             origin,
             review.data.title,
-            `/${postLocale(review.body)}/food/${review.id}/`,
+            `/${postLocale(review.body)}${postPath(review)}`,
             review.data.description,
           ),
         ),

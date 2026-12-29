@@ -1,12 +1,12 @@
 ---
 import { readPost } from "../../../lib/readPost";
-import BlogPostPage from "../../../components/site/BlogPostPage.astro";
+import PostPage from "../../../components/site/PostPage.astro";
 
-const post = await readPost(Astro.request, "blog", Astro.params.slug, "zh-TW");
+const post = await readPost(Astro.request, Astro.params.slug, "zh-TW");
 if (post instanceof Response) return post;
 if (!post) {
     return Astro.rewrite("/zh-TW/404");
 }
 ---
 
-<BlogPostPage locale="zh-TW" post={post} />
+<PostPage locale="zh-TW" post={post} />

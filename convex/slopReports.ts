@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./adminAuth";
-import { cleanReason, cleanVideoUrl } from "../src/lib/slopLinks";
+import { cleanReason, cleanVideoUrl, isInstagramHandle } from "../src/lib/slopLinks";
 
 // Slop account reports thrown from the public form at /slopblock/submit (via
 // the site's /api/slopblock/report). Admins review them in
@@ -10,7 +10,6 @@ import { cleanReason, cleanVideoUrl } from "../src/lib/slopLinks";
 // /slopblock/ and /slopblock/ig.txt from them (plus any hand-written lines in
 // src/data/slopblock/ig.txt), so approving goes live without a deploy.
 
-const INSTAGRAM_HANDLE = /^[a-z0-9._]{1,30}$/;
 const MAX_REASON = 500;
 
 async function isListed(ctx: QueryCtx | MutationCtx, handle: string) {
@@ -25,7 +24,7 @@ async function isListed(ctx: QueryCtx | MutationCtx, handle: string) {
 
 function normalizeHandle(handle: string) {
   const normalized = handle.trim().replace(/^@+/, "").toLowerCase();
-  if (!INSTAGRAM_HANDLE.test(normalized)) {
+  if (!isInstagramHandle(normalized)) {
     throw new ConvexError("Invalid Instagram username.");
   }
   return normalized;
@@ -51,7 +50,7 @@ export const create = mutation({
     // reason. Share/tracking params (Instagram's igsh names the sharer's
     // account) are stripped here too, whatever the caller sent.
     const reason = cleanVideoUrl(args.reason);
-    if (args.platform !== "ig" || !INSTAGRAM_HANDLE.test(handle)) {
+    if (args.platform !== "ig" || !isInstagramHandle(handle)) {
       throw new ConvexError("Invalid slop report.");
     }
     if (!reason || reason.length > MAX_REASON) {

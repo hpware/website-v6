@@ -86,29 +86,15 @@ if (Astro.request.method === "POST") {
         startAuthentication,
         type PublicKeyCredentialRequestOptionsJSON,
     } from "@simplewebauthn/browser";
-    import { isCancelled, postJson } from "../../lib/admin/postJson";
+    import { bindPasskeyButton } from "../../lib/admin/passkeyButton";
+    import { postJson } from "../../lib/admin/postJson";
 
-    const button = document.querySelector<HTMLButtonElement>("[data-passkey-login]");
-    const errorText = document.querySelector<HTMLElement>("[data-passkey-error]");
-
-    button?.addEventListener("click", async () => {
-        if (!errorText) return;
-        button.disabled = true;
-        errorText.hidden = true;
-        try {
-            const optionsJSON = await postJson<PublicKeyCredentialRequestOptionsJSON>(
-                "/system-admin/api/login/options",
-            );
-            const response = await startAuthentication({ optionsJSON });
-            await postJson("/system-admin/api/login/verify", response);
-            window.location.href = "/system-admin";
-        } catch (error) {
-            if (!isCancelled(error)) {
-                errorText.textContent = error instanceof Error ? error.message : String(error);
-                errorText.hidden = false;
-            }
-        } finally {
-            button.disabled = false;
-        }
+    bindPasskeyButton("[data-passkey-login]", async () => {
+        const optionsJSON = await postJson<PublicKeyCredentialRequestOptionsJSON>(
+            "/system-admin/api/login/options",
+        );
+        const response = await startAuthentication({ optionsJSON });
+        await postJson("/system-admin/api/login/verify", response);
+        window.location.href = "/system-admin";
     });
 </script>

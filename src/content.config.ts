@@ -1,7 +1,6 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
-import { z } from 'astro/zod';
-import { achievementFields, blogFields, contributionFields } from './lib/websiteSchema';
+import { achievementFields, blogFields, foodFields, contributionFields } from './lib/websiteSchema';
 
 const achievements = defineCollection({
 	loader: glob({ base: './src/content/achievements', pattern: '*.md' }),
@@ -20,22 +19,8 @@ const blog = defineCollection({
 });
 
 const food = defineCollection({
-	// Food reviews live as Markdown in `src/content/food/`.
 	loader: glob({ base: './src/content/food', pattern: '**/*.{md,mdx}' }),
-	schema: ({ image }) =>
-		z.object({
-			title: z.string(),
-			description: z.string(),
-			pubDate: z.coerce.date(),
-			updatedDate: z.coerce.date().optional(),
-			author: z.string().optional(),
-			status: z.enum(["draft", "published", "archived"]).default("published"),
-			uuid: z.string().optional(),
-			heroImage: z.optional(image()),
-			rating: z.number().min(0).max(5).optional(),
-			priceRange: z.string().optional(),
-			location: z.string().optional(),
-		}),
+	schema: ({ image }) => foodFields.extend({ heroImage: image().optional() }),
 });
 
 export const collections = { blog, food, contributions, achievements };

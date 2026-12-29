@@ -86,7 +86,7 @@ const reviewed = reports.filter((report) => report.status !== "pending");
 ---
 
 <Admin title="Slopblock" error={error}>
-    <h1 class="text-3xl font-bold">Slopblock</h1>
+    <h1 class="admin-title">Slopblock</h1>
     <p class="mt-1 text-sm opacity-70">
         Reports from <code>/slopblock/submit</code>. <strong>List</strong> puts an
         account on <code>/slopblock/</code> and <code>/slopblock/ig.txt</code> right
@@ -143,8 +143,6 @@ const reviewed = reports.filter((report) => report.status !== "pending");
                         </a>
                         <span class="admin-hint">{formatDate(report.created_at)}</span>
                     </div>
-                    <!-- The reason is a video link — make it clickable to
-                         review the slop clip. -->
                     {isHttpUrl(report.reason) ? (
                         <a
                             href={cleanReason(report.reason)}

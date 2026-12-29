@@ -26,7 +26,7 @@ const { html } = await renderMarkdown(page.markdown_content);
             />
         )
     }
-    <h1 class="mt-6 text-3xl font-bold">{page.title}</h1>
+    <h1 class="mt-6 admin-title">{page.title}</h1>
     <article class="mt-6">
         <Prose>
             <Fragment set:html={html} />

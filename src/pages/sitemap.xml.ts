@@ -1,3 +1,4 @@
+import { postPath } from "../lib/posts";
 import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
@@ -55,21 +56,6 @@ export const GET: APIRoute = async ({ site }) => {
       priority: 0.8,
     },
     {
-      url: absoluteUrl(`/${locale}/food/`),
-      changefreq: "monthly" as const,
-      priority: 0.7,
-    },
-    {
-      url: absoluteUrl(`/${locale}/hosting/`),
-      changefreq: "monthly" as const,
-      priority: 0.7,
-    },
-    {
-      url: absoluteUrl(`/${locale}/hosting/pricing/`),
-      changefreq: "monthly" as const,
-      priority: 0.6,
-    },
-    {
       url: absoluteUrl(`/${locale}/abuse/`),
       changefreq: "yearly" as const,
       priority: 0.5,
@@ -100,7 +86,7 @@ export const GET: APIRoute = async ({ site }) => {
     const posts = await getCollection(collection, ({ data }) => data.status === "published");
     for (const post of posts) {
       entries.push({
-        url: absoluteUrl(`/${postLocale(post.body)}/${collection}/${post.id}/`),
+        url: absoluteUrl(`/${postLocale(post.body)}${postPath(post)}`),
         lastmod: post.data.updatedDate ?? post.data.pubDate,
       });
     }

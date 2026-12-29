@@ -1,12 +1,3 @@
 ---
-import { readPost } from "../../../lib/readPost";
-import FoodPostPage from "../../../components/site/FoodPostPage.astro";
-
-const post = await readPost(Astro.request, "food", Astro.params.slug, "zh-TW");
-if (post instanceof Response) return post;
-if (!post) {
-    return Astro.rewrite("/zh-TW/404");
-}
+return Astro.redirect(Astro.url.pathname.replace("/food/", "/blog/") + Astro.url.search, 301);
 ---
-
-<FoodPostPage locale="zh-TW" post={post} />
