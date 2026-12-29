@@ -46,7 +46,8 @@ const T = createTranslator(locale);
         const button = (event.target as HTMLElement).closest("[data-theme-toggle]");
         if (!button) return;
 
-        const nextTheme = root.classList.contains("dark") ? "light" : "dark";
+        // Storage reflects the last click even while the previous reveal is pending.
+        const nextTheme = getTheme() === "dark" ? "light" : "dark";
         localStorage.setItem(storageKey, nextTheme);
 
         // The new theme spreads out in a circle from the button (see .theme-switching in global.css).
@@ -60,13 +61,13 @@ const T = createTranslator(locale);
         root.style.setProperty("--reveal-y", `${top + height / 2}px`);
         root.classList.add("theme-switching");
         const reveal = ++revealCount;
-        document
-            .startViewTransition(() => applyTheme(nextTheme))
-            .finished.catch(() => {})
-            .finally(() => {
-                if (reveal === revealCount)
-                    root.classList.remove("theme-switching");
-            });
+        const transition = document.startViewTransition(() => applyTheme(getTheme()));
+        // A second click can skip the first reveal before it is ready.
+        transition.ready.catch(() => {});
+        transition.finished.catch(() => {}).finally(() => {
+            if (reveal === revealCount)
+                root.classList.remove("theme-switching");
+        });
     });
 
     window

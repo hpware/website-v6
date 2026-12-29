@@ -23,6 +23,7 @@ const index = items.findIndex(matches);
 const previous = items[index - 1];
 const next = items[index + 1];
 const projectHref = (slug: string) => localizedPath(locale, `/project/${slug}/`);
+const linkHref = (url: string) => /^\/(?!\/)/.test(url) ? localizedPath(locale, url) : url;
 const liveLink = project.links.find((link) => ["App", "Website"].includes(link.label));
 const otherLinks = project.links.filter((link) => link !== liveLink);
 ---
@@ -53,7 +54,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
             <div class="mt-6 flex flex-wrap items-center gap-3">
                 {liveLink && (
                     <a
-                        href={liveLink.url}
+                        href={linkHref(liveLink.url)}
                         class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
                     >
                         {T("打開")} {liveLink.label}
@@ -61,7 +62,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
                     </a>
                 )}
                 {otherLinks.map((link) => (
-                    <a href={link.url} class="card-soft inline-flex items-center gap-1.5 px-4 py-2.5 text-sm">
+                    <a href={linkHref(link.url)} class="card-soft inline-flex items-center gap-1.5 px-4 py-2.5 text-sm">
                         {link.label}
                         <ArrowUpRight class="size-4" />
                     </a>

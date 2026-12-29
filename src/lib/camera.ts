@@ -19,7 +19,7 @@ export function toCamera(value: unknown): Camera | undefined {
         make: text(tags.make ?? tags.Make),
         model: text(tags.model ?? tags.Model),
         // The 35mm-equivalent when the camera records it: a phone's real 6.8mm means less than "24mm".
-        focal_length: number(tags.focal_length ?? tags.FocalLengthIn35mmFormat ?? tags.FocalLength),
+        focal_length: number(tags.focal_length) ?? number(tags.FocalLengthIn35mmFormat) ?? number(tags.FocalLength),
         f_number: number(tags.f_number ?? tags.FNumber),
         exposure_time: number(tags.exposure_time ?? tags.ExposureTime),
         iso: number(tags.iso ?? tags.ISO),
@@ -29,6 +29,14 @@ export function toCamera(value: unknown): Camera | undefined {
         Object.entries(camera).filter(([, field]) => field !== undefined),
     ) as Camera;
     return Object.keys(filled).length > 0 ? filled : undefined;
+}
+
+function shutterSpeed(seconds: number) {
+    const denominator = Math.round(1 / seconds);
+    // Allow small rounding errors in EXIF, but don't turn 0.8s into 1/1s.
+    if (denominator > 1 && Math.abs(seconds * denominator - 1) < 0.01)
+        return `1/${denominator}s`;
+    return `${Number(seconds.toPrecision(4))}s`;
 }
 
 /** e.g. "Apple iPhone 15 Pro" and "24mm · ƒ/1.8 · 1/120s · ISO 80". */
@@ -42,8 +50,7 @@ export function describeCamera(camera: Camera) {
     const settings = [
         focal_length && `${Math.round(focal_length)}mm`,
         f_number && `ƒ/${Number(f_number.toFixed(1))}`,
-        exposure_time &&
-            (exposure_time < 1 ? `1/${Math.round(1 / exposure_time)}s` : `${Number(exposure_time.toFixed(1))}s`),
+        exposure_time && shutterSpeed(exposure_time),
         iso && `ISO ${iso}`,
     ].filter(Boolean);
     return { body, settings: settings.length > 0 ? settings.join(" · ") : undefined };

@@ -5,7 +5,7 @@ import { htmlToMarkdown } from "./markdown";
 /**
  * Prerendered pages are plain files on the CDN, so the middleware can't turn them
  * into Markdown on request. This writes an index.md next to each index.html instead;
- * vercel.json redirects clients that accept text/markdown there.
+ * the root Vercel middleware redirects clients that prefer Markdown there.
  */
 export function prerenderedMarkdown(): AstroIntegration {
     return {

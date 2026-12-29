@@ -1,6 +1,6 @@
 import { publishedPosts } from "./posts";
 import type { Locale } from "../i18n";
-import { prefersMarkdown } from "./markdown";
+import { prefersMarkdown } from "./prefersMarkdown";
 import { postLocale } from "./postLocale";
 
 export async function readPost(

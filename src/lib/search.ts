@@ -59,7 +59,11 @@ export async function searchGroups(locale: Locale) {
             items: allProjects.map((project) => ({
                 title: project.title,
                 href: `/project/${project.slug}/`,
-                text: [project.description, ...project.categories].join(" "),
+                text: [
+                    project.description,
+                    ...project.categories,
+                    ...(project.isUnmaintained ? [T("已停止維護")] : []),
+                ].join(" "),
             })),
         },
         {

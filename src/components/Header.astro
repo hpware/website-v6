@@ -98,7 +98,7 @@ const languageUrl = localizedPath(otherLocale, translationPath);
 
             <div class="-mr-3 flex items-center lg:ml-4">
                 <GlobalSearch locale={locale} />
-                <div class="hidden items-center lg:flex">
+                <div data-language-controls class="flex items-center data-ready:max-lg:hidden">
                     <a
                         href={languageUrl}
                         lang={otherLocale}
@@ -109,7 +109,9 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                     >
                         <Languages class="size-5" aria-hidden="true" />
                     </a>
-                    <ThemeToggle locale={locale} />
+                    <div class="hidden lg:block">
+                        <ThemeToggle locale={locale} />
+                    </div>
                 </div>
                 <button
                     type="button"
@@ -117,7 +119,7 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                     aria-label={T("選單")}
                     aria-expanded="false"
                     aria-controls="mobile-menu"
-                    class="group relative flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-foreground/10 lg:hidden"
+                    class="group relative hidden h-11 w-11 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-foreground/10 data-ready:max-lg:flex"
                 >
                     <MenuIcon
                         class="size-5 transition-[rotate,scale,opacity] duration-200 group-aria-expanded:scale-50 group-aria-expanded:rotate-90 group-aria-expanded:opacity-0"
@@ -260,6 +262,11 @@ const languageUrl = localizedPath(otherLocale, translationPath);
         navbar = document.querySelector("[data-navbar]");
         menuToggle = document.querySelector("[data-menu-toggle]");
         mobileMenu = document.querySelector("[data-mobile-menu]");
+        // Only swap the mobile language link for the menu once the menu works.
+        if (menuToggle && mobileMenu) {
+            navbar?.querySelector("[data-language-controls]")?.setAttribute("data-ready", "");
+            menuToggle.setAttribute("data-ready", "");
+        }
         handleScroll();
     };
     bindPage();

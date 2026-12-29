@@ -7,7 +7,6 @@ import PostCard from "../PostCard.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
-import { preciseAge } from "../../lib/age";
 import { publishedPosts } from "../../lib/posts";
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
@@ -23,7 +22,6 @@ const pictures = Object.entries(import.meta.glob<ImageMetadata>(
     "../../assets/pfp/*.{jpg,jpeg,png,webp,avif}",
     { eager: true, import: "default" },
 )).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
-const age = preciseAge();
 
 // The newest post has its own card (LatestCards), so the lists start after it.
 const [latest, ...posts] = await publishedPosts();
@@ -51,9 +49,11 @@ const sections = [
                 {T("這是元皓的網站！")}
             </p>
             <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
-                <span class="font-mono text-[0.94em]" data-age>{age}</span>{" "}{T("歲")}
-                {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
-                <span class:list={[locale === "en" && "@max-[26rem]:hidden"]}>{" · "}</span>
+                <span data-age-line hidden>
+                    <span class="font-mono text-[0.94em]" data-age></span>{" "}{T("歲")}
+                    <span data-age-message hidden>{` (${T("怎麼18了")})`}</span>
+                    <span class:list={[locale === "en" && "@max-[26rem]:hidden"]}>{" · "}</span>
+                </span>
                 <span class:list={[locale === "en" && "@max-[26rem]:block"]}>{T("五專生")}</span>
             </p>
 
@@ -222,12 +222,17 @@ const sections = [
             });
         }
 
-        const age = document.querySelector<HTMLElement>("[data-age]");
-        if (age) {
-            // Refresh the prerendered value in place. Scrolling separate digits
-            // left the last one permanently mid-transition.
-            const updateAge = () => { age.textContent = preciseAge(); };
+        const line = document.querySelector<HTMLElement>("[data-age-line]");
+        const age = line?.querySelector("[data-age]");
+        const message = line?.querySelector<HTMLElement>("[data-age-message]");
+        if (line && age && message) {
+            const updateAge = () => {
+                const value = preciseAge();
+                age.textContent = value;
+                message.hidden = Number(value) < 18;
+            };
             updateAge();
+            line.hidden = false;
             ageObserver = new IntersectionObserver(([entry]) => {
                 window.clearInterval(ageTimer);
                 if (entry.isIntersecting) ageTimer = window.setInterval(updateAge, 100);
