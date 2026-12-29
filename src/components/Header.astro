@@ -1,5 +1,6 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro";
+import GlobalSearch from "./GlobalSearch.astro";
 import { SITE_NAME } from "../consts";
 import {
     createTranslator,
@@ -75,7 +76,7 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                 {SITE_NAME}
             </a>
 
-            <div class="-mr-3 hidden items-center gap-4 lg:flex">
+            <div class="ml-auto hidden items-center gap-4 lg:flex">
                 {tabs.map((tab) => (
                     <a
                         href={tab.url}
@@ -93,8 +94,11 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                         </span>
                     </a>
                 ))}
-                <!-- Icon buttons sit flush: their 44px hit areas already space the icons. -->
-                <div class="flex items-center">
+            </div>
+
+            <div class="-mr-3 flex items-center lg:ml-4">
+                <GlobalSearch locale={locale} />
+                <div class="hidden items-center lg:flex">
                     <a
                         href={languageUrl}
                         lang={otherLocale}
@@ -107,16 +111,13 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                     </a>
                     <ThemeToggle locale={locale} />
                 </div>
-            </div>
-
-            <div class="-mr-3 flex items-center lg:hidden">
                 <button
                     type="button"
                     data-menu-toggle
                     aria-label={T("選單")}
                     aria-expanded="false"
                     aria-controls="mobile-menu"
-                    class="group relative flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-foreground/10"
+                    class="group relative flex h-11 w-11 items-center justify-center rounded-lg transition-colors duration-200 hover:bg-foreground/10 lg:hidden"
                 >
                     <MenuIcon
                         class="size-5 transition-[rotate,scale,opacity] duration-200 group-aria-expanded:scale-50 group-aria-expanded:rotate-90 group-aria-expanded:opacity-0"

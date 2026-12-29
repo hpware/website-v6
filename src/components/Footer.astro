@@ -3,7 +3,6 @@ import { Image } from "astro:assets";
 import ProfileImage from "../assets/pfp.jpg";
 import { SITE_NAME } from "../consts";
 import Link from "./Link.astro";
-import SearchInput from "./SearchInput.astro";
 import Socials from "./Socials.tsx";
 import {
     createTranslator,
@@ -91,9 +90,6 @@ const linkColumns = [
             <div class="-ml-2 -mt-2">
                 <Socials />
             </div>
-            <form action={localizedPath(locale, "/search/")} class="max-w-sm">
-                <SearchInput label={T("搜尋整個網站")} />
-            </form>
         </section>
 
         {linkColumns.map((column) => (
