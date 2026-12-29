@@ -2,6 +2,7 @@
 import AchievementsTimeline from "../AchievementsTimeline.astro";
 import HomeActivity from "../HomeActivity.astro";
 import LatestCards from "../LatestCards.astro";
+import ProjectSummary from "../ProjectSummary.astro";
 import PostCard from "../PostCard.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
@@ -23,10 +24,6 @@ const pictures = Object.entries(import.meta.glob<ImageMetadata>(
     { eager: true, import: "default" },
 )).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
 const age = preciseAge();
-// Each wheel is 0-9 plus a second 0, so 9 → 0 can keep rolling forward.
-const wheelDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-const wheelOffset = (position: number | string) =>
-    `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
 
 // The newest post has its own card (LatestCards), so the lists start after it.
 const [latest, ...posts] = await publishedPosts();
@@ -54,28 +51,7 @@ const sections = [
                 {T("這是元皓的網站！")}
             </p>
             <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
-                <span class="sr-only" data-age-text>{age}</span>
-                <span class="tabular-nums select-none" aria-hidden="true" data-age>
-                    {age.split("").map((char) =>
-                        char === "." ? (
-                            <span data-glyph="."></span>
-                        ) : (
-                            <span class="relative inline-block [clip-path:inset(0)]">
-                                <span class="invisible" data-glyph="0"></span>
-                                <span
-                                    class="absolute inset-x-0 top-0 flex flex-col transition-transform duration-300 ease-out motion-reduce:transition-none"
-                                    style={`transform: ${wheelOffset(char)}`}
-                                    data-digit={char}
-                                >
-                                    {wheelDigits.map((digit) => (
-                                        <span data-glyph={digit}></span>
-                                    ))}
-                                </span>
-                            </span>
-                        ),
-                    )}
-                </span>{" "}
-                {T("歲")}
+                <span class="font-mono text-[0.94em]" data-age>{age}</span>{" "}{T("歲")}
                 {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
                 <span class:list={[locale === "en" && "@max-[26rem]:hidden"]}>{" · "}</span>
                 <span class:list={[locale === "en" && "@max-[26rem]:block"]}>{T("五專生")}</span>
@@ -149,55 +125,51 @@ const sections = [
         )}
     </section>
 
-    <LatestCards locale={locale} post={latest} />
+    <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-3 [reading-flow:flex-visual] sm:gap-4">
+        <HomeActivity server:defer locale={locale}>
+            <Fragment slot="fallback">
+                {[1, 2].map(() => (
+                    <div class="h-44 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
+                ))}
+            </Fragment>
+        </HomeActivity>
+        <ProjectSummary locale={locale} />
 
-    <!-- Latest posts and food reviews sit side by side on wide screens. -->
-    <div class="mx-auto my-16 grid w-full max-w-4xl gap-16 lg:grid-cols-[3fr_2fr] lg:gap-12">
-    {
-        sections.map((section, index) => (
-            <section data-rise style={`--i: ${5 + index}`} class="min-w-0">
-                <div class="mb-3 flex items-end justify-between gap-4">
-                    <h2 class="text-2xl font-bold">{section.title}</h2>
-                    <a
-                        href={section.href}
-                        class="group flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                        {T("查看全部")}
-                        <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" />
-                    </a>
-                </div>
-                <ul class="flex flex-col divide-y divide-foreground/10 border-t border-foreground/10">
-                    {section.posts.map((post) => (
-                        <li>
-                            <PostCard locale={locale} post={post} />
-                        </li>
-                    ))}
-                </ul>
-            </section>
-        ))
-    }
-    </div>
+        <LatestCards locale={locale} post={latest} />
 
-    <HomeActivity server:defer locale={locale}>
-        <!-- Holds the space, so the page doesn't jump when the graphs arrive. -->
-        <div slot="fallback" class="mx-auto flex w-full max-w-4xl flex-col gap-4">
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
+        <!-- Latest posts and food reviews sit side by side on wide screens. -->
+        <div class="mt-12 grid w-full gap-16 lg:grid-cols-[3fr_2fr] lg:gap-12">
+            {
+                sections.map((section, index) => (
+                    <section data-rise style={`--i: ${5 + index}`} class="min-w-0">
+                        <div class="mb-3 flex items-end justify-between gap-4">
+                            <h2 class="text-2xl font-bold">{section.title}</h2>
+                            <a
+                                href={section.href}
+                                class="group flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                {T("查看全部")}
+                                <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" />
+                            </a>
+                        </div>
+                        <ul class="flex flex-col divide-y divide-foreground/10 border-t border-foreground/10">
+                            {section.posts.map((post) => (
+                                <li>
+                                    <PostCard locale={locale} post={post} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ))
+            }
         </div>
-    </HomeActivity>
+    </div>
 
     <section class="mx-auto w-full max-w-4xl pt-16 pb-20">
         <h2 class="mb-6 text-2xl font-bold">{T("成就")}</h2>
         <AchievementsTimeline />
     </section>
 </Layout>
-
-<style>
-    /* Keep the decorative wheel digits out of copied and extracted text. */
-    [data-glyph]::before {
-        content: attr(data-glyph);
-    }
-</style>
 
 <script>
     import { preciseAge } from "../../lib/age";
@@ -250,42 +222,18 @@ const sections = [
             });
         }
 
-        const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
-        if (wheels.length === 0) return;
-
-        function rollTo(wheel: HTMLElement, position: number) {
-            wheel.style.transform = `translateY(calc(-100% * ${position} / 11))`;
-        }
-
-        for (const wheel of wheels) {
-            // After rolling 9 → the extra 0 at the bottom, jump back to the top 0 without animating.
-            wheel.addEventListener("transitionend", () => {
-                if (wheel.dataset.digit !== "0") return;
-                wheel.style.transition = "none";
-                rollTo(wheel, 0);
-                void wheel.offsetHeight;
-                wheel.style.transition = "";
+        const age = document.querySelector<HTMLElement>("[data-age]");
+        if (age) {
+            // Refresh the prerendered value in place. Scrolling separate digits
+            // left the last one permanently mid-transition.
+            const updateAge = () => { age.textContent = preciseAge(); };
+            updateAge();
+            ageObserver = new IntersectionObserver(([entry]) => {
+                window.clearInterval(ageTimer);
+                if (entry.isIntersecting) ageTimer = window.setInterval(updateAge, 100);
             });
+            ageObserver.observe(age);
         }
-
-        const updateAge = () => {
-            const digits = preciseAge().replace(".", "");
-            wheels.forEach((wheel, index) => {
-                const digit = digits[index];
-                if (digit === undefined || digit === wheel.dataset.digit) return;
-                wheel.dataset.digit = digit;
-                rollTo(wheel, digit === "0" ? 10 : Number(digit));
-            });
-        };
-        // The page is prerendered, so its age is from the last build.
-        const ageText = document.querySelector("[data-age-text]");
-        if (ageText) ageText.textContent = preciseAge();
-        // Only counts while it is on screen.
-        ageObserver = new IntersectionObserver(([entry]) => {
-            window.clearInterval(ageTimer);
-            if (entry.isIntersecting) ageTimer = window.setInterval(updateAge, 100);
-        });
-        ageObserver.observe(wheels[0]);
 
         const copyButton = document.querySelector("[data-ssh-copy]");
         const command = document.querySelector("[data-ssh-command]");
