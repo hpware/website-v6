@@ -1,3 +1,4 @@
+import { postPath } from "../lib/posts";
 import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
@@ -85,7 +86,7 @@ export const GET: APIRoute = async ({ site }) => {
     const posts = await getCollection(collection, ({ data }) => data.status === "published");
     for (const post of posts) {
       entries.push({
-        url: absoluteUrl(`/${postLocale(post.body)}/${collection}/${post.id}/`),
+        url: absoluteUrl(`/${postLocale(post.body)}${postPath(post)}`),
         lastmod: post.data.updatedDate ?? post.data.pubDate,
       });
     }

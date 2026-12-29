@@ -1,3 +1,4 @@
+import { postPath } from "../lib/posts";
 import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
@@ -91,7 +92,7 @@ export const GET: APIRoute = async (context) => {
           link(
             origin,
             post.data.title,
-            `/${postLocale(post.body)}/blog/${post.id}/`,
+            `/${postLocale(post.body)}${postPath(post)}`,
             post.data.description,
           ),
         ),
@@ -107,7 +108,7 @@ export const GET: APIRoute = async (context) => {
           link(
             origin,
             review.data.title,
-            `/${postLocale(review.body)}/food/${review.id}/`,
+            `/${postLocale(review.body)}${postPath(review)}`,
             review.data.description,
           ),
         ),

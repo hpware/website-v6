@@ -12,7 +12,7 @@ export async function publishedPosts(): Promise<Post[]> {
     return [...blog, ...food].sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 }
 
-export const postPath = (post: Post) => `/${post.collection}/${post.id}/`;
+export const postPath = (post: Post) => `/blog/${post.id}/`;
 
 export const tagOf = (post: Post): Tag | undefined =>
     post.collection === "food" ? "food" : postTags[post.id];
