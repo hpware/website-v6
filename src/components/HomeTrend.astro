@@ -1,0 +1,56 @@
+---
+interface Props {
+    id: "tokens" | "bars" | "cost";
+    comparison: string;
+    href: string;
+    value: string;
+    label: string;
+    values: number[];
+}
+
+const { id, href, value, label, values, comparison } = Astro.props;
+const recent = values.slice(-7);
+const previous = values.slice(-14, -7);
+const sum = (numbers: number[]) => numbers.reduce((sum, n) => sum + n, 0);
+const delta = sum(previous) ? Math.round((sum(recent) / sum(previous) - 1) * 100) : null;
+const max = Math.max(1, ...(id === "bars" ? recent : values));
+
+// Horizontal control points keep the curve inside each pair of daily values.
+function curve(samples: number[]) {
+    const heights = samples.map((n) => 99 - (n / max) * 91);
+    return heights.map((y, i) => {
+        if (!i) return `M 0 ${y}`;
+        const mid = (i - 0.5) * 20;
+        return `C ${mid} ${heights[i - 1]} ${mid} ${y} ${i * 20} ${y}`;
+    }).join(" ");
+}
+---
+
+<a class:list={["tile", id]} href={href}>
+    <div class="flex items-baseline justify-between">
+        <strong class="metric">{value}</strong>
+        {delta !== null && <span class="delta" title={comparison}>{delta > 0 && "+"}{delta}%</span>}
+    </div>
+    <span class="caption">{label}</span>
+    {id === "bars" ? (
+        <div class="bars-chart" aria-hidden="true">
+            {recent.map((value) => (
+                <div><span style={{ height: `${100 * value / max}%` }} /></div>
+            ))}
+        </div>
+    ) : (
+        <svg class="trend" viewBox="0 0 120 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+                <linearGradient id={id} x2="0" y2="1">
+                    <stop stop-color="currentColor" />
+                    <stop offset=".6" stop-color="currentColor" stop-opacity=".84" />
+                    <stop offset="1" stop-color="currentColor" stop-opacity=".66" />
+                </linearGradient>
+            </defs>
+            <path d={`${curve(recent)} V100 H0 Z`} fill={`url(#${id})`} />
+            <path d={curve(recent)} fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d={curve(recent)} transform="translate(0 2)" fill="none" stroke="white" stroke-opacity=".24" stroke-width="2" style="filter: blur(1px)" />
+            <path d={curve(previous)} fill="none" stroke="var(--foreground)" stroke-opacity=".5" />
+        </svg>
+    )}
+</a>

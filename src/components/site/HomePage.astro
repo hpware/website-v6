@@ -1,14 +1,18 @@
 ---
-import AchievementsTimeline from "../AchievementsTimeline.astro";
-import HomeActivity from "../HomeActivity.astro";
-import LatestCards from "../LatestCards.astro";
-import Layout from "../../layouts/Default.astro";
-import { createTranslator, type Locale } from "../../i18n";
-import { CheckIcon, CopyIcon } from "@lucide/astro";
-import { preciseAge } from "../../lib/age";
+import { CheckIcon, CopyIcon, Search, Terminal } from "@lucide/astro";
 import { Image } from "astro:assets";
 import ProfilePicture from "../../assets/pfp.jpg";
-import Socials from "../Socials.tsx";
+import contributions from "../../data/contributions.json";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import Layout from "../../layouts/Default.astro";
+import { daysAlive, preciseAge } from "../../lib/age";
+import { postPath, publishedPosts } from "../../lib/posts";
+import "../../styles/home.css";
+import AchievementsTimeline from "../AchievementsTimeline.astro";
+import HomeActivity from "../HomeActivity.astro";
+import HomePhotos from "../HomePhotos.astro";
+import Socials from "../Socials";
+import ThemeToggle from "../ThemeToggle.astro";
 
 interface Props {
     locale: Locale;
@@ -16,108 +20,186 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
+const path = (url: string) => localizedPath(locale, url);
+const other = locale === "en" ? "zh-TW" : "en";
+const photosPath = path("/photos/");
+const posts = (await publishedPosts()).slice(0, 5);
+const projects = contributions.find(({ id }) => id === "projects")?.items ?? [];
+const days = daysAlive();
 const age = preciseAge();
+const yearCells = Math.ceil(Number(age) / 30) * 30;
+const taipeiTime = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit",
+}).format(new Date());
+
 // Each wheel is 0-9 plus a second 0, so 9 → 0 can keep rolling forward.
 const wheelDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-const wheelOffset = (position: number | string) =>
+const wheelOffset = (position: string) =>
     `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
 ---
 
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
-    <section class="font-sans">
-        <div class="mx-auto flex w-full max-w-5xl flex-col-reverse gap-10 px-2 py-16 text-left sm:px-10 md:flex-row md:items-center md:justify-between">
-            <div>
-                <h1 class="text-3xl leading-[1.1] font-bold sm:text-4xl md:text-5xl">
-                    {T("嗨！")}
-                </h1>
-                <p class="mt-6 text-xl leading-tight text-muted-foreground sm:text-2xl md:text-3xl">
-                    {T("這是元皓的網站！")}
-                </p>
-                <p class="mt-4 text-base text-muted-foreground sm:text-lg">
-                    <span class="sr-only">{age}</span>
-                    <span class="tabular-nums select-none" aria-hidden="true" data-age>
-                        {age.split("").map((char) =>
-                            char === "." ? (
-                                <span data-glyph="."></span>
-                            ) : (
-                                <span class="relative inline-block [clip-path:inset(0)]">
-                                    <span class="invisible" data-glyph="0"></span>
-                                    <span
-                                        class="absolute inset-x-0 top-0 flex flex-col transition-transform duration-300 ease-out motion-reduce:transition-none"
-                                        style={`transform: ${wheelOffset(char)}`}
-                                        data-digit={char}
-                                    >
-                                        {wheelDigits.map((digit) => (
-                                            <span data-glyph={digit}></span>
-                                        ))}
-                                    </span>
-                                </span>
-                            ),
-                        )}
-                    </span>{" "}
-                    {T("歲")}
-                    {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
-                    {" · "}
-                    {T("五專生")}
-                </p>
+    <header slot="header" class="home-nav">
+        <a href={path("/")} class="mr-auto flex items-center gap-2" aria-label={T("首頁")}>
+            <img src="/favicon.svg" width="21" height="21" alt="" />
+            <span class="hidden sm:inline">yuanhau.com</span>
+        </a>
+        <nav aria-label={T("主要頁面")} class="flex items-center">
+            <a href={path("/blog/")}>{T("部落格")}</a>
+            <a href={import.meta.env.PUBLIC_CONVEX_URL ? photosPath : new URL(photosPath, Astro.site)}>{T("圖片包")}</a>
+            <a href={path("/contributions/")}>{T("貢獻", "short")}</a>
+            <a class="hidden md:inline" href={path("/tokens/")}>{T("AI 使用量")}</a>
+            <a href={localizedPath(other)} lang={other} hreflang={other}>{other === "en" ? "English" : "繁體中文"}</a>
+        </nav>
+        <ThemeToggle locale={locale} />
+        <a href={path("/search/")} aria-label={T("搜尋")} class="nav-search">
+            <Search size={17} /><span class="hidden md:inline">{T("搜尋")}</span>
+        </a>
+    </header>
 
-                <div class="mt-8 flex w-fit max-w-full items-center gap-3 rounded-lg border border-foreground/15 px-4 py-2.5 sm:gap-4 sm:px-5">
-                    <code
-                        class="overflow-x-auto font-mono text-sm tracking-wide sm:text-base"
-                        data-ssh-command
-                    >
-                        ssh t.yuanhau.com
-                    </code>
-                    <button
-                        type="button"
-                        class="shrink-0 rounded-md p-1.5 transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none"
-                        aria-label={T("複製指令")}
-                        data-ssh-copy
-                    >
-                        <CopyIcon
-                            class="size-5"
-                            aria-hidden="true"
-                            data-copy-icon
-                        />
-                        <CheckIcon
-                            class="hidden size-5 text-green-500"
-                            aria-hidden="true"
-                            data-copied-icon
-                        />
-                    </button>
-                </div>
+    <div class="dashboard">
+        <section class="tile wide intro justify-between">
+            <div class="flex items-center justify-between">
+                <Image src={ProfilePicture} width={48} height={48} densities={[1, 2]} format="webp"
+                    alt={T("Howard 的大頭貼")} loading="eager" class="avatar rounded-lg object-cover" />
                 <Socials />
             </div>
+            <h1>
+                {T("嗨，我是元皓。")}
+                <span class="block text-muted-foreground">{T("我喜歡寫程式、玩 Homelab。")}</span>
+            </h1>
+            <form action={path("/search/")} role="search" class="flex items-center gap-3 rounded-lg px-4">
+                <Search size={19} aria-hidden="true" />
+                <input name="q" type="search" class="min-w-0 flex-1 text-base outline-none"
+                    placeholder={T("搜尋整個網站")} aria-label={T("搜尋整個網站")} />
+            </form>
+        </section>
 
-            <Image
-                src={ProfilePicture}
-                width={288}
-                height={288}
-                densities={[1, 2]}
-                format="webp"
-                quality="mid"
-                alt={T("Howard 的大頭貼")}
-                draggable="false"
-                loading="eager"
-                class="size-32 shrink-0 rounded-full object-cover sm:size-40 md:size-72"
-            />
-        </div>
-    </section>
+        <a href="#age" class="tile lifespan">
+            <strong class="metric">{days.toLocaleString(locale)}</strong>
+            <span class="caption">{T("出生至今的天數")}</span>
+            <div class="day-grid" aria-hidden="true" title={T("每格代表一年")}>
+                {Array.from({ length: yearCells }, (_, i) => (
+                    <span>
+                        {i < Number(age) && <span style={{
+                            width: `${Math.min(Number(age) - i, 1) * 100}%`,
+                            "--fill": `${40 + 60 * i / Number(age)}%`,
+                        }} />}
+                    </span>
+                ))}
+            </div>
+        </a>
 
-    <LatestCards locale={locale} />
+        <HomePhotos locale={locale} />
 
-    <HomeActivity server:defer locale={locale}>
-        <!-- Holds the space, so the page doesn't jump when the graphs arrive. -->
-        <div slot="fallback" class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-2 sm:px-10">
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
-        </div>
-    </HomeActivity>
+        <section class="tile wide post-list" aria-label={T("貼文")}>
+            {posts.map((post) => (
+                <a href={path(postPath(post))} title={post.data.title}>
+                    <span class="truncate">{post.data.title}</span>
+                </a>
+            ))}
+        </section>
 
-    <section class="mx-auto w-full max-w-2xl px-4 pt-20 pb-24 md:max-w-5xl md:px-10">
-        <h2 class="mb-10 text-center text-3xl font-bold">{T("成就")}</h2>
-        <AchievementsTimeline />
-    </section>
+        <HomeActivity server:defer locale={locale}>
+            <Fragment slot="fallback">
+                {["tokens", "bars", "cost", "calendar", "calendar ai"].map((type) =>
+                    <div class:list={["tile", type]} aria-hidden="true"></div>
+                )}
+            </Fragment>
+        </HomeActivity>
+
+        <section class="tile clock" title={T("時、分、秒")}>
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+                {[91, 70, 49].map((r) => (
+                    <g fill="none" stroke-width="17">
+                        <circle cx="100" cy="100" r={r} stroke="var(--track)" />
+                        <circle cx="100" cy="100" r={r} stroke="currentColor" stroke-linecap="round"
+                            pathLength="1" stroke-dasharray="0 1" data-hand />
+                    </g>
+                ))}
+            </svg>
+            <div class="absolute text-center">
+                <time class="metric" data-time>{taipeiTime}</time>
+                <p class="text-xs text-muted-foreground">{T("台北")}</p>
+            </div>
+        </section>
+
+        <section class="tile projects">
+            <a href={path("/contributions/#projects")}>
+                <strong class="metric">{projects.length}</strong>
+                <span class="caption">{T("專案")}</span>
+            </a>
+            <div class="mt-auto">
+                {projects.slice(0, 3).map((item, i) => (
+                    <a href={path(`/contributions/#projects-${i + 1}-${item.slug}`)} class="block truncate">
+                        {item.title}
+                    </a>
+                ))}
+            </div>
+        </section>
+
+        <section class="tile wide justify-between gap-3" id="age">
+            <div class="flex items-center gap-2 text-xl">
+                <Terminal size={20} /> {T("五專生")}
+            </div>
+            <p class="text-muted-foreground">
+                <span class="sr-only">{age}</span>
+                <span class="tabular-nums select-none" aria-hidden="true" data-age>
+                    {age.split("").map((char) =>
+                        char === "." ? (
+                            <span data-glyph="."></span>
+                        ) : (
+                            <span class="relative inline-block [clip-path:inset(0)]">
+                                <span class="invisible" data-glyph="0"></span>
+                                <span
+                                    class="absolute inset-x-0 top-0 flex flex-col transition-transform duration-300 ease-out motion-reduce:transition-none"
+                                    style={`transform: ${wheelOffset(char)}`}
+                                    data-digit={char}
+                                >
+                                    {wheelDigits.map((digit) => (
+                                        <span data-glyph={digit}></span>
+                                    ))}
+                                </span>
+                            </span>
+                        ),
+                    )}
+                </span>{" "}
+                {T("歲")}
+                {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
+            </p>
+
+            <div class="flex w-fit max-w-full items-center gap-3 rounded-lg border border-foreground/15 px-4 py-2.5 sm:gap-4 sm:px-5">
+                <code
+                    class="overflow-x-auto font-mono text-sm tracking-wide sm:text-base"
+                    data-ssh-command
+                >
+                    ssh t.yuanhau.com
+                </code>
+                <button
+                    type="button"
+                    class="shrink-0 rounded-md p-1.5 transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none"
+                    aria-label={T("複製指令")}
+                    data-ssh-copy
+                >
+                    <CopyIcon
+                        class="size-5"
+                        aria-hidden="true"
+                        data-copy-icon
+                    />
+                    <CheckIcon
+                        class="hidden size-5 text-green-500"
+                        aria-hidden="true"
+                        data-copied-icon
+                    />
+                </button>
+            </div>
+        </section>
+
+        <section class="tile achievements">
+            <h2 class="mb-8 text-2xl">{T("成就")}</h2>
+            <AchievementsTimeline />
+        </section>
+    </div>
 </Layout>
 
 <style>
@@ -129,6 +211,21 @@ const wheelOffset = (position: number | string) =>
 
 <script>
     import { preciseAge } from "../../lib/age";
+
+    const time = document.querySelector("time[data-time]");
+    const hands = document.querySelectorAll("[data-hand]");
+    function updateClock() {
+        // Taipei is UTC+8 year round.
+        const now = new Date(Date.now() + 8 * 3_600_000);
+        if (time) time.textContent = now.toISOString().slice(11, 16);
+        const seconds = now.getUTCSeconds() / 60;
+        const minutes = (now.getUTCMinutes() + seconds) / 60;
+        const hours = (now.getUTCHours() % 12 + minutes) / 12;
+        const progress = [hours, minutes, seconds];
+        hands.forEach((hand, i) => hand.setAttribute("stroke-dasharray", progress[i] + " 1"));
+    }
+    updateClock();
+    window.setInterval(updateClock, 1000);
 
     const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
 

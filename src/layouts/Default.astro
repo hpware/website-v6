@@ -36,9 +36,9 @@ const desc = Astro.props.description ?? T("元皓（Howard Wu）的個人網站�
             translationPath={translationPath}
         />
     </head>
-    <body>
-        <Header locale={locale} />
-        <main class="min-h-screen px-4 pt-20">
+    <body class:list={[{ "home-page": translationPath === "/" }]}>
+        <slot name="header"><Header locale={locale} /></slot>
+        <main class:list={["min-h-screen px-4", translationPath !== "/" && "pt-20"]}>
             <slot />
         </main>
         <Footer locale={locale} translationPath={translationPath} />
