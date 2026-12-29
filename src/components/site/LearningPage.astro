@@ -1,10 +1,9 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
-import { getCollection } from "astro:content";
+import { getCollection, getEntry } from "astro:content";
 import { tagLabels } from "../../data/postTags";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
-import { postPath, publishedPosts, tagOf } from "../../lib/posts";
+import { postPath, tagOf } from "../../lib/posts";
 
 interface Props {
     locale: Locale;
@@ -13,59 +12,54 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const description = T("從架網站到管理家裡的網路，這些是我邊做邊學的紀錄。");
-const [posts, lessons] = await Promise.all([publishedPosts(), getCollection("learning")]);
-const bySlug = new Map(lessons.map(({ id, data }) => [id, data]));
-const cards = posts.flatMap((post) => {
-    const lesson = post.collection === "blog" && bySlug.get(post.id);
-    return lesson ? [{ post, lesson }] : [];
-});
-const years = Map.groupBy(cards, ({ post }) => post.data.pubDate.getUTCFullYear());
+const lessons = await getCollection("learning");
+const cards = await Promise.all(lessons.map(async ({ id, data }) => {
+    const post = await getEntry("blog", id);
+    if (post?.data.status !== "published") return;
+    return {
+        ...data[locale],
+        date: post.data.pubDate,
+        href: localizedPath(locale, postPath(post)),
+        tag: tagOf(post),
+    };
+}));
+const published = cards.filter((card) => card !== undefined)
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
+const years = Map.groupBy(published, ({ date }) => date.getUTCFullYear());
 const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
 ---
 
 <Layout locale={locale} translationPath="/learning/" title={T("學習歷程")} description={description}>
     <div class="mx-auto max-w-5xl pb-8 sm:px-6">
-        <h1 class="text-3xl font-bold sm:text-4xl">{T("學習歷程")}</h1>
-        <p class="mt-3 max-w-prose leading-relaxed text-pretty text-muted-foreground">{description}</p>
+        <div class="grid items-center gap-x-6 gap-y-2 sm:grid-cols-[1fr_auto]">
+            <h1 class="text-3xl font-bold sm:text-4xl">{T("學習歷程")}</h1>
+            <p class="leading-relaxed text-pretty text-foreground/75 sm:col-span-2">{description}</p>
+            {years.size > 1 && (
+                <nav aria-label={T("跳至年份")} class="-mx-3 flex flex-wrap gap-1 sm:col-start-2 sm:row-start-1">
+                    {Array.from(years.keys(), (year) => (
+                        <a class="rounded-lg px-3 py-2.5 tabular-nums underline decoration-foreground/30 underline-offset-4 hover:bg-foreground/5 hover:decoration-current" href={`#year-${year}`}>{year}</a>
+                    ))}
+                </nav>
+            )}
+        </div>
         {years.size === 0 && <p class="mt-10">{T("還沒有學習紀錄。")}</p>}
 
         {Array.from(years, ([year, entries]) => (
-            <section class="mt-12 sm:mt-16" aria-labelledby={`year-${year}`}>
-                <h2 id={`year-${year}`} class="scroll-mt-24 text-6xl leading-none tabular-nums sm:text-8xl">
-                    {year}
-                </h2>
-                <ol class="mt-5 grid gap-x-6 gap-y-8 sm:mt-6 sm:grid-cols-2">
-                    {entries.map(({ post, lesson }) => {
-                        const { title, summary } = lesson[locale];
-                        const tag = tagOf(post);
-                        return (
-                            <li class:list={["lesson flex min-w-0 flex-col", tag === "dev" && "lesson-dev"]}>
-                                <p class="flex items-center gap-2.5 text-sm">
-                                    <span class="size-3.5 shrink-0 rounded-full bg-(--ink)" aria-hidden="true" />
-                                    <time datetime={post.data.pubDate.toISOString().slice(0, 7)}>
-                                        {month.format(post.data.pubDate)}
-                                    </time>
-                                    {tag && <span class="text-(--ink)">{T(tagLabels[tag])}</span>}
-                                    <span class="rail h-0.5 flex-1 rounded-full bg-foreground/15" aria-hidden="true" />
-                                </p>
-                                <article class="group relative mt-3 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 outline-offset-4 outline-primary transition-colors duration-300 hover:border-(--ink) has-[a:focus-visible]:outline-2 sm:p-6">
-                                    <h3 class="text-xl leading-snug sm:text-2xl sm:leading-snug">
-                                        <a
-                                            class="flex items-start justify-between gap-3 outline-none after:absolute after:inset-0"
-                                            href={localizedPath(locale, postPath(post))}
-                                        >
-                                            <span class="min-w-0 text-balance wrap-anywhere">{title}</span>
-                                            <ArrowUpRight
-                                                class="mt-1 size-5 shrink-0 text-(--ink) transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none"
-                                                aria-hidden="true"
-                                            />
-                                        </a>
-                                    </h3>
-                                    <p class="mt-2 leading-relaxed text-pretty text-foreground/75">{summary}</p>
-                                </article>
-                            </li>
-                        );
-                    })}
+            <section class="mt-8 sm:mt-10" aria-labelledby={`year-${year}`}>
+                <h2 id={`year-${year}`} tabindex="-1" class="flex scroll-mt-24 items-center gap-4 text-2xl font-bold tabular-nums after:h-px after:flex-1 after:bg-foreground/15">{year}</h2>
+                <ol class="mt-3 grid gap-4 sm:grid-cols-2">
+                    {entries.map(({ title, summary, date, href, tag }) => (
+                        <li class="lesson relative min-w-0 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 transition-colors hover:border-(--ink) sm:p-5" data-tag={tag}>
+                            <div class="mb-2 flex items-center gap-2.5 pr-7 text-sm before:size-2.5 before:rounded-full before:bg-(--ink)">
+                                <time datetime={date.toISOString().slice(0, 7)}>{month.format(date)}</time>{" "}
+                                {tag && <span class="text-(--ink)">{T(tagLabels[tag])}</span>}
+                            </div>
+                            <h3 class="text-xl leading-snug text-balance wrap-anywhere">
+                                <a href={href}>{title}</a>
+                            </h3>
+                            <p class="mt-2 leading-relaxed text-pretty text-foreground/75">{summary}</p>
+                        </li>
+                    ))}
                 </ol>
             </section>
         ))}
@@ -73,21 +67,34 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
 </Layout>
 
 <style>
-    /* Blue for the home network, pink for code. */
     .lesson {
         --hue: 240;
         --ink: oklch(0.47 0.13 var(--hue));
     }
-    .lesson-dev {
+    .lesson[data-tag="dev"] {
         --hue: 355;
     }
     :global(.dark) .lesson {
         --ink: oklch(0.84 0.1 var(--hue));
     }
-    /* With two columns, the line runs across the gap to the next lesson. */
-    @media (width >= 40rem) {
-        .lesson:nth-child(odd):not(:last-child) .rail {
-            margin-right: -0.875rem;
-        }
+    h3 a::before {
+        content: "↗" / "";
+        position: absolute;
+        top: 1rem;
+        right: 1.25rem;
+        color: var(--ink);
+    }
+    h3 a::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 1rem;
+    }
+    h3 a:focus-visible {
+        outline: none;
+    }
+    h3 a:focus-visible::after {
+        outline: 2px solid var(--ink);
+        outline-offset: 4px;
     }
 </style>

@@ -3,7 +3,7 @@
 import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
 import vercel from "@astrojs/vercel";
-import { defineConfig, envField, fontProviders } from "astro/config";
+import { defineConfig, envField, fontProviders, memoryCache } from "astro/config";
 
 import tailwindcss from "@tailwindcss/vite";
 
@@ -19,6 +19,11 @@ export default defineConfig({
   site: "https://yuanhau.com",
   output: "server",
   adapter: vercel(),
+  cache: { provider: memoryCache({ max: 32 }) },
+  routeRules: {
+    "/en/learning": { maxAge: 3600 },
+    "/zh-TW/learning": { maxAge: 3600 },
+  },
   integrations: [mdx(), react()],
   // Admin panel secrets (read at runtime on the server, never sent to the browser).
   env: {
