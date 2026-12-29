@@ -2,6 +2,7 @@
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
 import { contributionGroups } from "../../lib/contributions";
+import ContributionBody from "../ContributionBody.astro";
 import FilterList from "../FilterList.astro";
 
 interface Props {
@@ -37,7 +38,7 @@ const filters = [
                 groups.map((group) => (
                     <section data-group id={group.id} class="mt-10 scroll-mt-20" aria-labelledby={`${group.id}-heading`}>
                         <h2 id={`${group.id}-heading`} class="text-xl font-bold text-muted-foreground">{group.title}</h2>
-                        {group.description && (
+                        {group.entry && group.description ? <ContributionBody entry={group.entry} /> : group.description && (
                             <p class="mt-1 text-sm text-muted-foreground">{group.description}</p>
                         )}
                         {group.items.length === 0 && (
@@ -64,7 +65,7 @@ const filters = [
                                         </h3>
                                         {item.note && <span class="text-xs text-muted-foreground">{item.note}</span>}
                                     </div>
-                                    {item.description && (
+                                    {item.entry && item.description ? <ContributionBody entry={item.entry} /> : item.description && (
                                         <p class="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground wrap-anywhere">{item.description}</p>
                                     )}
                                     {item.links.length > 1 && (

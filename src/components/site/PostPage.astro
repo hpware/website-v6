@@ -69,6 +69,8 @@ const neighbours = [
                     </>
                 )
             }
+            {post.collection === "food" && post.data.location && ` · ${post.data.location}`}
+            {post.collection === "food" && post.data.priceRange && ` · ${post.data.priceRange}`}
             {post.collection === "food" && post.data.rating !== undefined && ` · ★ ${post.data.rating} / 5`}
             {" · "}{readingMinutes(post.body)} {T("分鐘閱讀")}
             {

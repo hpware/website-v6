@@ -1,0 +1,16 @@
+[Unit]
+Description=Authenticated Obsidian website publisher
+After=obsidian-sync.service network-online.target
+
+[Service]
+WorkingDirectory=%h/website-v6
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/website-publisher/server.env
+ExecStart=%h/.local/bin/node %h/.local/share/website-publisher/server.mjs "%h/Obsidian/Main Vault/Website" %h/.config/website-publisher ${PUBLISHER_HOST}
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target

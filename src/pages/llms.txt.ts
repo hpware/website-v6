@@ -4,8 +4,8 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { locales, type Locale, createTranslator } from "../i18n";
 import { SITE_NAME } from "../consts";
-import contributions from "../data/contributions.json";
-import { achievements } from "../data/achievements";
+import { getContributions } from "../lib/contributions";
+import { getAchievements } from "../lib/achievements";
 
 function link(
   origin: string,
@@ -116,19 +116,24 @@ export const GET: APIRoute = async (context) => {
     );
   }
 
+  const achievements = await getAchievements();
   if (achievements.length) {
     sections.push(
       [
         `## ${T("成就")}`,
         ...achievements.map(
-          (item) =>
-            `- ${item.title} (${item.date}): ${item.description.replaceAll("\n", " ")}`,
+          ({ data, id, body }) => link(
+            origin,
+            `${data.title} (${data.year})`,
+            `/${LOCALE}/#achievement-${id}`,
+            body?.replace(/!\[([^\]]*)\]\([^)]+\)/g, "$1").replace(/\s+/g, " ").trim(),
+          ),
         ),
       ].join("\n"),
     );
   }
 
-  for (const group of contributions) {
+  for (const group of await getContributions()) {
     sections.push(
       [
         `## ${T("貢獻：")}${group.title}`,

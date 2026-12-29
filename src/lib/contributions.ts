@@ -1,15 +1,17 @@
 import { api } from "../../convex/_generated/api";
-import sections from "../data/contributions.json";
+import { getCollection, type CollectionEntry } from "astro:content";
 import type { Translator } from "../i18n";
 import { tryConvex } from "./tryConvex";
 
 interface Group {
+    entry?: CollectionEntry<"contributions">;
     id: string;
     title: string;
     description?: string;
     /** Shown instead of the list when there is nothing in it. */
     emptyMessage?: string;
     items: {
+        entry?: CollectionEntry<"contributions">;
         id: string;
         title: string;
         description: string;
@@ -30,9 +32,27 @@ function slideLinks(T: Translator, url: string) {
     ];
 }
 
-/** Everything on the contributions page: contributions.json, then the PCBs and slides from the admin panel. */
+export async function getContributions() {
+    const entries = (await getCollection("contributions", ({ data }) => data.status === "published"))
+        .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
+
+    return entries.filter(entry => entry.id.endsWith("/section")).map(section => {
+        const id = section.id.split("/")[0];
+        const items = entries
+            .filter(entry => entry.id.startsWith(id + "/") && entry !== section)
+            .map(entry => ({
+                ...entry.data,
+                entry,
+                slug: entry.data.anchor ?? entry.id.split("/")[1],
+                description: entry.body?.trim() ?? "",
+            }));
+        return { id, title: section.data.title, description: section.body?.trim() ?? "", items, entry: section };
+    });
+}
+
 export async function contributionGroups(T: Translator): Promise<Group[]> {
-    const [boards, slides] = await Promise.all([
+    const [sections, boards, slides] = await Promise.all([
+        getContributions(),
         tryConvex((convex) => convex.query(api.pcbs.list, {})),
         tryConvex((convex) => convex.query(api.slides.list, {})),
     ]);
@@ -45,7 +65,7 @@ export async function contributionGroups(T: Translator): Promise<Group[]> {
                 id: `${section.id}-${index + 1}-${item.slug}`,
                 note: [
                     ...item.categories,
-                    ...("isUnmaintained" in item && item.isUnmaintained ? [T("已停止維護")] : []),
+                    ...(item.isUnmaintained ? [T("已停止維護")] : []),
                 ].join(" · "),
             })),
         })),

@@ -1,137 +1,88 @@
 ---
-import { Scroll, Award, Flag, Building2 } from "@lucide/astro";
-import { achievements as achievementData } from "../data/achievements";
-
-interface Achievement {
-    icon: any;
-    title: string;
-    date: string;
-    description: string;
-}
+import { render } from "astro:content";
+import { Award, Building, Code, Flag, GraduationCap, ScrollText, Trophy } from "@lucide/astro";
+import { createTranslator, type Locale } from "../i18n";
+import { getAchievements } from "../lib/achievements";
 
 interface Props {
-    achievements?: Achievement[];
+    locale: Locale;
 }
 
-export const defaults: Achievement[] = achievementData.map((item) => ({
-    ...item,
-    icon: { scroll: Scroll, award: Award, flag: Flag, building: Building2 }[item.icon],
-}));
-
-const { achievements = defaults } = Astro.props;
+const T = createTranslator(Astro.props.locale);
+const icons = {
+    scroll: ScrollText, award: Award, flag: Flag, building: Building,
+    trophy: Trophy, code: Code, graduation: GraduationCap,
+};
+const entries = await getAchievements();
+const years = Map.groupBy(entries, entry => entry.data.year);
 ---
 
-<ol class="ach mx-auto flex w-full max-w-2xl flex-col md:max-w-none md:flex-row">
-    {achievements.map((item, i) => {
-        const Icon = item.icon;
-        const isLast = i === achievements.length - 1;
-        return (
-            <li class="ach-item">
-                <span class="ach-node flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#e8761f] bg-background text-foreground shadow-lg dark:bg-[#1d1f24] dark:text-white">
-                    <Icon class="h-7 w-7" />
-                </span>
-                {!isLast && <span class="ach-line" aria-hidden="true" />}
-                <div class="ach-content">
-                    <span class="text-sm font-medium text-[#e8761f]">
-                        {item.date}
-                    </span>
-            <h3 class="text-lg leading-snug font-bold text-balance">{item.title}</h3>
-                    <p
-                        class="mt-1 text-muted-foreground"
-                        set:html={item.description.replaceAll("\n", "<br/>")}
-                    />
-                </div>
-            </li>
-        );
-    })}
-</ol>
+{years.size > 0 && (
+    <section id="achievements" aria-labelledby="achievements-heading"
+        class="mx-auto w-full max-w-5xl scroll-mt-24 px-2 pb-24 sm:px-6 md:px-10">
+        <h2 id="achievements-heading" class="mb-9 flex items-center gap-3 text-3xl font-bold">
+            <Trophy class="size-7 text-orange-600 dark:text-orange-400" aria-hidden="true" />
+            {T("成就")}
+            <span class="ml-2 h-px grow bg-foreground/15" aria-hidden="true"></span>
+        </h2>
+
+        {Array.from(years, ([year, items]) => (
+            <div class="year relative grid gap-4 pl-7 pb-8 last:pb-0 md:grid-cols-[6rem_1fr] md:gap-6 md:pl-9">
+                <h3 class="text-2xl font-bold tabular-nums leading-8 md:pt-4">
+                    <time datetime={String(year)}>{year}</time>
+                </h3>
+                <ol class="grid min-w-0 gap-4 sm:grid-cols-2">
+                    {items.map(async entry => {
+                        const { Content } = await render(entry);
+                        const Icon = icons[entry.data.icon];
+                        const id = "achievement-" + entry.id;
+                        return (
+                            <li id={id} class="min-w-0 scroll-mt-24 rounded-xl border border-foreground/10 bg-card/60 p-5 wrap-anywhere shadow-sm target:ring-2 target:ring-orange-500/75">
+                                <h4 class="flex items-center gap-3 text-lg leading-snug font-bold">
+                                    <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                        <Icon class="size-5" aria-hidden="true" />
+                                    </span>
+                                    <a href={`#${id}`} class="underline-offset-4 hover:underline focus-visible:underline">
+                                        {entry.data.title}
+                                    </a>
+                                </h4>
+                                <div class="mt-3 space-y-2 leading-relaxed text-foreground/75 [&_p]:whitespace-pre-line [&_a]:underline [&_a]:underline-offset-4 [&_img]:rounded-lg [&_pre]:overflow-x-auto [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5">
+                                    <Content />
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ol>
+            </div>
+        ))}
+    </section>
+)}
 
 <style>
-    /* --- Mobile: vertical timeline, node-left / content-right --- */
-    .ach-item {
-        position: relative;
-        display: flex;
-        flex-direction: row;
-        gap: 1.25rem;
-        min-width: 0;
+    .year {
+        --marker: 1rem;
     }
-
-    .ach-content {
-        width: 100%;
-        min-width: 0;
-        padding-top: 0.5rem;
-        padding-bottom: 3rem;
-    }
-
-    /* Moving dashed connector — node center to node center, Y axis */
-    .ach-line {
+    .year::before, .year:not(:last-child)::after {
+        content: "";
         position: absolute;
-        left: 30px; /* node center (32px) − half line width (2px) */
-        top: 72px; /* just below the 64px node */
-        width: 4px;
-        height: calc(100% - 76px);
-        background-image: repeating-linear-gradient(
-            to bottom,
-            #e8761f 0,
-            #e8761f 8px,
-            transparent 8px,
-            transparent 16px
-        );
-        background-size: 4px 16px;
-        background-repeat: repeat-y;
-        animation: ach-dash-y 0.6s linear infinite;
+        top: var(--marker);
+        left: 0.5rem;
+        background: #e8761f;
     }
-
-    /* --- Desktop: horizontal timeline, node-top / content-below --- */
-    @media (min-width: 768px) {
-        .ach-item {
-            flex: 1;
-            flex-direction: column;
-            align-items: center;
-            gap: 0;
-            text-align: center;
-        }
-
-        .ach-content {
-            padding-top: 1rem;
-            padding-bottom: 0;
-            padding-inline: 0.5rem;
-        }
-
-        /* X axis: from this node's center to the next node's center */
-        .ach-line {
-            left: calc(50% + 32px); /* this node center + radius */
-            top: 30px; /* node vertical center (32px) − half line (2px) */
-            width: calc(100% - 64px); /* reach next node, minus both radii */
-            height: 4px;
-            background-image: repeating-linear-gradient(
-                to right,
-                #e8761f 0,
-                #e8761f 8px,
-                transparent 8px,
-                transparent 16px
-            );
-            background-size: 16px 4px;
-            background-repeat: repeat-x;
-            animation: ach-dash-x 0.6s linear infinite;
-        }
+    .year::before {
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 0 5px rgb(232 118 31 / 14%);
     }
-
-    @keyframes ach-dash-y {
-        to {
-            background-position-y: 16px;
-        }
+    .year:not(:last-child)::after {
+        width: 2px;
+        height: 100%;
+        transform: translateX(-50%);
+        opacity: 0.32;
     }
-
-    @keyframes ach-dash-x {
-        to {
-            background-position-x: 16px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .ach-line {
-            animation: none;
-        }
+    @media (min-width: 48rem) {
+        .year { --marker: 2rem; }
     }
 </style>

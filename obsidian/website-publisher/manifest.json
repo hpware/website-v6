@@ -1,0 +1,9 @@
+{
+  "id": "website-publisher",
+  "name": "Website Publisher",
+  "version": "1.3.0",
+  "minAppVersion": "1.5.7",
+  "description": "Search website Markdown, manage posts, food reviews, contributions and achievements, and publish synced changes.",
+  "author": "Howard Wu",
+  "isDesktopOnly": false
+}

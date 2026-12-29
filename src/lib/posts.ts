@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
-import { postTags, type Tag } from "../data/postTags";
+import { tagLabels, postTags, type Tag } from "../data/postTags";
 
 export type Post = CollectionEntry<"blog" | "food">;
 
@@ -15,7 +15,13 @@ export async function publishedPosts(): Promise<Post[]> {
 export const postPath = (post: Post) => `/blog/${post.id}/`;
 
 export const tagOf = (post: Post): Tag | undefined =>
-    post.collection === "food" ? "food" : postTags[post.id];
+    post.collection === "food" ? "food" : post.data.tag ?? postTags[post.id];
+
+export function postSearchText(post: Post) {
+    const tag = tagOf(post);
+    const food = post.collection === "food" ? [post.data.location, post.data.priceRange, post.data.rating] : [];
+    return [post.data.title, post.data.description, tag, tag && tagLabels[tag], ...food, post.body].join(" ");
+}
 
 /** The start of a post as plain text, without headings, code, images and bare links. */
 export const excerpt = (post: Post) =>

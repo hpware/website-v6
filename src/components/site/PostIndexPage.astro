@@ -5,7 +5,7 @@ import FormattedDate from "../FormattedDate.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { tagLabels } from "../../data/postTags";
-import { postPath, publishedPosts, tagOf, type Post } from "../../lib/posts";
+import { postPath, postSearchText, publishedPosts, tagOf, type Post } from "../../lib/posts";
 
 interface Props {
     locale: Locale;
@@ -50,7 +50,7 @@ const filters = [
                                     data-item
                                     data-year={heading}
                                     data-tag={tagOf(post)}
-                                    data-search={`${post.data.title} ${post.data.description} ${post.body}`}
+                                    data-search={postSearchText(post)}
                                     class="flex flex-col gap-1 border-b border-foreground/15 py-4 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
                                 >
                                     <a

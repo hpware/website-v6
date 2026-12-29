@@ -2,8 +2,9 @@
 import { api } from "../../../convex/_generated/api";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
+import { getAchievements } from "../../lib/achievements";
 import { contributionGroups } from "../../lib/contributions";
-import { postPath, publishedPosts } from "../../lib/posts";
+import { postPath, postSearchText, publishedPosts } from "../../lib/posts";
 import { tryConvex } from "../../lib/tryConvex";
 import FilterList from "../FilterList.astro";
 
@@ -13,11 +14,12 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const [posts, packs, pages, contributions] = await Promise.all([
+const [posts, packs, pages, contributions, achievements] = await Promise.all([
     publishedPosts(),
     tryConvex((convex) => convex.query(api.galleries.listPublishedWithImages, {})),
     tryConvex((convex) => convex.query(api.pages.listPublished, {})),
     contributionGroups(T),
+    getAchievements(),
 ]);
 
 const groups = [
@@ -27,7 +29,16 @@ const groups = [
         items: posts.map((post) => ({
             title: post.data.title,
             href: postPath(post),
-            text: `${post.data.description} ${post.body}`,
+            text: postSearchText(post),
+        })),
+    },
+    {
+        id: "achievements",
+        title: T("成就"),
+        items: achievements.map(({ id, data, body }) => ({
+            title: data.title,
+            href: `/#achievement-${id}`,
+            text: `${data.year} ${body ?? ""}`,
         })),
     },
     {
