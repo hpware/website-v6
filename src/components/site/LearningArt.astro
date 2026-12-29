@@ -1,15 +1,17 @@
 ---
 // A small diagram of what each lesson was about. The lesson text says the same, so it is decorative.
 // Colors come from --ink, --plate and --paper, which LearningPage sets for each tag.
+import type { CollectionEntry } from "astro:content";
+
 interface Props {
-    id: string;
+    diagram: NonNullable<CollectionEntry<"learning">["data"]["diagram"]>;
 }
 
-const { id } = Astro.props;
+const { diagram } = Astro.props;
 ---
 
 <svg viewBox="0 0 400 200" aria-hidden="true">
-    {id === "learning-bgp" && (
+    {diagram === "bgp" && (
         <>
             <path class="faint" d="M82 50H150" />
             <rect class="box" x="38" y="34" width="44" height="29" rx="4" />
@@ -23,7 +25,7 @@ const { id } = Astro.props;
             <text x="300" y="156">AS65003</text>
         </>
     )}
-    {id === "incident-report-2026-06-26" && (
+    {diagram === "dns" && (
         <>
             <path class="faint" d="M190 100H300M190 156H300" />
             <path class="line flow" d="M108 100H166M190 44H234" />
@@ -41,7 +43,7 @@ const { id } = Astro.props;
             <text x="334" y="162">GW3</text>
         </>
     )}
-    {id === "v5-wesbite-is-online" && (
+    {diagram === "browser" && (
         <>
             <rect class="box ghost" x="72" y="18" width="204" height="128" rx="10" />
             <rect class="box ghost" x="96" y="36" width="204" height="128" rx="10" />
@@ -57,7 +59,7 @@ const { id } = Astro.props;
             <path class="gap" d="M258 151H292" />
         </>
     )}
-    {id === "how-i-used-git-submodules-to-incorporate-nuxt-content" && (
+    {diagram === "deploy" && (
         <>
             <path class="box" d="M44 46H88L112 70V146A8 8 0 0 1 104 154H44A8 8 0 0 1 36 146V54A8 8 0 0 1 44 46Z" />
             <path class="line" d="M88 46V70H112" />
@@ -71,7 +73,7 @@ const { id } = Astro.props;
             <path class="box" d="M340 70L370 126H310Z" />
         </>
     )}
-    {id === "2024-recap-and-future" && (
+    {diagram === "routes" && (
         <>
             <rect class="solid" x="44" y="24" width="120" height="152" rx="10" />
             <text class="on-solid" x="104" y="50">App.vue</text>
@@ -85,7 +87,7 @@ const { id } = Astro.props;
             ))}
         </>
     )}
-    {id === "liva-z-pfsense-firewall-1" && (
+    {diagram === "firewall" && (
         <>
             <path class="line flow" d="M96 110H138M262 110H308" />
             <circle class="box" cx="62" cy="110" r="32" />

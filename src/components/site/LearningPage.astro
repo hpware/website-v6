@@ -1,6 +1,7 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
-import { milestones } from "../../data/learning";
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
 import { tagLabels } from "../../data/postTags";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
@@ -14,10 +15,13 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const description = T("從架網站到管理家裡的網路，這些是我邊做邊學的紀錄。");
-const posts = (await publishedPosts()).filter(
-    ({ collection, id }) => collection === "blog" && Object.hasOwn(milestones, id),
-);
-const years = Map.groupBy(posts, (post) => post.data.pubDate.getUTCFullYear());
+const [posts, lessons] = await Promise.all([publishedPosts(), getCollection("learning")]);
+const bySlug = new Map(lessons.map(({ id, data }) => [id, data]));
+const cards = posts.flatMap((post) => {
+    const lesson = post.collection === "blog" && bySlug.get(post.id);
+    return lesson ? [{ post, lesson }] : [];
+});
+const years = Map.groupBy(cards, ({ post }) => post.data.pubDate.getUTCFullYear());
 const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
 ---
 
@@ -33,8 +37,9 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
                     {year}
                 </h2>
                 <ol class="mt-5 grid gap-x-6 gap-y-8 sm:mt-6 sm:grid-cols-2">
-                    {entries.map((post) => {
-                        const { title, summary } = milestones[post.id][locale];
+                    {entries.map(({ post, lesson }) => {
+                        const { title, summary, imageAlt = "" } = lesson[locale];
+                        const { image, diagram } = lesson;
                         const tag = tagOf(post);
                         return (
                             <li class:list={["lesson flex min-w-0 flex-col", tag === "dev" && "lesson-dev"]}>
@@ -47,9 +52,17 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
                                     <span class="rail h-0.5 flex-1 rounded-full bg-foreground/15" aria-hidden="true" />
                                 </p>
                                 <article class="group relative mt-3 flex-1 overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 outline-offset-4 outline-primary transition-colors duration-300 hover:border-(--ink) has-[a:focus-visible]:outline-2">
-                                    <div class="plate p-1 sm:p-3">
-                                        <LearningArt id={post.id} />
-                                    </div>
+                                    {(image || diagram) && (
+                                        <div class="plate p-1 sm:p-3">
+                                            {typeof image === "string" ? (
+                                                <img src={image} alt={imageAlt} loading="lazy" decoding="async" />
+                                            ) : image ? (
+                                                <Image src={image} alt={imageAlt} />
+                                            ) : diagram && (
+                                                <LearningArt diagram={diagram} />
+                                            )}
+                                        </div>
+                                    )}
                                     <div class="p-4 sm:p-6">
                                         <h3 class="text-xl leading-snug sm:text-2xl sm:leading-snug">
                                             <a
@@ -101,8 +114,11 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
         background: radial-gradient(color-mix(in oklab, var(--ink) 22%, transparent) 1px, transparent 1.5px)
             center / 1.25rem 1.25rem var(--plate);
     }
-    /* A new entry can be published before its illustration is ready. */
-    .plate:not(:has(svg > *)) {
-        display: none;
+    .plate :global(img) {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 2;
+        max-height: 15rem;
+        object-fit: contain;
     }
 </style>

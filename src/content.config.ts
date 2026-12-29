@@ -30,4 +30,20 @@ const food = defineCollection({
 		}),
 });
 
-export const collections = { blog, food };
+const lessonText = z.object({
+	title: z.string().trim().min(1),
+	summary: z.string().trim().min(1),
+	imageAlt: z.string().optional(),
+});
+
+const learning = defineCollection({
+	loader: glob({ base: './src/content/learning', pattern: '*.md' }),
+	schema: ({ image }) => z.object({
+		'zh-TW': lessonText,
+		en: lessonText,
+		diagram: z.enum(['bgp', 'dns', 'browser', 'deploy', 'routes', 'firewall']).optional(),
+		image: z.union([z.url({ protocol: /^https$/ }), z.string().regex(/^\/(?!\/)/), image()]).nullish(),
+	}),
+});
+
+export const collections = { blog, food, learning };
