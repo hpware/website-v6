@@ -12,14 +12,20 @@ import { cleanReason, cleanVideoUrl, isInstagramHandle } from "../src/lib/slopLi
 
 const MAX_REASON = 500;
 
-async function isListed(ctx: QueryCtx | MutationCtx, handle: string) {
-  const listed = await ctx.db
+function reportsFor(ctx: QueryCtx, handle: string, status: "pending" | "listed") {
+  return ctx.db
     .query("slop_reports")
     .withIndex("by_platform_handle_status", (q) =>
-      q.eq("platform", "ig").eq("handle", handle).eq("status", "listed"),
-    )
-    .first();
-  return listed !== null;
+      q.eq("platform", "ig").eq("handle", handle).eq("status", status),
+    );
+}
+
+// Settle the whole handle in this mutation. A partial batch could omit the selected report.
+async function listPending(ctx: MutationCtx, handle: string, now: number) {
+  const pending = await reportsFor(ctx, handle, "pending").collect();
+  for (const item of pending) {
+    await ctx.db.patch(item._id, { status: "listed", listed_at: now, reason: cleanReason(item.reason) });
+  }
 }
 
 function normalizeHandle(handle: string) {
@@ -56,18 +62,14 @@ export const create = mutation({
     if (!reason || reason.length > MAX_REASON) {
       throw new ConvexError("Invalid video link.");
     }
-    if (await isListed(ctx, handle)) {
+    if (await reportsFor(ctx, handle, "listed").first()) {
       return { alreadyListed: true };
     }
 
     // Skip reports that are already waiting for review with the same reason.
     // The filter runs on the index's platform/handle/pending range and stops
     // at the first match, so the queue is never fully collected.
-    const existing = await ctx.db
-      .query("slop_reports")
-      .withIndex("by_platform_handle_status", (q) =>
-        q.eq("platform", "ig").eq("handle", handle).eq("status", "pending"),
-      )
+    const existing = await reportsFor(ctx, handle, "pending")
       .filter((q) => q.eq(q.field("reason"), reason))
       .first();
     if (existing) {
@@ -131,20 +133,7 @@ export const settle = mutation({
       await ctx.db.patch(args.id, { status: "dismissed" });
       return;
     }
-    const now = Date.now();
-    const pending = await ctx.db
-      .query("slop_reports")
-      .withIndex("by_platform_handle_status", (q) =>
-        q.eq("platform", "ig").eq("handle", report.handle).eq("status", "pending"),
-      )
-      .take(100);
-    for (const item of pending) {
-      await ctx.db.patch(item._id, {
-        status: "listed",
-        listed_at: now,
-        reason: cleanReason(item.reason),
-      });
-    }
+    await listPending(ctx, report.handle, Date.now());
   },
 });
 
@@ -160,7 +149,7 @@ export const addListed = mutation({
     if (raw && (!reason || reason.length > MAX_REASON)) {
       throw new ConvexError("Invalid video link.");
     }
-    if (await isListed(ctx, handle)) {
+    if (await reportsFor(ctx, handle, "listed").first()) {
       return { alreadyListed: true };
     }
     const now = Date.now();
@@ -172,16 +161,7 @@ export const addListed = mutation({
       listed_at: now,
       created_at: now,
     });
-    // Anything still waiting for review on this account is settled too.
-    const pending = await ctx.db
-      .query("slop_reports")
-      .withIndex("by_platform_handle_status", (q) =>
-        q.eq("platform", "ig").eq("handle", handle).eq("status", "pending"),
-      )
-      .take(100);
-    for (const item of pending) {
-      await ctx.db.patch(item._id, { status: "listed", listed_at: now, reason: cleanReason(item.reason) });
-    }
+    await listPending(ctx, handle, now);
     return { created: true };
   },
 });
@@ -192,12 +172,7 @@ export const unlist = mutation({
   handler: async (ctx, args) => {
     requireAdmin(args.secret);
     const handle = normalizeHandle(args.handle);
-    const listed = await ctx.db
-      .query("slop_reports")
-      .withIndex("by_platform_handle_status", (q) =>
-        q.eq("platform", "ig").eq("handle", handle).eq("status", "listed"),
-      )
-      .take(100);
+    const listed = await reportsFor(ctx, handle, "listed").collect();
     for (const item of listed) {
       await ctx.db.patch(item._id, { status: "dismissed" });
     }

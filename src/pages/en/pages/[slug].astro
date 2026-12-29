@@ -1,11 +1,13 @@
 ---
+import { api } from "../../../../convex/_generated/api";
+import { convex } from "../../../lib/convex";
 import DynamicPage from "../../../components/site/DynamicPage.astro";
 
 const { slug } = Astro.params;
-
-if (!slug) {
+const page = slug ? await convex.query(api.pages.getPublicBySlug, { slug }) : null;
+if (!page) {
     return Astro.rewrite("/en/404");
 }
 ---
 
-<DynamicPage locale="en" slug={slug} />
+<DynamicPage locale="en" page={page} />

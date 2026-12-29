@@ -19,6 +19,8 @@ export {
     parseInstagramInput,
 } from "./slopLinks";
 
+export type SlopList = { entries: SlopEntry[]; ok: boolean };
+
 export interface SlopEntry {
     handle: string;
     reason: string;
@@ -63,7 +65,7 @@ const fileHeader = igList
  * accounts listed through the admin panel, oldest first. `ok` is false when
  * Convex couldn't be reached (only the file's lines are returned then).
  */
-export async function getIgSlopList(): Promise<{ entries: SlopEntry[]; ok: boolean }> {
+export async function getIgSlopList(): Promise<SlopList> {
     const entries: SlopEntry[] = fileEntries.map((entry) => ({ ...entry, source: "file" }));
     const seen = new Set(entries.map((entry) => entry.handle));
     try {

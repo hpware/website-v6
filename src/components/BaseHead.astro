@@ -85,11 +85,10 @@ const page = {
 <meta name="generator" content={Astro.generator} />
 <script is:inline>
     (() => {
-        const theme =
-            localStorage.getItem("theme") ??
-            (window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light");
+        let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        try {
+            theme = localStorage.getItem("theme") ?? theme;
+        } catch { /* Storage may be disabled. */ }
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.documentElement.dataset.theme = theme;
     })();
