@@ -76,12 +76,12 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                 {SITE_NAME}
             </a>
 
-            <div class="ml-auto hidden items-center gap-4 lg:flex">
+            <div class="ml-auto hidden max-w-[39rem] flex-1 grid-cols-[5fr_5fr_8fr_7fr_9fr] items-center lg:grid">
                 {tabs.map((tab) => (
                     <a
                         href={tab.url}
                         aria-current={ariaCurrent(tab.url)}
-                        class="group flex h-11 items-center text-foreground/65 transition-colors duration-200 hover:text-foreground aria-[current]:text-foreground"
+                        class="group flex h-11 items-center justify-center whitespace-nowrap text-foreground/65 transition-colors duration-200 hover:text-foreground aria-[current]:text-foreground"
                     >
                         <span class="flex flex-row items-center gap-1.5">
                             <tab.icon
@@ -96,21 +96,19 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                 ))}
             </div>
 
-            <div class="-mr-3 flex items-center lg:ml-4">
+            <div class="-mr-3 flex items-center max-lg:[&>:is(a,button)]:size-[48px] lg:ml-4">
                 <GlobalSearch locale={locale} />
-                <div class="hidden items-center lg:flex">
-                    <a
-                        href={languageUrl}
-                        lang={otherLocale}
-                        hreflang={otherLocale}
-                        aria-label={`${T("語言")}: ${languageLabel}`}
-                        title={languageLabel}
-                        class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-all duration-200 hover:bg-foreground/10"
-                    >
-                        <Languages class="size-5" aria-hidden="true" />
-                    </a>
-                    <ThemeToggle locale={locale} />
-                </div>
+                <a
+                    href={languageUrl}
+                    lang={otherLocale}
+                    hreflang={otherLocale}
+                    aria-label={`${T("語言")}: ${languageLabel}`}
+                    title={languageLabel}
+                    class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-all duration-200 hover:bg-foreground/10"
+                >
+                    <Languages class="size-5" aria-hidden="true" />
+                </a>
+                <ThemeToggle locale={locale} />
                 <button
                     type="button"
                     data-menu-toggle
@@ -135,31 +133,18 @@ const languageUrl = localizedPath(otherLocale, translationPath);
             id="mobile-menu"
             data-mobile-menu
             inert
-            class="invisible mx-3 mt-2 flex max-h-[calc(100dvh-6rem)] origin-top -translate-y-2 scale-95 flex-col overflow-y-auto rounded-2xl border border-foreground/10 bg-background/95 p-2 opacity-0 shadow-lg backdrop-blur-sm transition-[opacity,translate,scale,visibility] duration-200 ease-out data-open:visible data-open:translate-y-0 data-open:scale-100 data-open:opacity-100 motion-reduce:transition-none lg:hidden"
+            class="invisible mx-3 mt-2 flex max-h-[calc(100dvh-6rem)] origin-top -translate-y-2 scale-95 flex-col overflow-y-auto overscroll-contain rounded-2xl border border-foreground/10 bg-background/95 p-2 opacity-0 shadow-lg backdrop-blur-sm transition-[opacity,translate,scale,visibility] duration-200 ease-out data-open:visible data-open:translate-y-0 data-open:scale-100 data-open:opacity-100 motion-reduce:transition-none lg:hidden"
         >
             {tabs.map((tab) => (
                 <a
                     href={tab.url}
                     aria-current={ariaCurrent(tab.url)}
-                    class="flex flex-row items-center gap-3 rounded-xl p-3 transition-colors duration-200 hover:bg-foreground/10 aria-[current]:bg-foreground/10"
+                    class="flex shrink-0 flex-row items-center gap-3 rounded-xl p-3 transition-colors duration-200 hover:bg-foreground/10 aria-[current]:bg-foreground/10"
                 >
                     <tab.icon class="size-5 shrink-0" aria-hidden="true" />
                     <span>{tab.name}</span>
                 </a>
             ))}
-            <div class="mx-3 my-1 border-t border-foreground/10"></div>
-            <div class="flex flex-row items-center justify-between p-1">
-                <a
-                    href={languageUrl}
-                    lang={otherLocale}
-                    hreflang={otherLocale}
-                    class="flex flex-row items-center gap-3 rounded-xl p-2 transition-all duration-200 hover:bg-foreground/10"
-                >
-                    <Languages aria-hidden="true" class="size-5 shrink-0" />
-                    <span>{languageLabel}</span>
-                </a>
-                <ThemeToggle locale={locale} />
-            </div>
         </div>
     </div>
 </header>
@@ -177,7 +162,7 @@ const languageUrl = localizedPath(otherLocale, translationPath);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
 
-    // Both language links open the same page. Keep its filters and fragment,
+    // The language link opens the same page. Keep its filters and fragment,
     // including changes made after the header was rendered.
     document.addEventListener("astro:before-preparation", (event) => {
         if (!event.sourceElement?.matches("header a[hreflang]")) return;
@@ -186,6 +171,13 @@ const languageUrl = localizedPath(otherLocale, translationPath);
     });
 
     document.addEventListener("astro:before-swap", (event) => {
+        // Rotation or opening the keyboard may cancel just the animation.
+        // Astro still completes the swap when the snapshot sizes don't match.
+        event.viewTransition.ready.catch((error: unknown) => {
+            if (!(error instanceof DOMException && ["InvalidStateError", "AbortError"].includes(error.name))) {
+                console.error(error);
+            }
+        });
         if (!event.sourceElement?.matches("header a[hreflang]")) return;
         // The new snapshot is taken after the scroll position is restored.
         event.newDocument.documentElement.classList.add("language-switching");
@@ -235,6 +227,7 @@ const languageUrl = localizedPath(otherLocale, translationPath);
         mobileMenu.inert = !open;
         menuToggle?.setAttribute("aria-expanded", String(open));
     };
+    matchMedia("(min-width: 64rem)").addEventListener("change", () => setMenuOpen(false));
     document.addEventListener("click", (event) => {
         const target = event.target as Node;
         if (menuToggle?.contains(target)) {

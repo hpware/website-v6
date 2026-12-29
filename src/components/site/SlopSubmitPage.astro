@@ -45,7 +45,7 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                     spellcheck="false"
                     required
                     placeholder="https://www.instagram.com/reel/…"
-                    class="rounded-lg border border-border bg-transparent px-3 py-2 outline-none focus:border-primary"
+                    class="min-h-11 min-w-0 rounded-lg border border-border bg-transparent text-base px-3 py-2 outline-none focus:border-primary"
                 />
             </label>
             <label class="flex flex-col gap-1 text-sm">
@@ -60,7 +60,7 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                     autocapitalize="off"
                     spellcheck="false"
                     placeholder={T("使用者名稱或個檔連結")}
-                    class="rounded-lg border border-border bg-transparent px-3 py-2 outline-none focus:border-primary"
+                    class="min-h-11 min-w-0 rounded-lg border border-border bg-transparent text-base px-3 py-2 outline-none focus:border-primary"
                 />
                 <span
                     data-slop-detected
@@ -78,7 +78,7 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                 type="submit"
                 data-slop-submit
                 data-busy-label={T("送出中…")}
-                class="w-fit rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
+                class="min-h-11 w-fit rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-60"
             >
                 {T("送出")}
             </button>
@@ -117,7 +117,7 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                             type="button"
                             data-slop-copy
                             data-copied-label={T("已複製")}
-                            class="shrink-0 rounded-lg border border-border px-3 py-2 text-xs"
+                            class="min-h-11 shrink-0 rounded-lg border border-border px-3 py-2 text-xs"
                         >
                             {T("複製")}
                         </button>
@@ -134,6 +134,16 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
 
 <script>
     import { cleanVideoUrl, parseInstagramInput } from "../../lib/slopLinks";
+
+    // Keep an unsent draft in memory during a language change only.
+    document.addEventListener("astro:before-swap", (event) => {
+        if (!event.sourceElement?.matches("header a[hreflang]")) return;
+        for (const selector of ["[data-slop-video]", "[data-slop-handle]"]) {
+            const current = document.querySelector<HTMLInputElement>(selector);
+            const incoming = event.newDocument.querySelector<HTMLInputElement>(selector);
+            if (current && incoming && !current.readOnly) incoming.value = current.value;
+        }
+    });
 
     // The client router runs this script only once, so hook the form up again on
     // every page load.
@@ -176,6 +186,7 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                 tidyVideo();
                 updateDetected();
             };
+            updateDetected();
             videoInput.addEventListener("change", updateVideo);
             videoInput.addEventListener("paste", () => setTimeout(updateVideo));
             videoInput.addEventListener("input", updateDetected);

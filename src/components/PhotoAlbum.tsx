@@ -22,6 +22,7 @@ export default function PhotoAlbum({ photos, labels }: Props) {
     const dialogRef = useRef<HTMLDivElement>(null);
     // The thumbnail that opened the popup, to give focus back on close.
     const openerRef = useRef<HTMLElement | null>(null);
+    const swipeStart = useRef<React.Touch | null>(null);
     const isOpen = viewing !== null;
     // Originals can take a while, so the thumbnail stands in until this matches `viewing`.
     const [loaded, setLoaded] = useState<number | null>(null);
@@ -138,7 +139,20 @@ export default function PhotoAlbum({ photos, labels }: Props) {
                         role="dialog"
                         aria-modal="true"
                         aria-label={viewingPhoto.alt ?? `${viewing + 1} / ${photos.length}`}
-                        className="photo-pack-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 pb-28 sm:px-16 sm:pt-16"
+                        className="photo-pack-backdrop fixed inset-0 z-[100] flex items-center justify-center touch-pan-y touch-pinch-zoom bg-black/90 p-4 pb-28 sm:px-16 sm:pt-16 landscape:py-12"
+                        onTouchStart={({ touches }) => {
+                            swipeStart.current = touches.length === 1 ? touches[0] : null;
+                        }}
+                        onTouchEnd={({ changedTouches }) => {
+                            const start = swipeStart.current;
+                            swipeStart.current = null;
+                            if (!start || photos.length < 2 || (window.visualViewport?.scale ?? 1) > 1) return;
+                            const dx = changedTouches[0].clientX - start.clientX;
+                            const dy = changedTouches[0].clientY - start.clientY;
+                            if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                                step(dx < 0 ? 1 : -1);
+                            }
+                        }}
                         onClick={close}
                     >
                         {failed === viewing ? (

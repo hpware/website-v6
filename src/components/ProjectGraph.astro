@@ -10,7 +10,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const shortcut = "relative grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-primary focus-visible:text-primary";
+const shortcut = "relative grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-primary focus-visible:text-primary";
 ---
 
 {projectGroups.map((group) => (
@@ -36,8 +36,8 @@ const shortcut = "relative grid size-9 place-items-center rounded-md text-muted-
                         data-status={group.id}
                         data-search={[project.title, project.slug, project.description, ...project.categories].join(" ")}
                     >
-                        <div class="grid grid-cols-[1fr_auto] items-start gap-x-3 py-3 md:grid-cols-[26%_1fr_4.5rem] md:gap-x-6 md:py-4">
-                            <h3 class="py-1 text-base leading-7 font-medium text-balance wrap-anywhere">
+                        <div class="grid grid-cols-[1fr_auto] items-start gap-x-3 py-3 md:grid-cols-[26%_1fr_5.5rem] md:gap-x-6 md:py-4">
+                            <h3 class="py-2 text-base leading-7 font-medium text-balance wrap-anywhere">
                                 <a
                                     lang={postLocale(project.title)}
                                     href={localizedPath(locale, `/project/${project.slug}/`)}
@@ -46,7 +46,7 @@ const shortcut = "relative grid size-9 place-items-center rounded-md text-muted-
                                     {project.title}
                                 </a>
                             </h3>
-                            <p lang={postLocale(project.description)} class="col-span-full text-sm leading-6 wrap-anywhere text-foreground/70 md:col-span-1 md:py-1.5">
+                            <p lang={postLocale(project.description)} class="col-span-full text-sm leading-6 wrap-anywhere text-foreground/70 md:col-span-1 md:py-2.5">
                                 {project.description}
                             </p>
                             <div class="col-start-2 row-start-1 flex justify-end md:col-start-3">
@@ -115,7 +115,7 @@ const shortcut = "relative grid size-9 place-items-center rounded-md text-muted-
 
     li::before {
         width: calc(var(--indent) - 1.125rem);
-        height: 1.875rem;
+        height: 2.125rem;
         border-bottom: 2px solid var(--line);
         border-bottom-left-radius: 0.875rem;
     }
@@ -130,6 +130,6 @@ const shortcut = "relative grid size-9 place-items-center rounded-md text-muted-
     }
 
     @media (width >= 48rem) {
-        li::before { height: 2.125rem; }
+        li::before { height: 2.375rem; }
     }
 </style>

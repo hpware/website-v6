@@ -64,9 +64,9 @@ const { groups } = Astro.props;
                         )}
 
                         {item.links.length > 0 && (
-                            <div class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                            <div class="mt-1 flex flex-wrap gap-x-5 lg:mt-3 lg:gap-y-2 text-sm">
                                 {item.links.map((link) => (
-                                    <Link href={link.url}>
+                                    <Link href={link.url} class="wrap-anywhere max-lg:py-3">
                                         {link.label}
                                     </Link>
                                 ))}

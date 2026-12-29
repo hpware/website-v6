@@ -34,7 +34,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
     description={project.description}
 >
     <div class="mx-auto max-w-3xl pb-12">
-        <Link href={localizedPath(locale, "/projects/")} class="mb-5 text-sm text-muted-foreground">
+        <Link href={localizedPath(locale, "/projects/")} class="mb-2 py-3 text-sm text-muted-foreground">
             <ChevronLeft class="size-4" />{T("所有專案")}
         </Link>
 
@@ -54,14 +54,14 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
                 {liveLink && (
                     <a
                         href={liveLink.url}
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
                     >
                         {T("打開")} {liveLink.label}
                         <ArrowUpRight class="size-4" />
                     </a>
                 )}
                 {otherLinks.map((link) => (
-                    <a href={link.url} class="card-soft inline-flex items-center gap-1.5 px-4 py-2.5 text-sm">
+                    <a href={link.url} class="card-soft inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-sm">
                         {link.label}
                         <ArrowUpRight class="size-4" />
                     </a>

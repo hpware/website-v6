@@ -64,8 +64,8 @@ const linkColumns = [
 ---
 
 <footer class="mt-24 border-t border-foreground/10 px-4 sm:px-6">
-    <div class="mx-auto grid max-w-4xl gap-12 py-12 md:grid-cols-[3fr_2fr_3fr]">
-        <section class="flex flex-col gap-3">
+    <div class="mx-auto grid max-w-4xl grid-cols-[2fr_3fr] gap-x-4 gap-y-8 py-10 md:grid-cols-[3fr_2fr_3fr] lg:gap-12 lg:py-12">
+        <section class="col-span-full flex flex-col gap-3 md:col-span-1">
             <div class="flex items-center gap-3">
                 <Image
                     src={ProfileImage}
@@ -93,14 +93,14 @@ const linkColumns = [
         </section>
 
         {linkColumns.map((column) => (
-            <nav aria-label={column.title}>
+            <nav class="min-w-0 wrap-anywhere" aria-label={column.title}>
                 <h2 class="mb-4 text-sm font-bold text-muted-foreground">
                     {column.title}
                 </h2>
-                <ul class="flex flex-col gap-2 text-sm">
+                <ul class="flex flex-col text-sm lg:gap-2">
                     {column.links.map((item) => (
                         <li>
-                            <Link href={item.href}>{item.name}</Link>
+                            <Link href={item.href} class="max-lg:py-3">{item.name}</Link>
                         </li>
                     ))}
                 </ul>

@@ -31,16 +31,16 @@ const searchPage = localizedPath(locale, "/search/");
     data-index={`/api/search.json?lang=${locale}`}
     class="mx-auto mt-[min(12dvh,6rem)] max-h-[80dvh] w-[calc(100%-2rem)] max-w-[39rem] overflow-hidden rounded-xl border border-foreground/15 bg-background text-foreground shadow-2xl backdrop:bg-black/65"
 >
-    <div class="flex max-h-[80dvh] flex-col bg-foreground/5">
-        <div class="flex items-center justify-between border-b border-foreground/10 p-4">
+    <div class="search-panel flex max-h-[calc(80dvh-2px)] flex-col bg-foreground/5">
+        <div class="search-heading flex shrink-0 items-center justify-between border-b border-foreground/10 px-4 py-2 sm:py-4">
             <div>
                 <h2 id="search-title" class="text-lg font-bold">{T("搜尋")}</h2>
-                <p class="mt-1 font-mono text-xs text-muted-foreground">Ctrl K / Cmd K</p>
+                <p class="mt-1 hidden font-mono sm:block text-xs text-muted-foreground">Ctrl K / Cmd K</p>
             </div>
             <button
                 type="button"
                 aria-label={T("關閉")}
-                class="grid size-10 cursor-pointer place-items-center rounded-lg border border-foreground/10 bg-foreground/5 hover:bg-foreground/10"
+                class="grid size-11 cursor-pointer place-items-center rounded-lg border border-foreground/10 bg-foreground/5 hover:bg-foreground/10"
             >
                 <X class="size-5" aria-hidden="true" />
             </button>
@@ -74,6 +74,37 @@ const searchPage = localizedPath(locale, "/search/");
 </dialog>
 
 <style>
+    /* Keep the field, close button and first results together above the keyboard. */
+    @media (max-height: 32rem) {
+        #site-search {
+            margin-top: 0.5rem;
+            max-height: calc(100dvh - 1rem);
+        }
+        .search-panel {
+            max-height: calc(100dvh - 1rem - 2px);
+        }
+        .search-heading {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.5rem;
+            padding: 0;
+            border: 0;
+        }
+        .search-heading > div {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        form {
+            margin: 0.5rem 3.75rem 0.5rem 0.5rem;
+        }
+        [data-all] {
+            padding-block: 0.75rem;
+        }
+    }
+
     :global(html:has(#site-search[open])) {
         overflow: hidden;
     }

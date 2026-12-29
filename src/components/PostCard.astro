@@ -22,12 +22,12 @@ const { rating, location } =
     href={localizedPath(locale, postPath(post))}
     class="group -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 transition-[background-color,scale] duration-200 ease-out hover:bg-foreground/5 active:scale-[0.99] motion-reduce:transition-none"
 >
-    <div class="min-w-0 flex-1">
-        <div class="flex items-baseline justify-between gap-4">
-            <span lang={postLocale(title)} class="text-lg leading-snug font-medium transition-colors duration-200 group-hover:text-primary">
+    <div class="@container min-w-0 flex-1">
+        <div class="flex flex-col gap-1 @[22rem]:flex-row @[22rem]:items-baseline @[22rem]:justify-between @[22rem]:gap-4">
+            <span lang={postLocale(title)} class="text-lg leading-snug wrap-anywhere font-medium transition-colors duration-200 group-hover:text-primary">
                 {title}
             </span>
-            <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
+            <span class="shrink-0 text-sm @[22rem]:min-w-24 @[22rem]:text-right text-muted-foreground tabular-nums">
                 <FormattedDate date={date} locale={locale} />
             </span>
         </div>
@@ -53,7 +53,7 @@ const { rating, location } =
     </div>
     {
         image && (
-            <div class="size-20 shrink-0 overflow-hidden rounded-md">
+            <div class="size-16 shrink-0 sm:size-20 overflow-hidden rounded-md">
                 <Image
                     src={image}
                     width={160}

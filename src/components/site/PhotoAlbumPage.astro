@@ -31,17 +31,17 @@ const photos = await Promise.all(
     <div class="mx-auto max-w-4xl pb-16">
         <a
             href={localizedPath(locale, "/photos/")}
-            class="-ml-1 inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm opacity-70 transition-opacity hover:opacity-100"
+            class="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg py-1 pr-2 text-sm opacity-70 transition-opacity hover:opacity-100"
         >
             <ChevronLeft class="size-4" aria-hidden="true" />
             {T("圖片")}
         </a>
-        <h1 class="mt-2 text-2xl font-bold">{pack.title}</h1>
+        <h1 class="mt-2 text-2xl font-bold wrap-anywhere">{pack.title}</h1>
         <p class="mt-1 text-sm opacity-70">
             {`${pack.photos.length} ${T("張照片")}`}
             {pack.date && ` · ${pack.date}`}
         </p>
-        {pack.description && <p class="mt-2 opacity-80">{pack.description}</p>}
+        {pack.description && <p class="mt-2 wrap-anywhere opacity-80">{pack.description}</p>}
         <PhotoAlbum
             client:load
             photos={photos}

@@ -40,11 +40,11 @@ const filters = [
                                     data-item
                                     data-type={group.id}
                                     data-search={`${group.title} ${item.title} ${item.text}`}
-                                    class="border-b border-foreground/15 py-3 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
+                                    class="border-b border-foreground/15 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
                                 >
                                     <a
                                         href={localizedPath(locale, item.href)}
-                                        class="transition-colors duration-300 wrap-anywhere hover:text-primary"
+                                        class="block py-3 transition-colors duration-300 wrap-anywhere hover:text-primary"
                                     >
                                         {item.title}
                                     </a>

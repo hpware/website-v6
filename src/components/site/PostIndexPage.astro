@@ -53,7 +53,7 @@ const filters = [
                         >
                             {heading}
                         </h2>
-                        <ul class="mt-2 flex flex-col md:mt-0">
+                        <ul class="mt-2 flex min-w-0 flex-col md:mt-0">
                             {posts.filter((post) => yearOf(post) === heading).map((post) => (
                                 <li
                                     data-item
