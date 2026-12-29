@@ -7,61 +7,61 @@ export const milestones: Record<string, Milestone> = {
     "learning-bgp": {
         "zh-TW": {
             title: "用三台虛擬機學 BGP",
-            summary: "我在 Proxmox 上開了三台 Debian 虛擬機，用 FRR 讓它們交換路由，再從筆電測試三個網段能不能互通。",
+            summary: "用 FRR 讓三台 Debian 虛擬機互相交換路由，再從筆電確認三個網段都連得到。",
         },
         en: {
             title: "Learning BGP with three virtual machines",
-            summary: "I set up FRR on three Debian VMs in Proxmox, had them exchange routes, then checked that my laptop could reach all three networks.",
+            summary: "Three Debian VMs exchanged routes through FRR, and my laptop could reach all three networks.",
         },
     },
     "incident-report-2026-06-26": {
         "zh-TW": {
             title: "三條網路斷了一條，為什麼 DNS 也掛了？",
-            summary: "家裡還有兩條對外線路能用，內網卻查不到網域名稱。我一路查到防火牆，才發現所有 DNS 查詢都走同一個閘道。",
+            summary: "另外兩條線路都正常，防火牆卻把所有 DNS 查詢都送往斷掉的那條。",
         },
         en: {
             title: "Why did DNS go down with one of three connections?",
-            summary: "Two internet connections still worked, but devices at home couldn’t resolve domain names. I traced the problem to the firewall, which sent every DNS query through a single gateway.",
+            summary: "The other two still worked, but the firewall sent every DNS query through the dead one.",
         },
     },
     "v5-wesbite-is-online": {
         "zh-TW": {
             title: "用 Next.js 重寫第五版網站",
-            summary: "用了一陣子 Vue 和 Nuxt 後，我回頭試了 React。這次用 Next.js 做部落格，登入功能則交給 Clerk。",
+            summary: "用過 Vue 和 Nuxt 後，我又回到 React。部落格用 Next.js 做，登入交給 Clerk。",
         },
         en: {
             title: "Rebuilding my site with Next.js",
-            summary: "After spending time with Vue and Nuxt, I came back to React for version five of my site. I built the blog with Next.js and used Clerk for sign-in.",
+            summary: "After Vue and Nuxt, I came back to React. I built the blog with Next.js and left sign-in to Clerk.",
         },
     },
     "how-i-used-git-submodules-to-incorporate-nuxt-content": {
         "zh-TW": {
             title: "把 Obsidian 裡的文章接到 Nuxt Content",
-            summary: "我想在 Obsidian 寫文章，又想讓網站程式碼留在外面。用 Git 子模組把兩邊接起來後，我才弄懂 Vercel 會根據哪個儲存庫的提交來部署。",
+            summary: "我用 Git 子模組把文章和程式碼分開。部署時，Vercel 只檢查主儲存庫的提交者。",
         },
         en: {
             title: "Connecting Obsidian to Nuxt Content",
-            summary: "I wanted to write in Obsidian while keeping the site code outside my vault. Using a Git submodule taught me which repository’s commits trigger a Vercel deployment.",
+            summary: "I kept my posts in a Git submodule. When I deployed the site, Vercel only checked who committed to the main repo.",
         },
     },
     "2024-recap-and-future": {
         "zh-TW": {
             title: "從一個 App.vue 到多個頁面",
-            summary: "剛開始寫 Vue 時，我把整個網站都塞進 App.vue。後來我用 Vue Router 把頁面分開，再試著用 Nuxt 的檔案結構來決定網址。",
+            summary: "原本整個網站都塞在一個檔案裡。後來用 Vue Router 分頁，再讓 Nuxt 依檔案產生網址。",
         },
         en: {
             title: "Growing beyond a single App.vue",
-            summary: "I put my whole first Vue site in App.vue. Later I split it into pages with Vue Router, then tried letting Nuxt build the routes from my files.",
+            summary: "My first Vue site was one file. Vue Router split it into pages, then Nuxt built the routes from my files.",
         },
     },
     "liva-z-pfsense-firewall-1": {
         "zh-TW": {
             title: "把 LIVA Z 變成防火牆",
-            summary: "我在一台迷你電腦上裝了 pfSense，把網頁伺服器放在它後面。這下，對外的 IP 位址就落在防火牆上了。",
+            summary: "在迷你電腦上裝 pfSense，擋在網頁伺服器前面，對外 IP 也移到了防火牆上。",
         },
         en: {
             title: "Turning a LIVA Z into a firewall",
-            summary: "I installed pfSense on a mini PC and put my web server behind it. That moved the public IP address from the server to the firewall.",
+            summary: "I put pfSense on a mini PC in front of my web server, and the public IP address moved to the firewall.",
         },
     },
 };

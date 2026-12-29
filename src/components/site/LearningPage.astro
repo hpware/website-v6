@@ -1,9 +1,11 @@
 ---
-import { ArrowRight } from "@lucide/astro";
-import { getCollection } from "astro:content";
+import { ArrowUpRight } from "@lucide/astro";
 import { milestones } from "../../data/learning";
+import { tagLabels } from "../../data/postTags";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
+import { postPath, publishedPosts, tagOf } from "../../lib/posts";
+import LearningArt from "./LearningArt.astro";
 
 interface Props {
     locale: Locale;
@@ -12,50 +14,58 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const description = T("從架網站到管理家裡的網路，這些是我邊做邊學的紀錄。");
-const posts = await getCollection("blog", ({ id, data }) =>
-    data.status === "published" && Object.hasOwn(milestones, id),
+const posts = (await publishedPosts()).filter(
+    ({ collection, id }) => collection === "blog" && Object.hasOwn(milestones, id),
 );
-posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
 const years = Map.groupBy(posts, (post) => post.data.pubDate.getUTCFullYear());
 const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
 ---
 
 <Layout locale={locale} translationPath="/learning/" title={T("學習歷程")} description={description}>
-    <div class="mx-auto max-w-3xl">
-        <h1 class="text-3xl font-bold">{T("學習歷程")}</h1>
-        <p class="mt-2 text-muted-foreground">{description}</p>
+    <div class="mx-auto max-w-5xl pb-8 sm:px-6">
+        <h1 class="text-3xl font-bold sm:text-4xl">{T("學習歷程")}</h1>
+        <p class="mt-3 max-w-prose leading-relaxed text-pretty text-muted-foreground">{description}</p>
         {years.size === 0 && <p class="mt-10">{T("還沒有學習紀錄。")}</p>}
 
         {Array.from(years, ([year, entries]) => (
-            <section
-                class="mt-10 grid gap-4 sm:grid-cols-[6rem_1fr]"
-                aria-labelledby={`year-${year}`}
-            >
-                <h2 id={`year-${year}`} class="scroll-mt-24 text-2xl font-bold tabular-nums">
+            <section class="mt-12 sm:mt-16" aria-labelledby={`year-${year}`}>
+                <h2 id={`year-${year}`} class="scroll-mt-24 text-6xl leading-none tabular-nums sm:text-8xl">
                     {year}
                 </h2>
-                <ol class="ml-1.5 border-l border-foreground/20">
-                    {entries.map(({ id, data: { pubDate } }) => {
-                        const { title, summary } = milestones[id][locale];
+                <ol class="mt-5 grid gap-x-6 gap-y-8 sm:mt-6 sm:grid-cols-2">
+                    {entries.map((post) => {
+                        const { title, summary } = milestones[post.id][locale];
+                        const tag = tagOf(post);
                         return (
-                            <li class="relative pl-5 pb-7 last:pb-0 sm:pl-7">
-                                <span
-                                    class="absolute top-2 -left-1.5 size-3 rounded-full bg-[#e8761f] ring-4 ring-background"
-                                    aria-hidden="true"
-                                />
-                                <time class="text-sm text-muted-foreground" datetime={pubDate.toISOString().slice(0, 7)}>
-                                    {month.format(pubDate)}
-                                </time>
-                                <h3 class="mt-1 text-xl leading-snug">
-                                    <a
-                                        class="group flex items-start justify-between gap-3 rounded-sm hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-                                        href={localizedPath(locale, `/blog/${id}/`)}
-                                    >
-                                        {title}
-                                        <ArrowRight class="mt-1 size-5 shrink-0 motion-safe:transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                                    </a>
-                                </h3>
-                                <p class="mt-1.5 leading-relaxed text-foreground/75">{summary}</p>
+                            <li class:list={["lesson flex min-w-0 flex-col", tag === "dev" && "lesson-dev"]}>
+                                <p class="flex items-center gap-2.5 text-sm">
+                                    <span class="size-3.5 shrink-0 rounded-full bg-(--ink)" aria-hidden="true" />
+                                    <time datetime={post.data.pubDate.toISOString().slice(0, 7)}>
+                                        {month.format(post.data.pubDate)}
+                                    </time>
+                                    {tag && <span class="text-(--ink)">{T(tagLabels[tag])}</span>}
+                                    <span class="rail h-0.5 flex-1 rounded-full bg-foreground/15" aria-hidden="true" />
+                                </p>
+                                <article class="group relative mt-3 flex-1 overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 outline-offset-4 outline-primary transition-colors duration-300 hover:border-(--ink) has-[a:focus-visible]:outline-2">
+                                    <div class="plate p-1 sm:p-3">
+                                        <LearningArt id={post.id} />
+                                    </div>
+                                    <div class="p-4 sm:p-6">
+                                        <h3 class="text-xl leading-snug sm:text-2xl sm:leading-snug">
+                                            <a
+                                                class="flex items-start justify-between gap-3 outline-none after:absolute after:inset-0"
+                                                href={localizedPath(locale, postPath(post))}
+                                            >
+                                                <span class="min-w-0 text-balance wrap-anywhere">{title}</span>
+                                                <ArrowUpRight
+                                                    class="mt-1 size-5 shrink-0 text-(--ink) transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none"
+                                                    aria-hidden="true"
+                                                />
+                                            </a>
+                                        </h3>
+                                        <p class="mt-2 leading-relaxed text-pretty text-foreground/75">{summary}</p>
+                                    </div>
+                                </article>
                             </li>
                         );
                     })}
@@ -64,3 +74,35 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
         ))}
     </div>
 </Layout>
+
+<style>
+    /* Blue for the home network, pink for code. LearningArt draws with the same colors. */
+    .lesson {
+        --hue: 240;
+        --ink: oklch(0.47 0.13 var(--hue));
+        --plate: oklch(0.92 0.045 var(--hue));
+        --paper: oklch(0.99 0.008 var(--hue));
+    }
+    .lesson-dev {
+        --hue: 355;
+    }
+    :global(.dark) .lesson {
+        --ink: oklch(0.84 0.1 var(--hue));
+        --plate: oklch(0.33 0.075 var(--hue));
+        --paper: oklch(0.25 0.055 var(--hue));
+    }
+    /* With two columns, the line runs across the gap to the next lesson. */
+    @media (width >= 40rem) {
+        .lesson:nth-child(odd):not(:last-child) .rail {
+            margin-right: -0.875rem;
+        }
+    }
+    .plate {
+        background: radial-gradient(color-mix(in oklab, var(--ink) 22%, transparent) 1px, transparent 1.5px)
+            center / 1.25rem 1.25rem var(--plate);
+    }
+    /* A new entry can be published before its illustration is ready. */
+    .plate:not(:has(svg > *)) {
+        display: none;
+    }
+</style>

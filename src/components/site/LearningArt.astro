@@ -1,0 +1,182 @@
+---
+// A small diagram of what each lesson was about. The lesson text says the same, so it is decorative.
+// Colors come from --ink, --plate and --paper, which LearningPage sets for each tag.
+interface Props {
+    id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<svg viewBox="0 0 400 200" aria-hidden="true">
+    {id === "learning-bgp" && (
+        <>
+            <path class="faint" d="M82 50H150" />
+            <rect class="box" x="38" y="34" width="44" height="29" rx="4" />
+            <path class="line" d="M30 69H90" />
+            <path class="line flow" d="M178 70L122 130M222 70L278 130M150 150H250" />
+            <rect class="solid" x="150" y="28" width="100" height="44" rx="10" />
+            <rect class="box" x="50" y="128" width="100" height="44" rx="10" />
+            <rect class="box" x="250" y="128" width="100" height="44" rx="10" />
+            <text class="on-solid" x="200" y="56">AS65001</text>
+            <text x="100" y="156">AS65002</text>
+            <text x="300" y="156">AS65003</text>
+        </>
+    )}
+    {id === "incident-report-2026-06-26" && (
+        <>
+            <path class="faint" d="M190 100H300M190 156H300" />
+            <path class="line flow" d="M108 100H166M190 44H234" />
+            <path class="faint" stroke-dasharray="2 9" d="M272 44H300" />
+            <path class="fault" d="M242 34L262 54M262 34L242 54" />
+            <rect class="box" x="32" y="76" width="76" height="48" rx="10" />
+            <rect class="solid" x="166" y="20" width="24" height="160" rx="6" />
+            <path class="gap" d="M167 72H189M167 128H189" />
+            <rect class="box broken" x="300" y="24" width="68" height="40" rx="10" />
+            <rect class="box" x="300" y="80" width="68" height="40" rx="10" />
+            <rect class="box" x="300" y="136" width="68" height="40" rx="10" />
+            <text x="70" y="106">DNS</text>
+            <text x="334" y="50">GW1</text>
+            <text x="334" y="106">GW2</text>
+            <text x="334" y="162">GW3</text>
+        </>
+    )}
+    {id === "v5-wesbite-is-online" && (
+        <>
+            <rect class="box ghost" x="72" y="18" width="204" height="128" rx="10" />
+            <rect class="box ghost" x="96" y="36" width="204" height="128" rx="10" />
+            <rect class="box" x="120" y="54" width="208" height="128" rx="10" />
+            <path class="line" d="M120 80H328" />
+            <circle class="solid" cx="136" cy="67" r="4" />
+            <circle class="solid" cx="150" cy="67" r="4" />
+            <circle class="solid" cx="164" cy="67" r="4" />
+            <text class="big" x="176" y="149">v5</text>
+            <path class="faint" d="M230 104H306M230 120H288" />
+            <rect class="solid" x="228" y="138" width="80" height="26" rx="13" />
+            <circle class="cutout" cx="243" cy="151" r="5" />
+            <path class="gap" d="M258 151H292" />
+        </>
+    )}
+    {id === "how-i-used-git-submodules-to-incorporate-nuxt-content" && (
+        <>
+            <path class="box" d="M44 46H88L112 70V146A8 8 0 0 1 104 154H44A8 8 0 0 1 36 146V54A8 8 0 0 1 44 46Z" />
+            <path class="line" d="M88 46V70H112" />
+            <path class="faint" d="M52 86H92M52 100H80" />
+            <text x="74" y="136">.md</text>
+            <path class="line flow" d="M122 100H158" />
+            <rect class="solid" x="164" y="46" width="98" height="108" rx="10" />
+            <path class="gap" d="M164 70H262" />
+            <text class="on-solid big" x="213" y="126">{"</>"}</text>
+            <path class="line" d="M272 100H300M291 91L300 100L291 109" />
+            <path class="box" d="M340 70L370 126H310Z" />
+        </>
+    )}
+    {id === "2024-recap-and-future" && (
+        <>
+            <rect class="solid" x="44" y="24" width="120" height="152" rx="10" />
+            <text class="on-solid" x="104" y="50">App.vue</text>
+            <path class="gap" d="M60 66H148M60 80H132M60 94H148M60 108H120M60 122H148M60 136H138M60 150H148M60 164H110" />
+            <path class="line flow" d="M174 100H286M230 100V44H286M230 100V156H286" />
+            {[22, 78, 134].map((y) => (
+                <>
+                    <rect class="box" x="292" y={y} width="68" height="44" rx="8" />
+                    <path class="faint" d={`M306 ${y + 16}H346M306 ${y + 29}H332`} />
+                </>
+            ))}
+        </>
+    )}
+    {id === "liva-z-pfsense-firewall-1" && (
+        <>
+            <path class="line flow" d="M96 110H138M262 110H308" />
+            <circle class="box" cx="62" cy="110" r="32" />
+            <path class="faint" d="M30 110H94M62 78C42 98 42 122 62 142C82 122 82 98 62 78" />
+            <rect class="solid" x="140" y="78" width="120" height="64" rx="12" />
+            <path class="line" d="M160 142V152M240 142V152" />
+            <text class="on-solid" x="200" y="116">pfSense</text>
+            <path class="line" d="M200 58V76" />
+            <rect class="box" x="174" y="22" width="52" height="36" rx="18" />
+            <text x="200" y="46">IP</text>
+            {[66, 98, 130].map((y) => (
+                <>
+                    <rect class="box" x="310" y={y} width="62" height="26" rx="5" />
+                    <circle class="solid" cx="324" cy={y + 13} r="3.5" />
+                    <path class="faint" d={`M340 ${y + 13}H360`} />
+                </>
+            ))}
+        </>
+    )}
+</svg>
+
+<style>
+    svg {
+        display: block;
+        width: 100%;
+        max-height: 15rem;
+    }
+    .line,
+    .faint,
+    .gap,
+    .fault {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .faint {
+        stroke-opacity: 0.4;
+    }
+    .gap {
+        stroke: var(--plate);
+    }
+    .fault {
+        stroke: var(--destructive);
+        stroke-width: 5;
+    }
+    .box {
+        fill: var(--paper);
+        stroke: var(--ink);
+        stroke-width: 3;
+        stroke-linejoin: round;
+    }
+    .broken {
+        stroke: var(--destructive);
+        stroke-dasharray: 6 6;
+    }
+    .ghost {
+        fill: var(--plate);
+        stroke-opacity: 0.4;
+    }
+    .solid {
+        fill: var(--ink);
+    }
+    .cutout {
+        fill: var(--plate);
+    }
+    .flow {
+        stroke-dasharray: 8 8;
+    }
+    text {
+        fill: var(--ink);
+        font-size: 18px;
+        text-anchor: middle;
+    }
+    .on-solid {
+        fill: var(--plate);
+    }
+    .big {
+        font-size: 38px;
+    }
+
+    /* Traffic moves along the links while the lesson is hovered or focused. */
+    @media (prefers-reduced-motion: no-preference) {
+        :global(article:is(:hover, :focus-within)) .flow {
+            animation: flow 700ms linear infinite;
+        }
+    }
+    @keyframes flow {
+        to {
+            stroke-dashoffset: -16;
+        }
+    }
+</style>
