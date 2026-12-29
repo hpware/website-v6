@@ -9,6 +9,7 @@ import {
 } from "../i18n";
 import {
     FileTextIcon,
+    GraduationCap,
     HandHelping,
     HouseIcon,
     Images,
@@ -34,6 +35,11 @@ const tabs = [
         name: T("貢獻"),
         icon: HandHelping,
         url: localizedPath(locale, "/contributions/"),
+    },
+    {
+        name: T("學習歷程", "short"),
+        icon: GraduationCap,
+        url: localizedPath(locale, "/learning/"),
     },
 ];
 const otherLocale: Locale = locale === "en" ? "zh-TW" : "en";
