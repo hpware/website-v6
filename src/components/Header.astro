@@ -176,6 +176,53 @@ const languageUrl = localizedPath(otherLocale, translationPath);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
 
+    // Both language links open the same page. Keep its filters and fragment,
+    // including changes made after the header was rendered.
+    document.addEventListener("astro:before-preparation", (event) => {
+        if (!event.sourceElement?.matches("header a[hreflang]")) return;
+        event.to.search = location.search;
+        event.to.hash = location.hash;
+    });
+
+    document.addEventListener("astro:before-swap", (event) => {
+        if (!event.sourceElement?.matches("header a[hreflang]")) return;
+        event.viewTransition.skipTransition();
+        const y = window.scrollY;
+
+        // Translated text can wrap differently. Keep the nearest visible section
+        // or list entry at its old screen position, falling back to the pixel offset.
+        const selector = "main [id], main [data-item], body > footer";
+        const incoming = event.newDocument.querySelectorAll(selector);
+        let anchor: Element | null = null;
+        let offset = 0;
+        let nearest = Infinity;
+        // At the top, stay at zero even if the URL still has an old fragment.
+        const candidates = y > 0 ? document.querySelectorAll(selector) : [];
+        candidates.forEach((element, index) => {
+            const { top, height } = element.getBoundingClientRect();
+            if (!height || top < 0 || top >= innerHeight) return;
+            const distance = Math.abs(top - innerHeight / 3);
+            if (distance >= nearest) return;
+            const match = element.id ? event.newDocument.getElementById(element.id) : incoming[index];
+            if (!match) return;
+            nearest = distance;
+            anchor = match;
+            offset = top;
+        });
+
+        const restore = () => {
+            const top = anchor?.getClientRects().length
+                ? scrollY + anchor.getBoundingClientRect().top - offset
+                : y;
+            window.scrollTo({ top, behavior: "instant" });
+        };
+        // Astro resets scroll before after-swap. Filters run just after the swap
+        // and can change the height again before page-load.
+        const once = { once: true, signal: event.signal };
+        document.addEventListener("astro:after-swap", restore, { ...once, capture: true });
+        document.addEventListener("astro:page-load", restore, once);
+    });
+
     // Mobile menu: the toggle, Escape, a click outside, or picking a link closes it.
     const setMenuOpen = (open: boolean) => {
         if (!(mobileMenu instanceof HTMLElement)) return;
