@@ -1,20 +1,18 @@
-import { getEntry } from "astro:content";
+import { publishedPosts } from "./posts";
 import type { Locale } from "../i18n";
 import { prefersMarkdown } from "./markdown";
 import { postLocale } from "./postLocale";
-import type { TranslatableCollection } from "./translations";
 
-export async function readPost<C extends TranslatableCollection>(
+export async function readPost(
     request: Request,
-    collection: C,
     slug: string | undefined,
     locale: Locale,
 ) {
     if (!slug) return;
     const id = slug.replace(/(?:\/file)?\.md$/, "");
     if (!id) return;
-    const post = await getEntry(collection, id);
-    if (!post || post.data.status !== "published") return;
+    const post = (await publishedPosts()).find((entry) => entry.id === id);
+    if (!post) return;
 
     const translate = new URL(request.url).searchParams.has("translate");
     if (slug === id && !translate && !prefersMarkdown(request.headers.get("Accept"))) return post;

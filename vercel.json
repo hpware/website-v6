@@ -43,11 +43,6 @@
             "permanent": false
         },
         {
-            "source": "/food/:path*",
-            "destination": "/zh-TW/food/:path*",
-            "permanent": false
-        },
-        {
             "source": "/photos/:path*",
             "destination": "/zh-TW/photos/:path*",
             "permanent": false
