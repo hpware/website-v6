@@ -1,7 +1,7 @@
 ---
-// Import the global.css file here so that it is included on
-// all pages through the use of the <BaseHead /> component.
-import "../styles/global.css";
+// Give static and server-rendered pages the same stylesheet URL so the router
+// doesn't need another copy of Tailwind before it can show an article.
+import globalStyles from "../styles/global.css?url";
 import type { CollectionEntry } from "astro:content";
 import { postLocale } from "../lib/postLocale";
 import { socials } from "../data/about.json";
@@ -122,6 +122,7 @@ const page = {
 
 <!-- Only the small Latin file: preloading the Chinese one too delays the first paint. -->
 <link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href={globalStyles} />
 
 <!-- Canonical URL -->
 {translationPath === "/404/" ? <meta name="robots" content="noindex" /> : (

@@ -29,7 +29,7 @@ const wheelOffset = (position: number | string) =>
     `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
 
 // The newest post has its own card (LatestCards), so the lists start after it.
-const posts = (await publishedPosts()).slice(1);
+const [latest, ...posts] = await publishedPosts();
 const sections = [
     {
         title: T("更多文章"),
@@ -149,10 +149,7 @@ const sections = [
         )}
     </section>
 
-    <!-- The photo pack is live, so the page doesn't have to wait for the database or be rebuilt. -->
-    <LatestCards server:defer locale={locale}>
-        <LatestCards slot="fallback" locale={locale} waiting />
-    </LatestCards>
+    <LatestCards locale={locale} post={latest} />
 
     <!-- Latest posts and food reviews sit side by side on wide screens. -->
     <div class="mx-auto my-16 grid w-full max-w-4xl gap-16 lg:grid-cols-[3fr_2fr] lg:gap-12">

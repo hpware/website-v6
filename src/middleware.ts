@@ -46,9 +46,12 @@ const cdnCache = defineMiddleware(async (context, next) => {
         (type === "text/html" || type === "text/markdown") &&
         !response.headers.has("Cache-Control")
     ) {
+        // Let the client router reuse prefetched articles without a round trip.
+        const article = type === "text/html" && context.params.slug &&
+            /^\/(en|zh-TW)\/(blog|food)\//.test(context.url.pathname);
         response.headers.set(
             "Cache-Control",
-            "public, max-age=0, s-maxage=60, stale-while-revalidate=86400",
+            `public, max-age=${article ? 60 : 0}, s-maxage=60, stale-while-revalidate=86400`,
         );
     }
     return response;

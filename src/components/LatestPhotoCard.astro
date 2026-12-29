@@ -1,0 +1,38 @@
+---
+import { Images } from "@lucide/astro";
+import { api } from "../../convex/_generated/api";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { coverUrl } from "../lib/photoUrl";
+import { tryConvex } from "../lib/tryConvex";
+
+interface Props {
+    locale: Locale;
+    class: string;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const packs = await tryConvex((convex) => convex.query(api.galleries.listPublishedWithImages, {}));
+const pack = packs?.find((pack) => pack.images.length > 0);
+const cover = pack && (await coverUrl(pack.index_image || pack.images[0].image_url, 1000));
+---
+
+{
+    pack && (
+        <a href={localizedPath(locale, `/photos/${encodeURIComponent(pack.slug)}/`)} class={Astro.props.class}>
+            <img
+                src={cover}
+                alt=""
+                class="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none"
+            />
+            <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/10 to-black/75" />
+            <p class="relative flex items-center gap-2 text-sm">
+                <Images class="size-4" aria-hidden="true" />
+                {T("最新圖片包")}
+                <slot />
+            </p>
+            <h2 class="relative mt-auto line-clamp-2 text-3xl font-bold wrap-anywhere">{pack.name}</h2>
+            <p class="relative mt-2 text-sm">{T("{count} 張照片").replace("{count}", String(pack.images.length))}</p>
+        </a>
+    )
+}
