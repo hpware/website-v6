@@ -82,8 +82,11 @@ const AUTOSAVE_DELAY = 800;
 type Keyed = { key: string; block: PageBlock };
 type Working = { title: string; description: string; blocks: Keyed[] };
 
-const keyed = (blocks: PageBlock[]): Keyed[] => blocks.map((block) => ({ key: newId(), block }));
-const working = ({ title, description, blocks }: PageContent): Working => ({ title, description, blocks: keyed(blocks) });
+const working = ({ title, description, blocks }: PageContent, key: (index: number) => string = newId): Working => ({
+    title,
+    description,
+    blocks: blocks.map((block, index) => ({ key: key(index), block })),
+});
 // Only the editable fields, so a stored draft's edited_at doesn't count as a change.
 const snapshotOf = ({ title, description, blocks }: PageContent) => JSON.stringify({ title, description, blocks });
 
@@ -148,7 +151,8 @@ export default function PageEditor(props: Props) {
     const { slug } = props;
     const start = props.draft ?? props.live;
     const [{ now, past, future }, dispatch] = useReducer(editHistory, start, (first) => ({
-        now: working(first),
+        // The first keys come from block order, so the server render and the browser agree on them.
+        now: working(first, (index) => `b${index}`),
         past: [],
         future: [],
         typing: "",
@@ -321,7 +325,8 @@ export default function PageEditor(props: Props) {
         const key = event.key.toLowerCase();
         if (key === "s") {
             event.preventDefault();
-            void save(content);
+            // Like autosave, wait for uploads, or the draft would get their placeholders.
+            if (uploads === 0) void save(content);
             return;
         }
         // Text fields keep their own undo for typing; anywhere else it undoes the page.
@@ -434,11 +439,18 @@ export default function PageEditor(props: Props) {
             const blocks = update(current.blocks);
             return blocks === current.blocks ? current : { ...current, blocks };
         }, kind);
+    // A patch goes to every block, so copies made of a block mid-upload get the upload too.
     const updateBlock = (key: string, update: (block: PageBlock) => PageBlock, kind?: Kind) =>
         setBlocks((list) => {
-            const index = list.findIndex((item) => item.key === key);
-            const block = index < 0 ? undefined : update(list[index].block);
-            return !block || block === list[index].block ? list : list.with(index, { key, block });
+            let changed = false;
+            const next = list.map((item) => {
+                if (kind !== "patch" && item.key !== key) return item;
+                const block = update(item.block);
+                if (block === item.block) return item;
+                changed = true;
+                return { key: item.key, block };
+            });
+            return changed ? next : list;
         }, kind);
     const moveBlock = (from: number, to: number) => setBlocks((list) => list.toSpliced(from, 1).toSpliced(to, 0, list[from]));
     // No confirmation: undo brings a removed block back.

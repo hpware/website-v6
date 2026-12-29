@@ -23,11 +23,18 @@ async function requirePage(ctx: MutationCtx, secret: string, slug: string) {
 
 type Link = { label: string; href: string };
 
+// Written into Markdown so text can't end the link or image early: a "]" in a label or a ")"
+// in a URL would otherwise let the rest become Markdown of its own, like a javascript: link.
+const markdownText = (text: string) => text.replace(/[\\[\]]/g, "\\$&");
+const markdownUrl = (url: string) =>
+  url.trim().replace(/[()<>\s]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
+const markdownImage = (alt: string, src: string) => `![${markdownText(alt)}](${markdownUrl(src)})`;
+
 // "#content" links scroll to the page body, which v5 already has its own button for.
 const linksMarkdown = (links: Link[]) =>
   links
     .filter((link) => link.label.trim() && link.href.trim() && link.href !== "#content")
-    .map((link) => `[${link.label}](${link.href})`)
+    .map((link) => `[${markdownText(link.label)}](${markdownUrl(link.href)})`)
     .join(" · ");
 
 const heading = (level: string, title: string) => title && `${level} ${title}`;
@@ -37,7 +44,7 @@ function blockMarkdown(block: PageBlock): string[] {
     case "hero":
       return [
         heading("#", block.title),
-        block.image && `![${block.title}](${block.image})`,
+        block.image && markdownImage(block.title, block.image),
         block.subtitle,
         linksMarkdown(block.links),
       ];
@@ -46,7 +53,7 @@ function blockMarkdown(block: PageBlock): string[] {
     case "features":
       return [heading("##", block.title), ...block.items.flatMap((item) => [heading("###", item.title), item.body])];
     case "image":
-      return block.src ? [`![${block.alt}](${block.src})`, block.caption && `*${block.caption}*`] : [];
+      return block.src ? [markdownImage(block.alt, block.src), block.caption && `*${block.caption}*`] : [];
     case "faq":
       return [heading("##", block.title), ...block.items.flatMap((item) => [heading("###", item.question), item.answer])];
     case "cta":
@@ -54,15 +61,18 @@ function blockMarkdown(block: PageBlock): string[] {
   }
 }
 
-/** The blocks as the v5 site's fields: a hero with an image becomes its landing page, the rest one Markdown body. */
-function v5Fields(title: string, blocks: PageBlock[]) {
+/**
+ * The blocks as the v5 site's fields: a hero with an image becomes its landing page, the rest one
+ * Markdown body. An older "info" page stays "info" unless it becomes a landing page.
+ */
+function v5Fields(title: string, blocks: PageBlock[], was?: Doc<"pages">["page_type"]) {
   const [first, ...rest] = blocks;
   const landing = first?.type === "hero" && first.image ? first : null;
   const parts = landing
     ? [landing.title === title ? "" : heading("#", landing.title), landing.subtitle, linksMarkdown(landing.links), ...rest.flatMap(blockMarkdown)]
     : blocks.flatMap(blockMarkdown);
   return {
-    page_type: landing ? ("landing" as const) : ("simple" as const),
+    page_type: landing ? ("landing" as const) : was === "info" ? ("info" as const) : ("simple" as const),
     markdown_content: parts.filter((part) => part.trim()).join("\n\n"),
     landing_image: landing?.image,
   };
@@ -249,7 +259,7 @@ export const publishChanges = mutation({
     const status = page.status === "archived" ? ("archived" as const) : ("published" as const);
     await ctx.db.patch(page._id, {
       ...fields,
-      ...v5Fields(fields.title, fields.blocks),
+      ...v5Fields(fields.title, fields.blocks, page.page_type),
       description: description || undefined,
       draft: undefined,
       revision,

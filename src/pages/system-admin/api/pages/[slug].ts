@@ -24,7 +24,7 @@ export const POST: APIRoute = async ({ params, request }) => {
         switch (body.intent) {
             case "save": {
                 const { intent: _, ...draft } = body;
-                result.base = await convex.mutation(api.pages.saveDraft, { secret, slug, ...draft });
+                result.base = await convex.mutation(api.pages.saveDraft, { ...draft, secret, slug });
                 break;
             }
             case "publish": {
