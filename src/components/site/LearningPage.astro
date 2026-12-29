@@ -1,12 +1,10 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
-import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 import { tagLabels } from "../../data/postTags";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
 import { postPath, publishedPosts, tagOf } from "../../lib/posts";
-import LearningArt from "./LearningArt.astro";
 
 interface Props {
     locale: Locale;
@@ -38,8 +36,7 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
                 </h2>
                 <ol class="mt-5 grid gap-x-6 gap-y-8 sm:mt-6 sm:grid-cols-2">
                     {entries.map(({ post, lesson }) => {
-                        const { title, summary, imageAlt = "" } = lesson[locale];
-                        const { image, diagram } = lesson;
+                        const { title, summary } = lesson[locale];
                         const tag = tagOf(post);
                         return (
                             <li class:list={["lesson flex min-w-0 flex-col", tag === "dev" && "lesson-dev"]}>
@@ -51,33 +48,20 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
                                     {tag && <span class="text-(--ink)">{T(tagLabels[tag])}</span>}
                                     <span class="rail h-0.5 flex-1 rounded-full bg-foreground/15" aria-hidden="true" />
                                 </p>
-                                <article class="group relative mt-3 flex-1 overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 outline-offset-4 outline-primary transition-colors duration-300 hover:border-(--ink) has-[a:focus-visible]:outline-2">
-                                    {(image || diagram) && (
-                                        <div class="plate p-1 sm:p-3">
-                                            {typeof image === "string" ? (
-                                                <img src={image} alt={imageAlt} loading="lazy" decoding="async" />
-                                            ) : image ? (
-                                                <Image src={image} alt={imageAlt} />
-                                            ) : diagram && (
-                                                <LearningArt diagram={diagram} />
-                                            )}
-                                        </div>
-                                    )}
-                                    <div class="p-4 sm:p-6">
-                                        <h3 class="text-xl leading-snug sm:text-2xl sm:leading-snug">
-                                            <a
-                                                class="flex items-start justify-between gap-3 outline-none after:absolute after:inset-0"
-                                                href={localizedPath(locale, postPath(post))}
-                                            >
-                                                <span class="min-w-0 text-balance wrap-anywhere">{title}</span>
-                                                <ArrowUpRight
-                                                    class="mt-1 size-5 shrink-0 text-(--ink) transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none"
-                                                    aria-hidden="true"
-                                                />
-                                            </a>
-                                        </h3>
-                                        <p class="mt-2 leading-relaxed text-pretty text-foreground/75">{summary}</p>
-                                    </div>
+                                <article class="group relative mt-3 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 outline-offset-4 outline-primary transition-colors duration-300 hover:border-(--ink) has-[a:focus-visible]:outline-2 sm:p-6">
+                                    <h3 class="text-xl leading-snug sm:text-2xl sm:leading-snug">
+                                        <a
+                                            class="flex items-start justify-between gap-3 outline-none after:absolute after:inset-0"
+                                            href={localizedPath(locale, postPath(post))}
+                                        >
+                                            <span class="min-w-0 text-balance wrap-anywhere">{title}</span>
+                                            <ArrowUpRight
+                                                class="mt-1 size-5 shrink-0 text-(--ink) transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transform-none"
+                                                aria-hidden="true"
+                                            />
+                                        </a>
+                                    </h3>
+                                    <p class="mt-2 leading-relaxed text-pretty text-foreground/75">{summary}</p>
                                 </article>
                             </li>
                         );
@@ -89,36 +73,21 @@ const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }
 </Layout>
 
 <style>
-    /* Blue for the home network, pink for code. LearningArt draws with the same colors. */
+    /* Blue for the home network, pink for code. */
     .lesson {
         --hue: 240;
         --ink: oklch(0.47 0.13 var(--hue));
-        --plate: oklch(0.92 0.045 var(--hue));
-        --paper: oklch(0.99 0.008 var(--hue));
     }
     .lesson-dev {
         --hue: 355;
     }
     :global(.dark) .lesson {
         --ink: oklch(0.84 0.1 var(--hue));
-        --plate: oklch(0.33 0.075 var(--hue));
-        --paper: oklch(0.25 0.055 var(--hue));
     }
     /* With two columns, the line runs across the gap to the next lesson. */
     @media (width >= 40rem) {
         .lesson:nth-child(odd):not(:last-child) .rail {
             margin-right: -0.875rem;
         }
-    }
-    .plate {
-        background: radial-gradient(color-mix(in oklab, var(--ink) 22%, transparent) 1px, transparent 1.5px)
-            center / 1.25rem 1.25rem var(--plate);
-    }
-    .plate :global(img) {
-        width: 100%;
-        height: auto;
-        aspect-ratio: 2;
-        max-height: 15rem;
-        object-fit: contain;
     }
 </style>
