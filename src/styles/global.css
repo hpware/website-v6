@@ -276,7 +276,7 @@
 ::view-transition-new(root) {
     animation: page-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-/* The navbar never animates during a navigation: the old snapshot is hidden and
+/* On ordinary navigation the navbar stays still: the old snapshot is hidden and
    the new one shown the instant the transition starts, in its settled state.
    Any morphing here (the scrolled pill ↔ full bar) reads as a flash of color
    the moment the page settles — the old page, pill included, just dissolves
@@ -297,6 +297,36 @@
         transform: translateY(10px);
     }
 }
+
+/* Switch languages in place. Reverse the slide when switching back, and
+   crossfade the translated navbar labels without moving the bar. */
+@media (prefers-reduced-motion: no-preference) {
+    .language-switching:lang(en) {
+        --language-shift: -14px;
+    }
+    .language-switching::view-transition-new(root) {
+        animation: language-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .language-switching::view-transition-old(site-navbar) {
+        animation: language-fade 200ms ease-in-out reverse both;
+    }
+    .language-switching::view-transition-new(site-navbar),
+    .language-switching[data-astro-transition-fallback="new"] main,
+    .language-switching[data-astro-transition-fallback="new"] footer {
+        animation: language-fade 200ms ease-in-out both;
+    }
+}
+@keyframes language-in {
+    from {
+        opacity: 0;
+        transform: translateX(var(--language-shift, 14px));
+    }
+}
+@keyframes language-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     @view-transition {
         navigation: none;

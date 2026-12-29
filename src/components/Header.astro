@@ -187,7 +187,11 @@ const languageUrl = localizedPath(otherLocale, translationPath);
 
     document.addEventListener("astro:before-swap", (event) => {
         if (!event.sourceElement?.matches("header a[hreflang]")) return;
-        event.viewTransition.skipTransition();
+        // The new snapshot is taken after the scroll position is restored.
+        event.newDocument.documentElement.classList.add("language-switching");
+        event.viewTransition.finished.then(() => {
+            document.documentElement.classList.remove("language-switching");
+        });
         const y = window.scrollY;
 
         // Translated text can wrap differently. Keep the nearest visible section
