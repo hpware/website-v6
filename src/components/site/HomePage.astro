@@ -5,7 +5,7 @@ import LatestCards from "../LatestCards.astro";
 import PostCard from "../PostCard.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
-import { ArrowRight, CheckIcon, CopyIcon, RefreshCw } from "@lucide/astro";
+import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
 import { preciseAge } from "../../lib/age";
 import { publishedPosts } from "../../lib/posts";
 import { Image } from "astro:assets";
@@ -114,7 +114,7 @@ const sections = [
             data-profile-pictures
             data-rise
             style="--i: 1"
-            class="group relative aspect-2/1 overflow-hidden rounded-2xl bg-foreground/5 enabled:cursor-pointer md:aspect-auto"
+            class="relative isolate aspect-2/1 overflow-hidden rounded-2xl bg-foreground/5 enabled:cursor-pointer md:aspect-auto"
             aria-label={pictures.length > 1 ? T("下一張大頭貼") : T("Howard 的大頭貼")}
             disabled={pictures.length < 2}
         >
@@ -133,12 +133,20 @@ const sections = [
                 />
             ))}
             {pictures.length > 1 && (
-                <span class="absolute right-3 bottom-3 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white tabular-nums">
-                    <span aria-live="polite" aria-atomic="true"><span data-picture-number>1</span> / {pictures.length}</span>
-                    <RefreshCw aria-hidden="true" class="size-3.5 motion-safe:transition-transform motion-safe:group-hover:rotate-45" />
+                <span class="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1.5 bg-linear-to-t from-black/40 to-transparent pt-8 pb-4" aria-hidden="true">
+                    {pictures.map((_, index) => (
+                        <span
+                            data-picture-dot
+                            data-active={index === 0 ? "" : undefined}
+                            class="size-1.5 rounded-full bg-white/55 shadow-sm shadow-black/30 motion-safe:transition-[width,background-color] motion-safe:duration-300 data-active:w-4 data-active:bg-white"
+                        ></span>
+                    ))}
                 </span>
             )}
         </button>
+        {pictures.length > 1 && (
+            <span class="sr-only" role="status" data-picture-status={T("Howard 的大頭貼")}></span>
+        )}
     </section>
 
     <!-- The photo pack is live, so the page doesn't have to wait for the database or be rebuilt. -->
@@ -208,13 +216,40 @@ const sections = [
         const profile = document.querySelector<HTMLButtonElement>("[data-profile-pictures]");
         if (profile && !profile.disabled) {
             const pictures = profile.querySelectorAll("img");
-            const number = profile.querySelector("[data-picture-number]")!;
+            const dots = profile.querySelectorAll("[data-picture-dot]");
+            const status = document.querySelector<HTMLElement>("[data-picture-status]")!;
+            const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
             let index = 0;
-            profile.addEventListener("click", () => {
-                pictures[index].hidden = true;
+            let current = pictures[0];
+            let fade: Animation | undefined;
+            profile.addEventListener("click", async () => {
                 index = (index + 1) % pictures.length;
-                pictures[index].hidden = false;
-                number.textContent = String(index + 1);
+                const next = pictures[index];
+                next.loading = "eager";
+                try {
+                    await next.decode();
+                } catch {
+                    return; // Keep the current picture if the next one fails to load.
+                }
+                if (pictures[index] !== next || current === next || !profile.isConnected) return;
+
+                fade?.finish();
+                const previous = current;
+                current = next;
+                previous.style.zIndex = "";
+                next.style.zIndex = "1";
+                next.hidden = false;
+                dots.forEach((dot, i) => dot.toggleAttribute("data-active", i === index));
+                status.textContent = `${status.dataset.pictureStatus} ${index + 1} / ${pictures.length}`;
+
+                if (!reducedMotion.matches) {
+                    fade = next.animate(
+                        [{ opacity: 0, transform: "scale(1.045)" }, { opacity: 1, transform: "scale(1)" }],
+                        { duration: 400, easing: "ease-out" },
+                    );
+                    await fade.finished;
+                }
+                if (previous !== current) previous.hidden = true;
             });
         }
 
