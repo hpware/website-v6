@@ -24,6 +24,13 @@ test("only published notes and referenced images reach master, even with other f
     const header = Buffer.from("---\ntitle: Projects\nstatus: published\n---\n");
     writeFileSync(join(dir, "src/content/contributions/projects/section.md"), header);
     git("add", "src");
+    git("commit", "-m", "Before setup");
+    git("push", "origin", "master");
+    git("update-ref", "refs/website/last", "HEAD");
+    assert.throws(() => publish(new Map(), dir, () => {}), /setup PR/);
+    mkdirSync(join(dir, "src/lib"));
+    writeFileSync(join(dir, "src/lib/websiteSchema.ts"), "// setup marker");
+    git("add", "src");
     git("commit", "-m", "Setup");
     git("push", "origin", "master");
     git("update-ref", "refs/website/last", "HEAD");
@@ -36,11 +43,13 @@ test("only published notes and referenced images reach master, even with other f
         ["Blog/personal.md", Buffer.from("secret")],
     ]);
     const run = () => publish(files, dir, () => {});
+    assert.throws(() => publish(files, dir, () => { throw new Error("Notes changed"); }), /Notes changed/);
+    assert.equal(git("--git-dir=remote.git", "rev-parse", "master"), git("rev-parse", "HEAD"));
     assert.match(run(), /Pushed/);
     assert.match(run(), /No published changes/);
     assert.equal(git("diff", "--cached", "--name-only"), "unrelated");
     const remote = (...args) => git("--git-dir=remote.git", ...args);
-    const paths = remote("ls-tree", "-r", "--name-only", "master").split("\n");
+    const paths = remote("ls-tree", "-r", "--name-only", "master", "src/content", "src/assets").split("\n");
     assert.equal(paths.length, 4);
     assert.match(paths[0], /^src\/assets\/website\/\w+\.png$/);
     assert.equal(remote("show", "master:" + paths[0]), "published");
@@ -59,6 +68,9 @@ test("only published notes and referenced images reach master, even with other f
 test("bad metadata, missing images and unsafe paths stop the batch", () => {
     for (const [name, note, message] of [
         ["Blog/demo.md", post, /Missing image/],
+        ["Food/demo.md", Buffer.from(post.toString().replace("2026-12-01", "2026-02-30")), /pubDate/],
+        [section, Buffer.from(project.toString().replace("https://", "//")), /Invalid links/],
+        ["Blog/demo.md", Buffer.from(post.toString().replace("private: omit", "tag: bad")), /Invalid tag/],
         ["Achievements/demo.md", project, /Invalid year/],
         ["Blog/..\/demo.md", post, /filename/],
         [section, Buffer.from(project.toString().replace("https://", "javascript:")), /Invalid links/],

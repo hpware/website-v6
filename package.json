@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "plugin": "tsc --noEmit -p obsidian/website-publisher && esbuild obsidian/website-publisher/main.ts --bundle --platform=browser --format=cjs --external:obsidian --outfile=obsidian/website-publisher/main.js",
+    "plugin": "tsc --noEmit -p obsidian/website-publisher && esbuild obsidian/website-publisher/main.ts --bundle --minify --platform=browser --format=cjs --external:obsidian --outfile=obsidian/website-publisher/main.js",
     "build": "astro build",
     "check": "astro check && tsc --noEmit",
     "preview": "astro preview",

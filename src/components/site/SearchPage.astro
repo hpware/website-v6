@@ -4,7 +4,7 @@ import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
 import { getAchievements } from "../../lib/achievements";
 import { contributionGroups } from "../../lib/contributions";
-import { postPath, publishedPosts, tagOf } from "../../lib/posts";
+import { postPath, postSearchText, publishedPosts } from "../../lib/posts";
 import { tryConvex } from "../../lib/tryConvex";
 import FilterList from "../FilterList.astro";
 
@@ -29,7 +29,7 @@ const groups = [
         items: posts.map((post) => ({
             title: post.data.title,
             href: postPath(post),
-            text: `${post.data.description} ${tagOf(post) ?? ""} ${post.collection === "food" ? [post.data.location, post.data.priceRange, post.data.rating].join(" ") : ""} ${post.body}`,
+            text: postSearchText(post),
         })),
     },
     {

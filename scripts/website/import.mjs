@@ -12,7 +12,7 @@ function copyFolder(source, target, depth) {
     mkdirSync(join(root, target), { recursive: true });
     for (const name of readdirSync(source).filter(name => name.endsWith(".md"))) {
         let note = readFileSync(join(source, name), "utf8");
-        if (target === "Blog" && !/^status:/m.test(note.split("\n---")[0])) {
+        if ((target === "Blog" || target === "Food") && !/^status:/m.test(note.split("\n---")[0])) {
             note = note.replace("\n---", "\nstatus: published\n---");
         }
         note = note.replace(/(?:\.\.\/){2,3}assets\/((?:blog\/|website\/)?([\w.-]+\.(?:jpe?g|png|gif|webp|avif)))/gi,
@@ -28,6 +28,7 @@ function copyFolder(source, target, depth) {
 }
 
 copyFolder("src/content/blog", "Blog", 1);
+copyFolder("src/content/food", "Food", 1);
 copyFolder("src/content/achievements", "Achievements", 1);
 for (const group of readdirSync("src/content/contributions", { withFileTypes: true })) {
     if (group.isDirectory()) copyFolder("src/content/contributions/" + group.name, "Contributions/" + group.name, 2);

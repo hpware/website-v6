@@ -11,14 +11,18 @@ function isFields(value: unknown): value is Note["fields"] {
 }
 
 export function split(text: string, parse: (yaml: string) => unknown): Note {
-    const normalized = text.replaceAll("\r\n", "\n");
-    const match = /^---\n([\s\S]*?)\n---(?:\n|$)/.exec(normalized);
-    const fields = match ? parse(match[1]) : {};
-    return { fields: isFields(fields) ? fields : {}, body: normalized.slice(match?.[0].length ?? 0) };
+    const normalized = text.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
+    if (!/^---[ \t]*\n/.test(normalized)) return { fields: {}, body: normalized };
+    const match = /^---[ \t]*\n([\s\S]*?)^---[ \t]*(?:\n|$)/m.exec(normalized);
+    if (!match) throw new Error("Unclosed YAML properties");
+    const fields = parse(match[1]);
+    return { fields: isFields(fields) ? fields : {}, body: normalized.slice(match[0].length) };
 }
 
 export function resolveImage(raw: string, note: string, paths: ReadonlySet<string>): string | undefined {
-    const target = decodeURIComponent(raw.trim().replace(/^!?\[\[([^|\]]+).*\]\]$/, "$1"));
+    const literal = raw.trim().replace(/^!?\[\[([^|\]]+).*\]\]$/, "$1");
+    let target = literal;
+    try { target = decodeURIComponent(literal); } catch { /* A pasted filename can contain a literal %. */ }
     if (!imageFile.test(target)) throw new Error("Unsupported image: " + target);
     const parts = ("Website/" + note).split("/").slice(0, -1);
     for (const part of target.split("/")) {
@@ -35,8 +39,8 @@ export function resolveImage(raw: string, note: string, paths: ReadonlySet<strin
 
 // Skip fenced blocks and inline code so image syntax in a tutorial stays literal.
 export function rewriteImages(body: string, asset: (path: string) => string) {
-    const token = /^(?:`{3,}|~{3,})[^\n]*\n[\s\S]*?^(?:`{3,}|~{3,})[ \t]*$|`+[^`\n]*`+|!\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]|!\[([^\]\n]*)\]\((<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+)\)/gm;
-    return body.replace(token, (all, wiki: string | undefined, caption: string | undefined, alt: string | undefined, link: string) => {
+    const token = /^(?: {0,3}(`{3,}|~{3,})[^\n]*(?:\n|$))[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))|`+[^`\n]*`+|!\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]|!\[([^\]\n]*)\]\((<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+)\)/gm;
+    return body.replace(token, (all, _fence: string | undefined, wiki: string | undefined, caption: string | undefined, alt: string | undefined, link: string) => {
         if (!wiki && !link) return all;
         const path = wiki ?? link.replace(/^<|>$/g, "").replace(/\s+"[^"]*"$/, "");
         if (/^(https?:\/\/|\/)/i.test(path)) return all;
@@ -48,7 +52,7 @@ export function rewriteImages(body: string, asset: (path: string) => string) {
 export function references(name: string, { fields, body }: Note) {
     const paths: string[] = [];
     if (fields?.status === "published") {
-        if (name.startsWith("Blog/") && fields.heroImage) {
+        if ((name.startsWith("Blog/") || name.startsWith("Food/")) && fields.heroImage) {
             if (typeof fields.heroImage !== "string") throw new Error("Set heroImage to an image path in " + name);
             paths.push(fields.heroImage);
         }

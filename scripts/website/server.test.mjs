@@ -21,6 +21,8 @@ test("the publisher requires login and a matching snapshot before pushing to its
     const projects = "src/content/contributions/projects";
     mkdirSync(join(dir, projects), { recursive: true });
     writeFileSync(join(dir, projects, "section.md"), "---\ntitle: Projects\nstatus: published\n---\n");
+    mkdirSync(join(dir, "src/lib"));
+    writeFileSync(join(dir, "src/lib/websiteSchema.ts"), "// setup marker");
     git("add", "src");
     git("commit", "-m", "Setup");
     git("push", "origin", "master");
@@ -34,6 +36,14 @@ test("the publisher requires login and a matching snapshot before pushing to its
     const achievement = join(root, "Achievements/first.md");
     const fields = "---\ntitle: First place\nyear: 2026\nicon: trophy\nstatus: ";
     writeFileSync(achievement, fields + "draft\n---\nPrivate");
+    mkdirSync(join(root, "Food"));
+    const food = join(root, "Food/meal.md");
+    const review = '---\ntitle: 午餐\ndescription: Nice\npubDate: 2026-12-29\nlocation: 台北\nrating: 0\npriceRange: "$"\nheroImage: "[[award.png]]"\nstatus: published\n---\n![[award.png]]';
+    writeFileSync(food, review);
+    mkdirSync(join(root, "Contributions/projects"));
+    writeFileSync(join(root, "Contributions/projects/section.md"), "---\ntitle: Projects\nstatus: published\n---\n");
+    writeFileSync(join(root, "Contributions/projects/active.md"),
+        "---\ntitle: Active\nstatus: published\ncategories: [Working on]\nlinks: [Website | /pages/p0code]\n---\n");
     const stale = snapshot(root).digest;
     writeFileSync(achievement, fields + "published\n---\n![[award.png]]");
     writeFileSync(join(root, "award.png"), "certificate");
@@ -61,6 +71,11 @@ test("the publisher requires login and a matching snapshot before pushing to its
     assert.equal(pushed.status, 200);
     assert.match((await pushed.json()).message, /Pushed/);
     assert.match(git("--git-dir=remote.git", "show", "master:src/content/blog/test.md"), /Demo/);
+    const meal = git("--git-dir=remote.git", "show", "master:src/content/food/meal.md");
+    assert.match(meal, /location: 台北/);
+    assert.match(meal, /rating: 0/);
+    assert.match(meal, /heroImage: .*website\/[a-f0-9]{64}\.png/);
+    assert.match(git("--git-dir=remote.git", "show", "master:src/content/contributions/projects/active.md"), /Website \| \/pages\/p0code/);
     const remoteNote = "master:src/content/achievements/first.md";
     const published = git("--git-dir=remote.git", "show", remoteNote);
     assert.match(published, /First place/);
@@ -68,6 +83,14 @@ test("the publisher requires login and a matching snapshot before pushing to its
     assert.equal((await (await post("/publish", { digest }, token)).json()).message, "No published changes.");
 
     const publishLatest = () => post("/publish", { digest: snapshot(root).digest }, token);
+    writeFileSync(food, review.replace("rating: 0", "rating: 6"));
+    assert.equal((await publishLatest()).status, 422);
+    writeFileSync(food, review.replace("published", "draft"));
+    const duplicate = join(root, "Blog/meal.md");
+    writeFileSync(duplicate, review);
+    assert.match((await (await publishLatest()).json()).message, /share a URL/);
+    assert.equal(git("--git-dir=remote.git", "show", "master:src/content/food/meal.md"), meal);
+    rmSync(duplicate);
     writeFileSync(achievement, fields + "draft\n---\nPrivate");
     assert.equal((await publishLatest()).status, 200);
     assert.equal(git("--git-dir=remote.git", "show", remoteNote), published);

@@ -1,11 +1,13 @@
-import { z } from "zod";
+import * as z from "zod";
+
+const postDate = z.union([z.date(), z.iso.date(), z.iso.datetime({ offset: true })]).pipe(z.coerce.date());
 
 export const blogFields = z.object({
     title: z.string().trim().min(1),
     description: z.string(),
     tag: z.enum(["homelab", "security", "dev", "life", "food"]).optional(),
-    pubDate: z.coerce.date(),
-    updatedDate: z.coerce.date().optional(),
+    pubDate: postDate,
+    updatedDate: postDate.optional(),
     author: z.string().optional(),
     status: z.enum(["draft", "published", "archived"]).default("published"),
     uuid: z.string().optional(),
@@ -17,11 +19,16 @@ export const foodFields = blogFields.omit({ tag: true }).extend({
     location: z.string().optional(),
 });
 
+function validWebUrl(url: string) {
+    if (!/^https?:\/\//i.test(url)) return false;
+    try { new URL(url); return true; } catch { return false; }
+}
+
 const link = z.string().transform((line, ctx) => {
     const [label, ...parts] = line.split("|");
     const url = parts.join("|").trim();
     const relative = /^\/(?![\/\\])/.test(url) && !/[\s\\]/.test(url);
-    if (!label.trim() || (!relative && (!/^https?:\/\//i.test(url) || !URL.canParse(url)))) {
+    if (!label.trim() || (!relative && !validWebUrl(url))) {
         ctx.addIssue({ code: "custom", message: "Use Label | https://example.com" });
         return z.NEVER;
     }
@@ -45,3 +52,7 @@ export const achievementFields = z.object({
     order: z.number().default(0),
     status: z.enum(["draft", "published", "archived"]).default("draft"),
 });
+
+export const websiteSchemas = {
+    Blog: blogFields, Food: foodFields, Contributions: contributionFields, Achievements: achievementFields,
+};

@@ -3,8 +3,9 @@ import { existsSync, readdirSync, readFileSync, lstatSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { parse, stringify } from "yaml";
-import { achievementFields, blogFields, contributionFields } from "../../src/lib/websiteSchema.ts";
+import { websiteSchemas } from "../../src/lib/websiteSchema.ts";
 
+import { folderOf, folders, safeName } from "../../obsidian/website-publisher/collections.ts";
 import { imageFile, references, resolveImage, rewriteImages, split as parseNote } from "../../obsidian/website-publisher/images.ts";
 
 const hash = data => createHash("sha256").update(data).digest("hex");
@@ -27,9 +28,9 @@ export function snapshot(root) {
             files.set(name, readFileSync(join(root, name)));
         }
     }
-    folder("Blog");
-    if (existsSync(join(root, "Achievements"))) folder("Achievements");
-    folder("Contributions", true);
+    for (const name of folders) {
+        if (existsSync(join(root, name))) folder(name, name === "Contributions");
+    }
     const vault = dirname(root);
     const images = new Set();
     function index(dir) {
@@ -40,9 +41,13 @@ export function snapshot(root) {
             else if (item.isFile() && imageFile.test(path)) images.add(path);
         }
     }
-    index("");
-    for (const [name, bytes] of [...files]) {
-        for (const raw of references(name, split(bytes))) {
+    const notes = [...files].map(([name, bytes]) => {
+        try { return [name, references(name, split(bytes))]; }
+        catch (error) { throw new Error(name + " — " + error.message, { cause: error }); }
+    });
+    if (notes.some(([, refs]) => refs.length)) index("");
+    for (const [name, refs] of notes) {
+        for (const raw of refs) {
             const path = resolveImage(raw, name, images);
             if (path && !files.has("@" + path)) files.set("@" + path, readFileSync(join(vault, path)));
         }
@@ -52,19 +57,22 @@ export function snapshot(root) {
 }
 
 // Only explicit publication can add content. Only explicit archival can remove it.
-export function changes(files, existing) {
+export function changes(files, existing, exists = path => Boolean(existing(path))) {
     const edits = new Map();
     const images = new Set([...files.keys()].filter(key => key.startsWith("@")).map(key => key.slice(1)));
     const sections = new Set();
     const needed = new Set();
+    const assets = new Map();
+    const posts = new Set();
     for (const [name, bytes] of files) {
         if (name.startsWith("@")) continue;
         try {
             const { fields, body } = split(bytes);
             if (fields?.status == null || fields.status === "draft") continue;
-            const blog = name.startsWith("Blog/");
-            const contribution = name.startsWith("Contributions/");
-            if (!/^(?:Blog|Achievements|Contributions\/[a-z0-9][a-z0-9_-]*)\/[a-z0-9][a-z0-9_-]*\.md$/.test(name))
+            const folder = folderOf(name);
+            const post = folder === "Blog" || folder === "Food";
+            const contribution = folder === "Contributions";
+            if (!folder || !safeName.test(name.slice(name.indexOf("/") + 1)))
                 throw new Error("Use lowercase letters, numbers, hyphens or underscores in the filename.");
             const path = "src/content/" + name[0].toLowerCase() + name.slice(1);
             const previous = existing(path);
@@ -72,7 +80,12 @@ export function changes(files, existing) {
                 if (previous) edits.set(path, null);
                 continue;
             }
-            const schema = contribution ? contributionFields : blog ? blogFields : achievementFields;
+            const schema = websiteSchemas[folder];
+            if (post) {
+                const slug = name.split("/")[1];
+                if (posts.has(slug)) throw new Error("Blog and Food share a URL. Rename one copy of " + slug);
+                posts.add(slug);
+            }
             const valid = schema.safeParse(fields);
             if (!valid.success) throw new Error("Invalid " + valid.error.issues.map(i => i.path.join(".")).join(", "));
             if (contribution) {
@@ -84,6 +97,7 @@ export function changes(files, existing) {
             function asset(raw) {
                 const path = resolveImage(raw, name, images);
                 if (!path) throw new Error("Missing image: " + raw);
+                if (assets.has(path)) return assets.get(path);
                 const content = files.get("@" + path);
                 const file = path.split("/").pop();
                 if (/^[\w.-]+$/.test(file)) {
@@ -93,15 +107,16 @@ export function changes(files, existing) {
                     }
                 }
                 const dest = "website/" + hash(content) + "." + file.split(".").pop().toLowerCase();
-                if (!existing("src/assets/" + dest)) edits.set("src/assets/" + dest, content);
+                assets.set(path, dest);
+                if (!exists("src/assets/" + dest)) edits.set("src/assets/" + dest, content);
                 return dest;
             }
             const prefix = contribution ? "../../../assets/" : "../../assets/";
-            if (blog && fields.heroImage) data.heroImage = prefix + asset(fields.heroImage);
+            if (post && fields.heroImage) data.heroImage = prefix + asset(fields.heroImage);
             const markdown = rewriteImages(body, raw => prefix + asset(raw));
             if (previous) {
                 const old = split(previous);
-                if (blog) old.fields.status ??= "published";
+                if (post) old.fields.status ??= "published";
                 if (old.body === markdown && isDeepStrictEqual(old.fields, data)) continue;
             }
             edits.set(path, Buffer.from("---\n" + stringify(data, { lineWidth: 0 }) + "---\n" + markdown));
