@@ -2,7 +2,6 @@ import { optionalText, requireHttpUrl, text } from "./utils";
 
 const PAGE_TYPES = ["simple", "info", "landing"] as const;
 
-/** Reads and checks the fields from PageFields.astro. */
 export function readPageForm(form: FormData) {
     const title = text(form, "title");
     const markdown_content = text(form, "markdown_content");

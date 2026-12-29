@@ -1,12 +1,12 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
-import { extname, join, relative, sep } from "node:path";
+import { extname, join, relative } from "node:path";
 
 const root = process.cwd();
 const sourceRoot = join(root, "src");
 const dictionaryPath = join(sourceRoot, "locales", "en", "ui.json");
 const sourceExtensions = new Set([".astro", ".ts", ".tsx"]);
 const ignoredDirectories = new Set(["content", "data", "locales"]);
-const callPattern = /\bT\(\s*"((?:\\.|[^"\\])*)"(?:\s*,\s*"(default|short)")?\s*\)/g;
+const callPattern = /\bT\(\s*"((?:\\.|[^"\\])*)"(?:\s*,\s*"(default|short)")?\s*,?\s*\)/g;
 
 async function collectSourceFiles(directory) {
     const entries = await readdir(directory, { withFileTypes: true });
@@ -14,11 +14,8 @@ async function collectSourceFiles(directory) {
 
     for (const entry of entries) {
         const path = join(directory, entry.name);
-        const relativePath = relative(sourceRoot, path);
-        const topLevelDirectory = relativePath.split(sep)[0];
-
         if (entry.isDirectory()) {
-            if (!ignoredDirectories.has(topLevelDirectory)) {
+            if (directory !== sourceRoot || !ignoredDirectories.has(entry.name)) {
                 files.push(...await collectSourceFiles(path));
             }
             continue;

@@ -298,8 +298,8 @@ const metaRunning = pack.meta_job?.status === "running";
     const addSubmit = document.querySelector<HTMLButtonElement>("[data-add-photos-submit]");
     const textarea = addForm?.querySelector("textarea");
     if (addForm && addSubmit && textarea) {
-        bindFileUpload((uploaded, status) => {
-            textarea.value = uploaded.map((file) => file.publicUrl).join("\n");
+        bindFileUpload((urls, status) => {
+            textarea.value = urls.join("\n");
             status.textContent = "Uploaded, adding to the pack...";
             addForm.requestSubmit(addSubmit);
         });

@@ -152,8 +152,6 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
             if (cleaned && cleaned !== videoInput.value.trim()) videoInput.value = cleaned;
         };
 
-        // Shows the account the link names (instagram.com/user/reel/…, a
-        // profile link) when the account field is empty.
         const updateDetected = () => {
             const parsed = parseInstagramInput(videoInput.value);
             detected.textContent =
@@ -162,8 +160,6 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
                     : "";
         };
 
-        // A profile link / @handle pasted in the account field is tidied to
-        // the bare username.
         const tidyHandle = () => {
             const parsed = parseInstagramInput(handleInput.value);
             if (parsed.kind === "handle") handleInput.value = parsed.handle;
@@ -270,8 +266,8 @@ const shortcutPrefix = `${new URL(localizedPath(locale, "/slopblock/submit"), As
 
     const copyButton = document.querySelector<HTMLButtonElement>("[data-slop-copy]");
     const shortcutUrl = document.querySelector<HTMLElement>("[data-slop-shortcut-url]");
+    const label = copyButton?.textContent ?? "";
     copyButton?.addEventListener("click", async () => {
-        const label = copyButton.textContent ?? "";
         try {
             await navigator.clipboard.writeText(shortcutUrl?.textContent?.trim() ?? "");
             copyButton.textContent = copyButton.dataset.copiedLabel ?? label;

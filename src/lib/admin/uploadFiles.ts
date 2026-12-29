@@ -1,9 +1,7 @@
 // Browser helper: asks the server to sign uploads, then PUTs each file straight to S3.
 import { postJson } from "./postJson";
 
-export type Uploaded = { key: string; publicUrl: string; name: string };
-
-type SignedUpload = { key: string; uploadUrl: string; publicUrl: string };
+type SignedUpload = { uploadUrl: string; publicUrl: string };
 
 // Enough for sharp fullscreen viewing; the site shows photos at 1600px at most.
 const MAX_IMAGE_EDGE = 2560;
@@ -54,7 +52,7 @@ async function shrinkImage(file: File) {
     }
 }
 
-export function bindFileUpload(onUploaded: (files: Uploaded[], status: HTMLElement) => void) {
+export function bindFileUpload(onUploaded: (urls: string[], status: HTMLElement) => void) {
     const card = document.querySelector<HTMLElement>("[data-upload]");
     const input = card?.querySelector<HTMLInputElement>("[data-upload-input]");
     const status = card?.querySelector<HTMLElement>("[data-upload-status]");
@@ -81,7 +79,7 @@ async function uploadFiles(
     selected: File[],
     prefix: string,
     onProgress?: (message: string) => void,
-): Promise<Uploaded[]> {
+): Promise<string[]> {
     // One at a time, since decoding several large photos at once uses a lot of memory.
     const files: File[] = [];
     for (const [index, file] of selected.entries()) {
@@ -96,7 +94,7 @@ export async function uploadOriginalFiles(
     files: File[],
     prefix: string,
     onProgress?: (message: string) => void,
-): Promise<Uploaded[]> {
+): Promise<string[]> {
     const signed = await postJson<SignedUpload[]>("/system-admin/api/uploads", {
         prefix,
         files: files.map((file) => ({ name: file.name, type: file.type })),
@@ -117,7 +115,7 @@ export async function uploadOriginalFiles(
                 throw new Error(`Uploading ${file.name} failed${response ? ` (${response.status})` : ""}. Is CORS set up on the bucket?`);
             }
             onProgress?.(`Uploading ${++done} / ${files.length}...`);
-            return { key: upload.key, publicUrl: upload.publicUrl, name: file.name };
+            return upload.publicUrl;
         }),
     );
 }

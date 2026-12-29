@@ -90,7 +90,6 @@ export function takeToast(cookies: AstroCookies) {
     return toast;
 }
 
-/** Compares the SHA-512 of the given password with ADMIN_PASSWORD_SHA512. */
 export function checkPassword(password: string) {
     if (!ADMIN_PASSWORD_SHA512) return false;
     const hash = createHash("sha512").update(password).digest("hex");

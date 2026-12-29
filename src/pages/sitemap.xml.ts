@@ -24,7 +24,7 @@ function xmlEscape(value: string) {
 function renderSitemap(entries: SitemapEntry[]) {
   const urls = entries
     .map((entry) => {
-      const lastmod = entry.lastmod
+      const lastmod = entry.lastmod && Number.isFinite(entry.lastmod.getTime())
         ? `<lastmod>${entry.lastmod.toISOString()}</lastmod>`
         : "";
       const changefreq = entry.changefreq

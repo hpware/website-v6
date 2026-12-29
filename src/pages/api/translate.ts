@@ -11,7 +11,8 @@ import {
 // GET  /api/translate?collection=blog&slug=...&locale=en  → the translation (or its status)
 // POST /api/translate  { collection, slug, locale }       → starts translating, then the same as GET
 
-function parse(input: { collection?: unknown; slug?: unknown; locale?: unknown }) {
+function parse(input: { collection?: unknown; slug?: unknown; locale?: unknown } | null) {
+    if (!input) return undefined;
     const { collection, slug, locale } = input;
     if (
         !translatableCollections.includes(collection as TranslatableCollection) ||

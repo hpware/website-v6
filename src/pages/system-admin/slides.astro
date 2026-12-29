@@ -98,8 +98,8 @@ const field = (name: "title" | "description" | "date" | "url") =>
         input.disabled = submit.disabled = url.readOnly = true;
         status.textContent = "Uploading…";
         try {
-            const [uploaded] = await uploadOriginalFiles([file], "slides");
-            url.value = uploaded.publicUrl;
+            const [publicUrl] = await uploadOriginalFiles([file], "slides");
+            url.value = publicUrl;
             status.textContent = "Uploaded. Publish to put it on the site.";
         } catch (error) {
             status.textContent = error instanceof Error ? error.message : "Upload failed.";

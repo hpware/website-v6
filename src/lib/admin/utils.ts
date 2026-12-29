@@ -1,3 +1,4 @@
+import type { APIContext, APIRoute } from "astro";
 import { ConvexError } from "convex/values";
 import { ADMIN_API_SECRET } from "astro:env/server";
 
@@ -13,6 +14,16 @@ export function errorMessage(error: unknown) {
         return error.data;
     }
     return error instanceof Error ? error.message : String(error);
+}
+
+export function jsonRoute(handler: (context: APIContext) => Promise<unknown>): APIRoute {
+    return async (context) => {
+        try {
+            return Response.json(await handler(context));
+        } catch (error) {
+            return Response.json({ error: errorMessage(error) }, { status: 400 });
+        }
+    };
 }
 
 // Admin dates are shown in the owner's timezone (Asia/Taipei), not UTC — a
