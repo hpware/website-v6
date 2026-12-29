@@ -106,14 +106,14 @@ export default function PhotoAlbum({ photos, labels }: Props) {
 
     return (
         <>
-            <div className="mt-6 grid grid-cols-3 gap-1 sm:grid-cols-4 lg:grid-cols-5">
+            <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 sm:grid-cols-4 lg:grid-cols-5">
                 {photos.map((photo, index) => (
                     <button
                         type="button"
                         key={`${photo.src}-${index}`}
                         onClick={(event) => view(index, event.currentTarget)}
                         aria-label={photo.alt ?? `${index + 1} / ${photos.length}`}
-                        className="photo-pack-thumb aspect-square cursor-pointer overflow-hidden rounded-md bg-gray-500/20 transition-[scale] duration-200 active:scale-95 motion-reduce:transition-none"
+                        className="photo-pack-thumb aspect-square cursor-pointer overflow-hidden rounded-2xl bg-foreground/5 transition-[scale] duration-200 active:scale-95 motion-reduce:transition-none"
                         style={{ "--i": index } as CSSProperties}
                     >
                         <img

@@ -24,32 +24,35 @@ const packs = await Promise.all(
     title={T("圖片")}
     description={T("一包一包的照片，點開來看看。")}
 >
-    <div class="mx-auto max-w-5xl pb-16">
-        <h1 class="text-2xl">{T("圖片")}</h1>
-        <p class="opacity-70">{T("一包一包的照片，點開來看看。")}</p>
+    <div class="mx-auto max-w-6xl">
+        <header class="panel">
+            <h1 class="page-title">{T("圖片包")}</h1>
+            <p class="mt-2 text-muted-foreground">{T("一包一包的照片，點開來看看。")}</p>
+        </header>
         {
             packs.length === 0 ? (
                 <p class="mt-8 text-center opacity-70">
                     {T("目前還沒有圖片包。")}
                 </p>
             ) : (
-                <ul class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+                <ul class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
                     {packs.map((pack, index) => (
                         <li class="photo-pack-thumb" style={`--i: ${index}`}>
                             <a
                                 href={localizedPath(locale, `/photos/${encodeURIComponent(pack.id)}/`)}
-                                class="relative block aspect-square overflow-hidden rounded-2xl bg-gray-500/20 shadow-md transition-transform duration-300 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none"
+                                class="panel pack-cover group block active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none"
                             >
                                 <img
                                     src={pack.coverSrc}
                                     alt=""
                                     loading="lazy"
-                                    class="size-full object-cover"
+                                    class="aspect-square w-full rounded-2xl object-cover"
                                 />
-                                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-3 pt-10">
-                                    <span class="line-clamp-2 font-bold text-white drop-shadow">
-                                        {pack.title}
-                                    </span>
+                                <div class="px-1 pt-3 pb-1 sm:px-2">
+                                    <h2 class="truncate group-hover:text-primary">{pack.title}</h2>
+                                    <p class="mt-1 text-xs text-muted-foreground">
+                                        {T("{count} 張照片").replace("{count}", String(pack.photos.length))}
+                                    </p>
                                 </div>
                             </a>
                         </li>

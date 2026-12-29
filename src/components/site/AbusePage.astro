@@ -14,9 +14,9 @@ const T = createTranslator(locale);
 
 <Layout locale={locale} translationPath="/abuse/" title={T("檢舉濫用行為")} description={T("透過電子郵件檢舉服務濫用行為。")}>
     <div
-        class="absolute inset-0 flex flex-col items-center justify-center space-y-3 text-center"
+        class="panel mx-auto flex min-h-80 max-w-2xl flex-col items-center justify-center gap-4 text-center"
     >
-        <h1 class="text-6xl">{T("檢舉濫用行為")}</h1>
+        <h1 class="page-title">{T("檢舉濫用行為")}</h1>
         <div class="mt-1 flex flex-col space-x-2 md:flex-row">
             <Link
                 href="mailto:hlabuse@yhw.tw"
@@ -25,10 +25,8 @@ const T = createTranslator(locale);
                 <AtSign
                     class="transition-all duration-300 group-hover:-rotate-5 group-hover:scale-110"
                 />
-                <span class="pl-2">Email</span>
+                <span class="pl-2">hlabuse@yhw.tw</span>
             </Link>
         </div>
     </div>
-
-    <div class="min-h-screen"></div>
 </Layout>

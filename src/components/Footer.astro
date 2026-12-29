@@ -1,10 +1,7 @@
 ---
-import { Image } from "astro:assets";
-import { Languages } from "@lucide/astro";
-import ProfileImage from "../assets/pfp.jpg";
+import { Check, Copy, Languages, Terminal } from "@lucide/astro";
 import { SITE_NAME } from "../consts";
 import Link from "./Link.astro";
-import SearchInput from "./SearchInput.astro";
 import Socials from "./Socials.tsx";
 import {
     createTranslator,
@@ -63,94 +60,43 @@ const linkColumns = [
 ];
 ---
 
-<footer class="relative inset-x-0 bottom-0 mt-16">
-    <hr class="m-auto w-[calc(100%-30px)] flex-wrap bg-black/50 text-center dark:bg-white/50" />
-
-    <div class="mt-4 mb-2 flex flex-row flex-wrap justify-center gap-2 p-1 align-middle">
-        <section class="m-2 flex w-full flex-col p-2 md:w-[calc(50%-30px)] md:pl-12">
-            <Image
-                src={ProfileImage}
-                width={60}
-                height={60}
-                densities={[1, 2]}
-                format="webp"
-                quality="mid"
-                alt={T("Howard 的大頭貼")}
-                draggable="false"
-                loading="lazy"
-                decoding="async"
-                class="rounded"
-            />
-            <span class="text-xl">Howard</span>
-            <span class="text-sm">
-                <i>
-                    {T(
-                        "Take risks in life. Your great-great-great-grandchildren won't remember you, so why not try, take a few risks, and learn even more? ",
-                    )}
-                </i>
-            </span>
-            <Socials />
-            <form action={localizedPath(locale, "/search/")} class="mt-4 max-w-sm">
-                <SearchInput label={T("搜尋整個網站")} />
-            </form>
-
-            <div class="mt-auto pt-6">
-                <Link
-                    id="language-switcher"
-                    href={`${languageUrl}#language-switcher`}
-                    lang={otherLocale}
-                    hreflang={otherLocale}
-                    aria-label={`${T("語言")}: ${languageLabel}`}
-                    class="w-fit text-sm"
-                >
-                    <Languages
-                        aria-hidden="true"
-                        class="mr-2 size-4 text-muted-foreground"
-                    />
-                    {languageLabel}
-                </Link>
-            </div>
-        </section>
-
-        <section class="m-2 flex w-full flex-col p-2 md:w-[calc(50%-30px)]">
-            <h2 class="m-2 text-xl">
-                <i>{T("連結")}</i>
-            </h2>
-            <div class="ml-4 flex flex-col md:flex-row">
-                {linkColumns.map((column, index) => (
-                    <div
-                        class={`flex flex-col gap-2 ${index === 1 ? "mt-4 md:mt-0 md:ml-12" : "mr-12"}`}
-                    >
-                        {column.map((item) => (
-                            <Link
-                                href={item.href}
-                                class="flex w-fit flex-row items-center transition-all duration-300 hover:text-gray-600/50 dark:hover:text-gray-300/50"
-                            >
-                                {item.name}
-                            </Link>
-                        ))}
-                    </div>
-                ))}
-            </div>
-        </section>
+<footer class="site-footer">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <Socials />
+        <button class="ssh-copy" type="button" aria-label={T("複製指令")} data-ssh-copy>
+            <Terminal size={16} aria-hidden="true" />
+            <code data-ssh-command>ssh t.yuanhau.com</code>
+            <Copy size={15} aria-hidden="true" data-copy-icon />
+            <Check size={15} aria-hidden="true" class="hidden text-primary" data-copied-icon />
+        </button>
     </div>
-
-    <div class="flex flex-col">
-        <div class="p-4 text-center text-gray-600 md:text-right dark:text-gray-500">
-            &copy; {today.getFullYear()}
-            &nbsp;{SITE_NAME} || {T("此網站採用")}
-            &nbsp;
-            <Link href="https://creativecommons.org/licenses/by-sa/4.0/">
-                CC BY-SA 4.0
-            </Link>
-            &nbsp;
-            {T("授權條款釋出。")} v6
+    {linkColumns.map((column) => (
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+            {column.map((item) => <Link href={item.href}>{item.name}</Link>)}
         </div>
+    ))}
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <span>© {today.getFullYear()} {SITE_NAME} · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span>
+        <a id="language-switcher" class="flex items-center gap-2" href={languageUrl} lang={otherLocale} hreflang={otherLocale}>
+            <Languages size={16} aria-hidden="true" /> {languageLabel}
+        </a>
     </div>
 </footer>
 
-<style is:global>
-    html:has(#language-switcher:target) {
-        scroll-behavior: auto;
-    }
-</style>
+<script>
+    const copyButton = document.querySelector("[data-ssh-copy]");
+    const command = document.querySelector("[data-ssh-command]");
+    const copyIcon = document.querySelector("[data-copy-icon]");
+    const copiedIcon = document.querySelector("[data-copied-icon]");
+
+    copyButton?.addEventListener("click", async () => {
+        if (!(command instanceof HTMLElement)) return;
+        await navigator.clipboard.writeText(command.textContent?.trim() ?? "");
+        copyIcon?.classList.add("hidden");
+        copiedIcon?.classList.remove("hidden");
+        window.setTimeout(() => {
+            copyIcon?.classList.remove("hidden");
+            copiedIcon?.classList.add("hidden");
+        }, 1500);
+    });
+</script>

@@ -13,10 +13,10 @@ const T = createTranslator(locale);
 
 <Layout locale={locale} translationPath="/404/" title={T("404 找不到頁面")}>
     <div
-        class="absolute inset-0 flex flex-col items-center justify-center text-center"
+        class="panel mx-auto flex min-h-80 max-w-2xl flex-col items-center justify-center gap-3 text-center"
     >
-        <TriangleAlert class="h-24 w-24 text-red-600" />
-        <h1 class="text-4xl">{T("404 找不到頁面")}</h1>
+        <TriangleAlert class="size-12 text-primary" />
+        <h1 class="page-title">{T("404 找不到頁面")}</h1>
         <p>{T("抱歉，您要找的頁面不存在。")}</p>
         <p>
             <a

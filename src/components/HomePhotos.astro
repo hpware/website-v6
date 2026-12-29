@@ -1,8 +1,7 @@
 ---
-import { api } from "../../convex/_generated/api";
+import { getPhotoPacks } from "../lib/photoPacks";
 import { createTranslator, localizedPath, type Locale } from "../i18n";
 import { coverUrl } from "../lib/photoUrl";
-import { tryConvex } from "../lib/tryConvex";
 
 interface Props {
     locale: Locale;
@@ -10,38 +9,27 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const packs = await tryConvex((convex) => convex.query(api.galleries.listPublishedWithImages, {}));
-const pack = packs?.find((pack) => pack.images.length > 0);
-
-// Without a local Convex deployment, link to the public album on yuanhau.com.
-const sample = [
-    "my6wg9ur-img-0874", "mx2om8xj-img-0622", "mx46qrjh-img-0671", "my6wg9ur-img-0914",
-    "my6wg9ur-img-0942", "my6wg9ur-img-0957", "my6wg9ur-img-0802",
-].map((file) => `https://images-v6.yuanhau.com/photos/korea-2026/${file}.jpg`);
-const useSample = !import.meta.env.PUBLIC_CONVEX_URL;
-const photos = pack
-    ? [pack.index_image || pack.images[0].image_url, ...pack.images.map((image) => image.image_url)]
-    : useSample ? sample : [];
-const previews = await Promise.all([...new Set(photos)].slice(0, 7).map(async (url, i) => {
-    const src = await coverUrl(url, i === 0 || useSample ? 400 : 160);
-    return pack ? src : new URL(src, Astro.site).href;
-}));
-const album = localizedPath(locale, `/photos/${encodeURIComponent(pack?.slug ?? "korea-2026")}/`);
+const [pack] = await getPhotoPacks();
+const photos = pack?.photos.map(({ src }) => src) ?? [];
+if (pack?.cover) photos.unshift(pack.cover);
+const previews = await Promise.all(
+    [...new Set(photos)].slice(0, 7).map((url, i) => coverUrl(url, i === 0 ? 400 : 160)),
+);
 ---
 
-{previews.length === 0 ? (
+{!pack ? (
     <a class="tile wide justify-center" href={localizedPath(locale, "/photos/")}>
         <h2>{T("圖片包")}</h2>
         <p class="caption">{T("一包一包的照片，點開來看看。")}</p>
     </a>
 ) : (
-    <a class="tile wide album" href={pack ? album : new URL(album, Astro.site)}>
+    <a class="tile wide album" href={localizedPath(locale, `/photos/${encodeURIComponent(pack.id)}/`)}>
         <div class="photo-stack">
             <img src={previews[0]} alt="" width="400" height="400" loading="eager" />
         </div>
         <div class="flex min-w-0 flex-col">
-            <h2 class="truncate">{pack?.name ?? T("韓國")}</h2>
-            <span class="caption">{pack ? T("{count} 張照片").replace("{count}", String(pack.images.length)) : "2026"}</span>
+            <h2 class="truncate">{pack.title}</h2>
+            <span class="caption">{T("{count} 張照片").replace("{count}", String(pack.photos.length))}</span>
             <div class="thumbnails">
                 {previews.slice(1).map((src) => <img src={src} alt="" width="120" height="120" />)}
             </div>

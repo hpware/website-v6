@@ -92,7 +92,7 @@ export default function MonthlyChart({ months, locale, labels }: Props) {
                                         ))}
                                     {index === peakIndex && (
                                         <span
-                                            className="absolute left-1/2 -translate-x-1/2 -translate-y-full pb-1 text-xs whitespace-nowrap"
+                                            className={`absolute -translate-y-full pb-1 text-xs whitespace-nowrap ${index < months.length / 2 ? "left-0" : "right-0"}`}
                                             style={{ bottom: `${(peak / top) * 100}%` }}
                                         >
                                             {formats.usd.format(peak)}
@@ -108,11 +108,14 @@ export default function MonthlyChart({ months, locale, labels }: Props) {
                             const date = new Date(`${month.month}-01`);
                             const show = index === 0 || date.getUTCMonth() % 3 === 0;
                             return (
-                                <span key={month.month} className="flex-1 overflow-visible whitespace-nowrap">
-                                    {show &&
-                                        (date.getUTCMonth() === 0 || index === 0
-                                            ? date.getUTCFullYear()
-                                            : formats.monthShort.format(date))}
+                                <span key={month.month} className="min-w-0 flex-1 whitespace-nowrap">
+                                    {show && (
+                                        <span className={index > 0 && date.getUTCMonth() % 6 !== 0 ? "hidden sm:inline" : ""}>
+                                            {date.getUTCMonth() === 0 || index === 0
+                                                ? date.getUTCFullYear()
+                                                : formats.monthShort.format(date)}
+                                        </span>
+                                    )}
                                 </span>
                             );
                         })}

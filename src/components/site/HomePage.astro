@@ -1,5 +1,5 @@
 ---
-import { CheckIcon, CopyIcon, Search, Terminal } from "@lucide/astro";
+import { Search } from "@lucide/astro";
 import { Image } from "astro:assets";
 import ProfilePicture from "../../assets/pfp.jpg";
 import contributions from "../../data/contributions.json";
@@ -12,7 +12,6 @@ import AchievementsTimeline from "../AchievementsTimeline.astro";
 import HomeActivity from "../HomeActivity.astro";
 import HomePhotos from "../HomePhotos.astro";
 import Socials from "../Socials";
-import ThemeToggle from "../ThemeToggle.astro";
 
 interface Props {
     locale: Locale;
@@ -21,8 +20,6 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const path = (url: string) => localizedPath(locale, url);
-const other = locale === "en" ? "zh-TW" : "en";
-const photosPath = path("/photos/");
 const posts = (await publishedPosts()).slice(0, 5);
 const projects = contributions.find(({ id }) => id === "projects")?.items ?? [];
 const days = daysAlive();
@@ -31,32 +28,9 @@ const yearCells = Math.ceil(Number(age) / 30) * 30;
 const taipeiTime = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit",
 }).format(new Date());
-
-// Each wheel is 0-9 plus a second 0, so 9 → 0 can keep rolling forward.
-const wheelDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-const wheelOffset = (position: string) =>
-    `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
 ---
 
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
-    <header slot="header" class="home-nav">
-        <a href={path("/")} class="mr-auto flex items-center gap-2" aria-label={T("首頁")}>
-            <img src="/favicon.svg" width="21" height="21" alt="" />
-            <span class="hidden sm:inline">yuanhau.com</span>
-        </a>
-        <nav aria-label={T("主要頁面")} class="flex items-center">
-            <a href={path("/blog/")}>{T("部落格")}</a>
-            <a href={import.meta.env.PUBLIC_CONVEX_URL ? photosPath : new URL(photosPath, Astro.site)}>{T("圖片包")}</a>
-            <a href={path("/contributions/")}>{T("貢獻", "short")}</a>
-            <a class="hidden md:inline" href={path("/tokens/")}>{T("AI 使用量")}</a>
-            <a href={localizedPath(other)} lang={other} hreflang={other}>{other === "en" ? "English" : "繁體中文"}</a>
-        </nav>
-        <ThemeToggle locale={locale} />
-        <a href={path("/search/")} aria-label={T("搜尋")} class="nav-search">
-            <Search size={17} /><span class="hidden md:inline">{T("搜尋")}</span>
-        </a>
-    </header>
-
     <div class="dashboard">
         <section class="tile wide intro justify-between">
             <div class="flex items-center justify-between">
@@ -66,7 +40,7 @@ const wheelOffset = (position: string) =>
             </div>
             <h1>
                 {T("嗨，我是元皓。")}
-                <span class="block text-muted-foreground">{T("我喜歡寫程式、玩 Homelab。")}</span>
+                <span class="block text-muted-foreground">{T("我是喜歡寫程式、玩 Homelab 的五專生。")}</span>
             </h1>
             <form action={path("/search/")} role="search" class="flex items-center gap-3 rounded-lg px-4">
                 <Search size={19} aria-hidden="true" />
@@ -75,10 +49,16 @@ const wheelOffset = (position: string) =>
             </form>
         </section>
 
-        <a href="#age" class="tile lifespan">
-            <strong class="metric">{days.toLocaleString(locale)}</strong>
-            <span class="caption">{T("出生至今的天數")}</span>
-            <div class="day-grid" aria-hidden="true" title={T("每格代表一年")}>
+        <button type="button" class="tile lifespan text-left" data-age-toggle aria-pressed="false" title={T("切換天數與年齡")}>
+            <span data-days>
+                <strong class="metric">{days.toLocaleString(locale)}</strong>
+                <span class="caption">{T("出生至今的天數")}</span>
+            </span>
+            <span hidden data-years>
+                <strong class="tabular-nums" data-age>{age}</strong>
+                <span class="caption">{T("歲")}</span>
+            </span>
+            <span class="day-grid" aria-hidden="true" title={T("每格代表一年")}>
                 {Array.from({ length: yearCells }, (_, i) => (
                     <span>
                         {i < Number(age) && <span style={{
@@ -87,8 +67,8 @@ const wheelOffset = (position: string) =>
                         }} />}
                     </span>
                 ))}
-            </div>
-        </a>
+            </span>
+        </button>
 
         <HomePhotos locale={locale} />
 
@@ -138,76 +118,12 @@ const wheelOffset = (position: string) =>
             </div>
         </section>
 
-        <section class="tile wide justify-between gap-3" id="age">
-            <div class="flex items-center gap-2 text-xl">
-                <Terminal size={20} /> {T("五專生")}
-            </div>
-            <p class="text-muted-foreground">
-                <span class="sr-only">{age}</span>
-                <span class="tabular-nums select-none" aria-hidden="true" data-age>
-                    {age.split("").map((char) =>
-                        char === "." ? (
-                            <span data-glyph="."></span>
-                        ) : (
-                            <span class="relative inline-block [clip-path:inset(0)]">
-                                <span class="invisible" data-glyph="0"></span>
-                                <span
-                                    class="absolute inset-x-0 top-0 flex flex-col transition-transform duration-300 ease-out motion-reduce:transition-none"
-                                    style={`transform: ${wheelOffset(char)}`}
-                                    data-digit={char}
-                                >
-                                    {wheelDigits.map((digit) => (
-                                        <span data-glyph={digit}></span>
-                                    ))}
-                                </span>
-                            </span>
-                        ),
-                    )}
-                </span>{" "}
-                {T("歲")}
-                {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
-            </p>
-
-            <div class="flex w-fit max-w-full items-center gap-3 rounded-lg border border-foreground/15 px-4 py-2.5 sm:gap-4 sm:px-5">
-                <code
-                    class="overflow-x-auto font-mono text-sm tracking-wide sm:text-base"
-                    data-ssh-command
-                >
-                    ssh t.yuanhau.com
-                </code>
-                <button
-                    type="button"
-                    class="shrink-0 rounded-md p-1.5 transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none"
-                    aria-label={T("複製指令")}
-                    data-ssh-copy
-                >
-                    <CopyIcon
-                        class="size-5"
-                        aria-hidden="true"
-                        data-copy-icon
-                    />
-                    <CheckIcon
-                        class="hidden size-5 text-green-500"
-                        aria-hidden="true"
-                        data-copied-icon
-                    />
-                </button>
-            </div>
-        </section>
-
         <section class="tile achievements">
             <h2 class="mb-8 text-2xl">{T("成就")}</h2>
             <AchievementsTimeline />
         </section>
     </div>
 </Layout>
-
-<style>
-    /* Keep the decorative wheel digits out of copied and extracted text. */
-    [data-glyph]::before {
-        content: attr(data-glyph);
-    }
-</style>
 
 <script>
     import { preciseAge } from "../../lib/age";
@@ -227,46 +143,21 @@ const wheelOffset = (position: string) =>
     updateClock();
     window.setInterval(updateClock, 1000);
 
-    const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
-
-    function rollTo(wheel: HTMLElement, position: number) {
-        wheel.style.transform = `translateY(calc(-100% * ${position} / 11))`;
-    }
-
-    for (const wheel of wheels) {
-        // After rolling 9 → the extra 0 at the bottom, jump back to the top 0 without animating.
-        wheel.addEventListener("transitionend", () => {
-            if (wheel.dataset.digit !== "0") return;
-            wheel.style.transition = "none";
-            rollTo(wheel, 0);
-            void wheel.offsetHeight;
-            wheel.style.transition = "";
-        });
-    }
-
-    window.setInterval(() => {
-        const digits = preciseAge().replace(".", "");
-        wheels.forEach((wheel, index) => {
-            const digit = digits[index];
-            if (digit === undefined || digit === wheel.dataset.digit) return;
-            wheel.dataset.digit = digit;
-            rollTo(wheel, digit === "0" ? 10 : Number(digit));
-        });
-    }, 100);
-
-    const copyButton = document.querySelector("[data-ssh-copy]");
-    const command = document.querySelector("[data-ssh-command]");
-    const copyIcon = document.querySelector("[data-copy-icon]");
-    const copiedIcon = document.querySelector("[data-copied-icon]");
-
-    copyButton?.addEventListener("click", async () => {
-        if (!(command instanceof HTMLElement)) return;
-        await navigator.clipboard.writeText(command.textContent?.trim() ?? "");
-        copyIcon?.classList.add("hidden");
-        copiedIcon?.classList.remove("hidden");
-        window.setTimeout(() => {
-            copyIcon?.classList.remove("hidden");
-            copiedIcon?.classList.add("hidden");
-        }, 1500);
+    const toggle = document.querySelector<HTMLButtonElement>("[data-age-toggle]");
+    const days = document.querySelector<HTMLElement>("[data-days]");
+    const years = document.querySelector<HTMLElement>("[data-years]");
+    const age = document.querySelector<HTMLElement>("[data-age]");
+    let timer: number | undefined;
+    toggle?.addEventListener("click", () => {
+        if (!days || !years || !age) return;
+        days.hidden = !days.hidden;
+        years.hidden = !days.hidden;
+        toggle.setAttribute("aria-pressed", String(days.hidden));
+        window.clearInterval(timer);
+        if (days.hidden) {
+            const updateAge = () => { age.textContent = preciseAge(); };
+            updateAge();
+            timer = window.setInterval(updateAge, 100);
+        }
     });
 </script>

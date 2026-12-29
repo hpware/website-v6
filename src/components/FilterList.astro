@@ -6,6 +6,7 @@ import { ChevronDown } from "@lucide/astro";
 import SearchInput from "./SearchInput.astro";
 
 interface Props {
+    title: string;
     searchLabel: string;
     emptyMessage: string;
     filters: {
@@ -16,35 +17,38 @@ interface Props {
     }[];
 }
 
-const { searchLabel, emptyMessage, filters } = Astro.props;
+const { title, searchLabel, emptyMessage, filters } = Astro.props;
 ---
 
-<form data-filters class="mt-4 flex flex-wrap gap-2 text-sm">
-    <div class="w-full sm:w-auto sm:flex-1">
-        <SearchInput label={searchLabel} />
-    </div>
-    {
-        filters.map(({ name, label, options }) => (
-            <div class="relative flex-1 sm:flex-none">
-                <select
-                    name={name}
-                    aria-label={label}
-                    class="w-full appearance-none rounded-lg border border-foreground/15 bg-background py-2 pr-9 pl-3"
-                >
-                    <option value="">{label}</option>
-                    {options.map((option) => (
-                        <option value={option.value}>{option.label}</option>
-                    ))}
-                </select>
-                <ChevronDown class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-            </div>
-        ))
-    }
-</form>
+<div class="panel directory-head">
+    <h1 class="page-title">{title}</h1>
+    <form data-filters class="flex min-w-0 flex-wrap gap-2 text-sm">
+        <div class="w-full sm:w-auto sm:flex-1">
+            <SearchInput label={searchLabel} />
+        </div>
+        {
+            filters.map(({ name, label, options }) => (
+                <div class="relative min-w-0 flex-1 sm:flex-none sm:max-w-48">
+                    <select
+                        name={name}
+                        aria-label={label}
+                        class="w-full appearance-none rounded-lg border border-foreground/15 bg-background py-2 pr-9 pl-3"
+                    >
+                        <option value="">{label}</option>
+                        {options.map((option) => (
+                            <option value={option.value}>{option.label}</option>
+                        ))}
+                    </select>
+                    <ChevronDown class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                </div>
+            ))
+        }
+    </form>
+</div>
 
 <slot />
 <div role="status">
-    <p data-empty hidden class="mt-8 text-muted-foreground">{emptyMessage}</p>
+    <p data-empty hidden class="panel mt-4 text-muted-foreground">{emptyMessage}</p>
 </div>
 
 <script is:inline>

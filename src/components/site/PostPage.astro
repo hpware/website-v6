@@ -40,7 +40,7 @@ const neighbours = [
     title={post.data.title}
     description={post.data.description}
 >
-    <article class="mx-auto min-h-screen max-w-3xl">
+    <article class="panel reading-pane mx-auto">
         {
             heroImage && (
                 <Image
@@ -95,14 +95,14 @@ const neighbours = [
             <Content />
         </Prose>
     </article>
-    <nav class="mx-auto mt-16 max-w-3xl border-t border-foreground/15 pt-6 pb-3">
-        <ul class="grid grid-cols-2 gap-4 sm:gap-8">
+    <nav class="reading-pane mx-auto mt-4">
+        <ul class="grid grid-cols-2 gap-3 sm:gap-4">
             {
                 neighbours.map(({ label, post: neighbour }, index) => neighbour && (
                     <li class:list={[{ "col-start-2 text-right": index === 1 }]}>
                         <a
                             href={localizedPath(locale, postPath(neighbour))}
-                            class="block wrap-anywhere transition-colors duration-300 hover:text-primary"
+                            class="panel block h-full wrap-anywhere transition-colors hover:text-primary"
                         >
                             <span class="mb-1 block text-sm text-muted-foreground">{label}</span>
                             {neighbour.data.title}

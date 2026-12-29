@@ -9,7 +9,6 @@
 
 import { api } from "../../convex/_generated/api";
 import igList from "../data/slopblock/ig.txt?raw";
-import { convex } from "./convex";
 import { cleanReason, isInstagramHandle } from "./slopLinks";
 
 export {
@@ -67,6 +66,7 @@ export async function getIgSlopList(): Promise<{ entries: SlopEntry[]; ok: boole
     const entries: SlopEntry[] = fileEntries.map((entry) => ({ ...entry, source: "file" }));
     const seen = new Set(entries.map((entry) => entry.handle));
     try {
+        const { convex } = await import("./convex");
         const listed = await convex.query(api.slopReports.listed, {});
         for (const item of listed) {
             if (seen.has(item.handle)) {

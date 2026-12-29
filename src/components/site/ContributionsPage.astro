@@ -30,20 +30,19 @@ const filters = [
     title={T("貢獻")}
     description={T("Howard 的專案、資安研究、錯誤發現與其他貢獻。")}
 >
-    <div class="mx-auto max-w-3xl">
-        <h1 class="text-3xl font-bold">{T("貢獻")}</h1>
-        <FilterList searchLabel={T("搜尋貢獻")} emptyMessage={T("找不到東西。")} filters={filters}>
+    <div class="directory mx-auto max-w-5xl">
+        <FilterList title={T("貢獻")} searchLabel={T("搜尋貢獻")} emptyMessage={T("找不到東西。")} filters={filters}>
             {
                 groups.map((group) => (
-                    <section data-group id={group.id} class="mt-10 scroll-mt-20" aria-labelledby={`${group.id}-heading`}>
-                        <h2 id={`${group.id}-heading`} class="text-xl font-bold text-muted-foreground">{group.title}</h2>
+                    <section data-group id={group.id} class="panel directory-section scroll-mt-20" aria-labelledby={`${group.id}-heading`}>
+                        <h2 id={`${group.id}-heading`} class="section-heading">{group.title}</h2>
                         {group.description && (
-                            <p class="mt-1 text-sm text-muted-foreground">{group.description}</p>
+                            <p class="mb-2 text-sm text-muted-foreground">{group.description}</p>
                         )}
                         {group.items.length === 0 && (
                             <p data-item data-type={group.id} data-search="" class="mt-2 text-sm text-muted-foreground">{group.emptyMessage}</p>
                         )}
-                        <ul class="mt-2">
+                        <ul>
                             {group.items.map((item) => (
                                 <li
                                     data-item

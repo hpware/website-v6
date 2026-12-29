@@ -4,7 +4,6 @@ import { api } from "../../../convex/_generated/api";
 import Prose from "../Prose.astro";
 import { createTranslator, type Locale } from "../../i18n";
 import DefaultLayout from "../../layouts/Default.astro";
-import { convex } from "../../lib/convex";
 import { normalizeWriter } from "../../lib/normalizeWriter";
 import { renderMarkdown } from "../../lib/renderMarkdown";
 import NotFoundPage from "./NotFoundPage.astro";
@@ -16,7 +15,12 @@ interface Props {
 
 const { locale, slug } = Astro.props;
 const T = createTranslator(locale);
-const page = await convex.query(api.pages.getPublicBySlug, { slug });
+async function getPage() {
+    if (!import.meta.env.PUBLIC_CONVEX_URL) return null;
+    const { convex } = await import("../../lib/convex");
+    return convex.query(api.pages.getPublicBySlug, { slug });
+}
+const page = await getPage();
 
 if (!page) {
     Astro.response.status = 404;
@@ -59,7 +63,7 @@ const isLanding = page?.page_type === "landing" && page.landing_image;
                         </h1>
                         <a
                             href="#content"
-                            class="rounded-full bg-white px-8 py-3 font-semibold text-indigo-600 shadow-lg transition-colors hover:bg-gray-50"
+                            class="rounded-full bg-white px-8 py-3 font-semibold text-emerald-800 shadow-lg transition-colors hover:bg-gray-50"
                         >
                             {T("了解更多")}
                         </a>
@@ -67,7 +71,7 @@ const isLanding = page?.page_type === "landing" && page.landing_image;
                 </section>
             )}
 
-            <article id="content" class="mx-auto max-w-4xl scroll-mt-20 py-12">
+            <article id="content" class="panel reading-pane mx-auto scroll-mt-4">
                 <Prose>
                     <Fragment set:html={content.html} />
                 </Prose>

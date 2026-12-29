@@ -76,14 +76,13 @@ const filters = [
     title={T("搜尋")}
     description={T("搜尋整個網站")}
 >
-    <div class="mx-auto max-w-3xl">
-        <h1 class="text-3xl font-bold">{T("搜尋")}</h1>
-        <FilterList searchLabel={T("搜尋整個網站")} emptyMessage={T("找不到東西。")} filters={filters}>
+    <div class="directory mx-auto max-w-5xl">
+        <FilterList title={T("搜尋")} searchLabel={T("搜尋整個網站")} emptyMessage={T("找不到東西。")} filters={filters}>
             {
                 groups.map((group) => (
-                    <section data-group class="mt-10" aria-labelledby={`${group.id}-heading`}>
-                        <h2 id={`${group.id}-heading`} class="text-xl font-bold">{group.title}</h2>
-                        <ul class="mt-2">
+                    <section data-group class="panel directory-section" aria-labelledby={`${group.id}-heading`}>
+                        <h2 id={`${group.id}-heading`} class="section-heading">{group.title}</h2>
+                        <ul>
                             {group.items.map((item) => (
                                 <li
                                     data-item

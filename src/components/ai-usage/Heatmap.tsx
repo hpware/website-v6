@@ -53,7 +53,7 @@ export default function Heatmap({ days, locale, labels }: Props) {
                         type="button"
                         aria-pressed={metric === option}
                         onClick={() => setMetric(option)}
-                        className="rounded-md px-3 py-1 transition-colors hover:cursor-pointer aria-pressed:bg-accent aria-pressed:text-background"
+                        className="rounded-md px-3 py-1 transition-colors hover:cursor-pointer aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                     >
                         {labels[option]}
                     </button>

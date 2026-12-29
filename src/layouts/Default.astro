@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import BaseHead from "../components/BaseHead.astro";
+import "../styles/site.css";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import { SITE_NAME } from "../consts";
@@ -36,9 +37,9 @@ const desc = Astro.props.description ?? T("元皓（Howard Wu）的個人網站�
             translationPath={translationPath}
         />
     </head>
-    <body class:list={[{ "home-page": translationPath === "/" }]}>
-        <slot name="header"><Header locale={locale} /></slot>
-        <main class:list={["min-h-screen px-4", translationPath !== "/" && "pt-20"]}>
+    <body class="site">
+        <Header locale={locale} translationPath={translationPath} />
+        <main class:list={["px-4", translationPath === "/" ? "home-page" : "inner-page"]}>
             <slot />
         </main>
         <Footer locale={locale} translationPath={translationPath} />

@@ -28,20 +28,22 @@ const photos = await Promise.all(
     title={pack.title}
     description={pack.description ?? pack.metaDescription?.[locale === "en" ? "en" : "zh"]}
 >
-    <div class="mx-auto max-w-5xl pb-16">
-        <a
-            href={localizedPath(locale, "/photos/")}
-            class="-ml-1 inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm opacity-70 transition-opacity hover:opacity-100"
-        >
-            <ChevronLeft class="size-4" aria-hidden="true" />
-            {T("圖片")}
-        </a>
-        <h1 class="mt-2 text-2xl font-bold">{pack.title}</h1>
-        <p class="mt-1 text-sm opacity-70">
-            {`${pack.photos.length} ${T("張照片")}`}
-            {pack.date && ` · ${pack.date}`}
-        </p>
-        {pack.description && <p class="mt-2 opacity-80">{pack.description}</p>}
+    <div class="mx-auto max-w-6xl">
+        <header class="panel">
+            <a
+                href={localizedPath(locale, "/photos/")}
+                class="-ml-1 inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm opacity-70 transition-opacity hover:opacity-100"
+            >
+                <ChevronLeft class="size-4" aria-hidden="true" />
+                {T("圖片")}
+            </a>
+            <h1 class="page-title mt-2">{pack.title}</h1>
+            <p class="mt-1 text-sm opacity-70">
+                {`${pack.photos.length} ${T("張照片")}`}
+                {pack.date && ` · ${pack.date}`}
+            </p>
+            {pack.description && <p class="mt-2 opacity-80">{pack.description}</p>}
+        </header>
         <PhotoAlbum
             client:load
             photos={photos}
