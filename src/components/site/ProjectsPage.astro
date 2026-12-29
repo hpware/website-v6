@@ -3,8 +3,7 @@ import { ArrowUpRight } from "@lucide/astro";
 import Layout from "../../layouts/Default.astro";
 import FilterList from "../FilterList.astro";
 import PcbList from "../PcbList.astro";
-import ProjectPlanet from "../ProjectPlanet.astro";
-import ProjectUniverse from "../ProjectUniverse.astro";
+import ProjectGraph from "../ProjectGraph.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { postLocale } from "../../lib/postLocale";
 import { allProjects, projectGroups } from "../../lib/projects";
@@ -30,13 +29,13 @@ const filters = [{
 >
     <div class="mx-auto max-w-4xl pb-12">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-3xl font-bold">{T("專案宇宙")}</h1>
+            <h1 class="text-3xl font-bold">{T("專案")}</h1>
             <nav class="flex gap-5 text-sm text-muted-foreground">
                 <a class="hover:text-primary" href="#catalog">{T("所有專案")} ({allProjects.length})</a>
                 <a class="hover:text-primary" href="#pcbs">PCBs</a>
             </nav>
         </div>
-        <ProjectUniverse locale={locale} />
+        <ProjectGraph locale={locale} />
 
         <section id="catalog" class="mt-12 scroll-mt-24">
             <h2 class="text-2xl font-bold">{T("所有專案")}</h2>
@@ -59,7 +58,6 @@ const filters = [{
                                         class="group block h-full rounded-2xl border border-foreground/10 bg-foreground/5 p-5 transition-colors hover:border-primary/40"
                                     >
                                         <div class="flex items-center gap-3">
-                                            <span class="mx-1.5 w-6 shrink-0"><ProjectPlanet slug={project.slug} /></span>
                                             <h4 lang={postLocale(project.title)} class="text-lg leading-snug font-medium wrap-anywhere">
                                                 {project.title}
                                             </h4>

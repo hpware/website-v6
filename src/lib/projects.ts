@@ -45,11 +45,3 @@ export const projectGroups = projectSections.flatMap((section) =>
               },
           ],
 ).filter((group) => group.items.length > 0);
-
-// Five positions per map leave room for the full titles on phones.
-export const projectSystems = projectGroups.flatMap(({ title, items }) =>
-    Array.from({ length: Math.ceil(items.length / 5) }, (_, i) => ({
-        title,
-        items: items.slice(i * 5, i * 5 + 5),
-    })),
-);

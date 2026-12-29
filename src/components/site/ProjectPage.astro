@@ -2,13 +2,11 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft } from "@lucide/astro";
 import Link from "../Link.astro";
 import Pill from "../Pill.astro";
-import ProjectPlanet from "../ProjectPlanet.astro";
-import ProjectSky from "../ProjectSky.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import type { ContributionItem } from "../../lib/contributions";
 import { postLocale } from "../../lib/postLocale";
-import { projectSystems, projectSections } from "../../lib/projects";
+import { projectGroups, projectSections } from "../../lib/projects";
 
 interface Props {
     locale: Locale;
@@ -18,8 +16,7 @@ interface Props {
 const { locale, project } = Astro.props;
 const T = createTranslator(locale);
 const matches = (item: ContributionItem) => item.slug === project.slug;
-const system = projectSystems.findIndex(({ items }) => items.some(matches));
-const mapHref = localizedPath(locale, "/projects/") + (system > 0 ? `?system=${system + 1}` : "");
+const group = projectGroups.find(({ items }) => items.some(matches))!;
 // Keep previous/next navigation in the original section's order.
 const items = projectSections.find((section) => section.items.some(matches))!.items;
 const index = items.findIndex(matches);
@@ -37,24 +34,15 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
     description={project.description}
 >
     <div class="mx-auto max-w-3xl pb-12">
-        <Link href={mapHref} class="mb-5 text-sm text-muted-foreground">
-            <ChevronLeft class="size-4" />{T("專案宇宙")}
+        <Link href={localizedPath(locale, "/projects/")} class="mb-5 text-sm text-muted-foreground">
+            <ChevronLeft class="size-4" />{T("所有專案")}
         </Link>
 
         <article>
-            <ProjectSky>
-                <div class="flex flex-col-reverse gap-6 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-10">
-                    <div class="min-w-0">
-                        <p class="text-sm text-sky-200">{T(projectSystems[system].title)}</p>
-                        <h1 lang={postLocale(project.title)} class="mt-2 text-3xl leading-tight font-bold wrap-anywhere sm:text-4xl">
-                            {project.title}
-                        </h1>
-                    </div>
-                    <div class="mx-auto w-24 shrink-0 text-3xl sm:mx-14 sm:w-36">
-                        <ProjectPlanet slug={project.slug} />
-                    </div>
-                </div>
-            </ProjectSky>
+            <h1 lang={postLocale(project.title)} class="text-3xl leading-tight font-bold wrap-anywhere sm:text-4xl">
+                {project.title}
+            </h1>
+            <p class="mt-2 text-sm text-muted-foreground">{T(group.title)}</p>
             {project.categories.length > 0 && (
                 <div class="mt-6 flex flex-wrap gap-2">
                     {project.categories.map((tag) => <Pill>{tag}</Pill>)}

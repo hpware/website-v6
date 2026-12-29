@@ -1,0 +1,75 @@
+---
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { postLocale } from "../lib/postLocale";
+import { projectGroups } from "../lib/projects";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+// Fit a row of 24px targets at tablet width. Longer series continue on the next row.
+const columns = 25;
+---
+
+<nav
+    aria-label={T("依狀態分類的專案")}
+    class="grid gap-4 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 sm:p-6"
+    style={{ "--columns": columns }}
+>
+    {projectGroups.map((group) => (
+        <div class="grid items-center gap-1 lg:grid-cols-[10rem_1fr] lg:gap-6">
+            <div class="flex items-center justify-between text-sm">
+                <span id={group.id}>{T(group.title)}</span>
+                <span class="font-mono text-muted-foreground">{group.items.length}</span>
+            </div>
+            <ul aria-labelledby={group.id} class="relative grid" data-series={group.id}>
+                {group.items.map((project, index) => (
+                    <li>
+                        <a
+                            href={localizedPath(locale, `/project/${project.slug}/`)}
+                            class="group block rounded-md p-0.5"
+                            lang={postLocale(project.title)}
+                            aria-label={project.title}
+                        >
+                            <span class="block aspect-square rounded-sm bg-current motion-safe:transition-transform group-hover:scale-110 group-focus-visible:scale-110"></span>
+                            <span
+                                class="tooltip pointer-events-none absolute bottom-full z-10 mb-1 hidden rounded-md bg-foreground px-3 py-1.5 text-center text-sm wrap-anywhere text-background shadow-md group-hover:block group-focus-visible:block"
+                                style={{ "--index": index % columns }}
+                            >{project.title}</span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    ))}
+</nav>
+
+<style>
+    [data-series="maintained"] { color: var(--primary); }
+    [data-series="unmaintained"] { color: #5271ae; }
+    :global(.dark) [data-series="unmaintained"] { color: #80a8df; }
+    [data-series="older-projects"] { color: color-mix(in srgb, var(--foreground) 38%, transparent); }
+
+    ul {
+        grid-template-columns: repeat(auto-fill, minmax(1.5rem, 1fr));
+    }
+
+    .tooltip {
+        width: max-content;
+        max-width: min(100%, 15rem);
+        left: 50%;
+        translate: -50% 0;
+    }
+
+    @media (width >= 48rem) {
+        ul {
+            grid-template-columns: repeat(var(--columns), minmax(1.5rem, 1fr));
+        }
+
+        .tooltip {
+            left: clamp(7.5rem, (var(--index) + 0.5) * 100% / var(--columns), 100% - 7.5rem);
+        }
+    }
+</style>
