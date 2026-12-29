@@ -1,7 +1,7 @@
 ---
 // Search box and dropdowns that filter the list in the slot as you type. In that list:
 // - [data-item] is one entry: data-search is the text to search, and data-<name> its value for each dropdown.
-// - [data-group] wraps entries, and hides when none of them match.
+// - [data-group] wraps entries and an optional [data-group-count], and hides when none match.
 import { ChevronDown } from "@lucide/astro";
 import SearchInput from "./SearchInput.astro";
 
@@ -67,7 +67,10 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
                 );
             }
             for (const group of groups) {
-                group.hidden = !group.querySelector("[data-item]:not([hidden])");
+                const matches = group.querySelectorAll("[data-item]:not([hidden])");
+                group.hidden = matches.length === 0;
+                const count = group.querySelector("[data-group-count]");
+                if (count) count.textContent = String(matches.length);
             }
             document.querySelector("[data-empty]").hidden = groups.some((group) => !group.hidden);
         }

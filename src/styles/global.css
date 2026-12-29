@@ -249,6 +249,11 @@
 
 /* Soft filled card: contribution cards, food review info, previous/next post links. */
 @layer components {
+    .github-icon {
+        background-color: currentColor;
+        mask: url("../assets/github.svg") center / contain no-repeat;
+    }
+
     .card-soft {
         @apply rounded-xl bg-foreground/[0.04];
     }

@@ -1,11 +1,10 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
+import { ArrowDown } from "@lucide/astro";
 import Layout from "../../layouts/Default.astro";
 import FilterList from "../FilterList.astro";
 import PcbList from "../PcbList.astro";
 import ProjectGraph from "../ProjectGraph.astro";
-import { createTranslator, localizedPath, type Locale } from "../../i18n";
-import { postLocale } from "../../lib/postLocale";
+import { createTranslator, type Locale } from "../../i18n";
 import { allProjects, projectGroups } from "../../lib/projects";
 
 interface Props {
@@ -28,50 +27,19 @@ const filters = [{
     description={T("Howard 做過的專案，包含舊版網站上的作品。")}
 >
     <div class="mx-auto max-w-4xl pb-12">
-        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-3xl font-bold">{T("專案")}</h1>
-            <nav class="flex gap-5 text-sm text-muted-foreground">
-                <a class="hover:text-primary" href="#catalog">{T("所有專案")} ({allProjects.length})</a>
-                <a class="hover:text-primary" href="#pcbs">PCBs</a>
-            </nav>
+        <div class="flex items-center justify-between gap-3">
+            <h1 class="flex items-baseline gap-3 text-3xl font-bold">
+                {T("專案")}{" "}
+                <span class="font-mono text-base font-normal text-muted-foreground">({allProjects.length})</span>
+            </h1>
+            <a class="flex items-center gap-1 py-2 text-sm text-muted-foreground hover:text-primary" href="#pcbs">
+                PCBs <ArrowDown class="size-4" aria-hidden="true" />
+            </a>
         </div>
-        <ProjectGraph locale={locale} />
 
-        <section id="catalog" class="mt-12 scroll-mt-24">
-            <h2 class="text-2xl font-bold">{T("所有專案")}</h2>
+        <section id="catalog" aria-label={T("依狀態分類的專案")} class="scroll-mt-24">
             <FilterList searchLabel={T("搜尋專案")} emptyMessage={T("找不到東西。")} filters={filters}>
-                {projectGroups.map((group) => (
-                    <section data-group class="mt-8">
-                        <h3 class="text-lg font-bold">{T(group.title)}</h3>
-                        {group.description && (
-                            <p class="mt-1 text-sm text-muted-foreground">{T(group.description)}</p>
-                        )}
-                        <ul class="mt-3 grid gap-4 md:grid-cols-2">
-                            {group.items.map((project) => (
-                                <li
-                                    data-item
-                                    data-status={group.id}
-                                    data-search={[project.title, project.slug, project.description, ...project.categories].join(" ")}
-                                >
-                                    <a
-                                        href={localizedPath(locale, `/project/${project.slug}/`)}
-                                        class="group block h-full rounded-2xl border border-foreground/10 bg-foreground/5 p-5 transition-colors hover:border-primary/40"
-                                    >
-                                        <div class="flex items-center gap-3">
-                                            <h4 lang={postLocale(project.title)} class="text-lg leading-snug font-medium wrap-anywhere">
-                                                {project.title}
-                                            </h4>
-                                            <ArrowUpRight aria-hidden="true" class="ml-auto size-4 shrink-0 text-muted-foreground group-hover:text-primary" />
-                                        </div>
-                                        <p lang={postLocale(project.description)} class="mt-3 text-sm leading-6 wrap-anywhere text-muted-foreground">
-                                            {project.description}
-                                        </p>
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-                ))}
+                <ProjectGraph locale={locale} />
             </FilterList>
         </section>
 
