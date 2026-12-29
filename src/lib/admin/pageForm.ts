@@ -1,11 +1,11 @@
-import { optionalText, requireHttpUrl, text } from "./utils";
+import { optionalText, rawText, requireHttpUrl, text } from "./utils";
 
 const PAGE_TYPES = ["simple", "info", "landing"] as const;
 
 export function readPageForm(form: FormData) {
     const title = text(form, "title");
-    const markdown_content = text(form, "markdown_content");
-    if (!title || !markdown_content) throw new Error("Title and content are required.");
+    const markdown_content = rawText(form, "markdown_content");
+    if (!title || !markdown_content.trim()) throw new Error("Title and content are required.");
 
     const page_type = PAGE_TYPES.find((type) => type === text(form, "page_type"));
     if (!page_type) throw new Error("Pick a page type.");

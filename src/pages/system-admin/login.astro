@@ -7,7 +7,7 @@ import {
 } from "astro:env/server";
 import Admin from "../../layouts/Admin.astro";
 import { checkPassword, isSignedIn, signIn } from "../../lib/admin/session";
-import { errorMessage, text } from "../../lib/admin/utils";
+import { errorMessage, rawText } from "../../lib/admin/utils";
 
 if (isSignedIn(Astro.cookies)) return Astro.redirect("/system-admin");
 
@@ -23,7 +23,7 @@ let error = "";
 if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     try {
-        if (checkPassword(text(form, "password"))) {
+        if (checkPassword(rawText(form, "password"))) {
             signIn(Astro.cookies);
             return Astro.redirect("/system-admin", 303);
         }

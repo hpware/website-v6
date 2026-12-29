@@ -5,6 +5,7 @@ import { convex } from "../../../lib/convex";
 import {
     adminSecret,
     errorMessage,
+    rawText,
     readPhotoPackForm,
     requireSlug,
     text,
@@ -12,6 +13,7 @@ import {
 import { setToast } from "../../../lib/admin/session";
 
 let error = "";
+let draft: FormData | undefined;
 if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     try {
@@ -24,6 +26,7 @@ if (Astro.request.method === "POST") {
         setToast(Astro.cookies, "Created as a draft. Add some photos!");
         return Astro.redirect(`/system-admin/photos/${slug}`, 303);
     } catch (caught) {
+        draft = form;
         error = errorMessage(caught);
     }
 }
@@ -36,12 +39,13 @@ if (Astro.request.method === "POST") {
     <form method="post" class="admin-card mt-6 flex max-w-xl flex-col gap-4">
         <label class="admin-label">
             Name
-            <input name="name" required class="admin-input" />
+            <input name="name" value={draft && rawText(draft, "name")} required class="admin-input" />
         </label>
         <label class="admin-label">
             Slug
             <input
                 name="slug"
+                value={draft && rawText(draft, "slug")}
                 required
                 pattern="[a-z0-9]+(-[a-z0-9]+)*"
                 placeholder="japan-2024"
@@ -51,11 +55,11 @@ if (Astro.request.method === "POST") {
         </label>
         <label class="admin-label">
             Description
-            <input name="description" class="admin-input" />
+            <input name="description" value={draft && rawText(draft, "description")} class="admin-input" />
         </label>
         <label class="admin-label">
             Cover image URL
-            <input name="index_image" type="url" placeholder="https://..." class="admin-input" />
+            <input name="index_image" value={draft && rawText(draft, "index_image")} type="url" placeholder="https://..." class="admin-input" />
             <span class="admin-hint">Optional. Defaults to the first photo.</span>
         </label>
         <div>

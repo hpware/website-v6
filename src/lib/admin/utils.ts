@@ -37,10 +37,13 @@ export function formatDate(value: number | string) {
     return Number.isNaN(date.getTime()) ? String(value) : ADMIN_DATE.format(date);
 }
 
-/** A trimmed text field from a submitted form ("" if missing). */
-export function text(form: FormData, name: string) {
+export function rawText(form: FormData, name: string) {
     const value = form.get(name);
-    return typeof value === "string" ? value.trim() : "";
+    return typeof value === "string" ? value : "";
+}
+
+export function text(form: FormData, name: string) {
+    return rawText(form, name).trim();
 }
 
 /** Like text(), but undefined when empty (for optional Convex fields). */
@@ -51,6 +54,7 @@ export function optionalText(form: FormData, name: string) {
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function requireSlug(slug: string) {
+    if (slug === "new") throw new Error("The slug “new” is reserved for the creation form.");
     if (!SLUG.test(slug)) {
         throw new Error("Slugs can only use lowercase letters, numbers and dashes.");
     }

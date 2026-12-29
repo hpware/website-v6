@@ -4,10 +4,11 @@ import PageFields from "../../../components/admin/PageFields.astro";
 import Admin from "../../../layouts/Admin.astro";
 import { convex } from "../../../lib/convex";
 import { readPageForm } from "../../../lib/admin/pageForm";
-import { adminSecret, errorMessage, requireSlug, text } from "../../../lib/admin/utils";
+import { adminSecret, errorMessage, rawText, requireSlug, text } from "../../../lib/admin/utils";
 import { setToast } from "../../../lib/admin/session";
 
 let error = "";
+let draft: FormData | undefined;
 if (Astro.request.method === "POST") {
     const form = await Astro.request.formData();
     try {
@@ -21,6 +22,7 @@ if (Astro.request.method === "POST") {
         setToast(Astro.cookies, "Page created as a draft.");
         return Astro.redirect(`/system-admin/pages/${slug}`, 303);
     } catch (caught) {
+        draft = form;
         error = errorMessage(caught);
     }
 }
@@ -35,6 +37,7 @@ if (Astro.request.method === "POST") {
             Slug
             <input
                 name="slug"
+                value={draft && rawText(draft, "slug")}
                 required
                 pattern="[a-z0-9]+(-[a-z0-9]+)*"
                 placeholder="my-page"
@@ -42,7 +45,7 @@ if (Astro.request.method === "POST") {
             />
             <span class="admin-hint">The URL: /pages/&lt;slug&gt;/. Can't be changed later.</span>
         </label>
-        <PageFields />
+        <PageFields draft={draft} />
         <div>
             <button type="submit" class="admin-btn admin-btn-primary">Create draft</button>
         </div>

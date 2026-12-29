@@ -70,6 +70,8 @@ export function bindFileUpload(onUploaded: (urls: string[], status: HTMLElement)
             onUploaded(uploaded, status);
         } catch (error) {
             status.textContent = error instanceof Error ? error.message : String(error);
+        } finally {
+            input.value = "";
             input.disabled = false;
         }
     });
