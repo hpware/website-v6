@@ -128,12 +128,12 @@ export const GET: APIRoute = async (context) => {
     );
   }
 
-  for (const shelf of projectSections) {
+  for (const section of projectSections) {
     sections.push(
       [
-        `## ${T(shelf.title)}`,
-        ...(shelf.description ? [T(shelf.description)] : []),
-        ...shelf.items.map((item) =>
+        `## ${T(section.title)}`,
+        ...(section.description ? [T(section.description)] : []),
+        ...section.items.map((item) =>
           link(origin, item.title, `/${LOCALE}/project/${item.slug}/`, item.description),
         ),
       ].join("\n"),

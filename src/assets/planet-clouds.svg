@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <filter id="clouds" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency=".016 .037" numOctaves="4" seed="9" result="wind"/>
+    <feDisplacementMap in="SourceGraphic" in2="wind" scale="45" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <g filter="url(#clouds)" fill="white">
+    <path opacity=".5" d="M0 12 Q130 60 240 19 V30 Q110 77 0 25Z M0 55 Q95 75 240 46 V80 Q100 107 0 86Z M0 151 Q110 173 240 142 V156 Q90 197 0 163Z"/>
+    <path opacity=".85" d="M0 42 Q120 80 240 31 V38 Q123 92 0 52Z M0 89 Q112 108 240 85 V92 Q120 124 0 100Z M0 130 Q110 147 240 121 V140 Q105 165 0 146Z M0 176 Q110 200 240 166 V176 Q107 231 0 192Z"/>
+    <path opacity=".75" fill="#121629" d="M0 103 Q110 123 240 101 V116 Q110 139 0 116Z M0 196 Q98 219 240 189 V223 Q105 254 0 211Z"/>
+  </g>
+</svg>
