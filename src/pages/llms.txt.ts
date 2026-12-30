@@ -1,7 +1,6 @@
-import { postPath } from "../lib/posts";
+import { postPath, publishedPosts } from "../lib/posts";
 import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
-import { getCollection } from "astro:content";
 import { locales, type Locale, createTranslator } from "../i18n";
 import { SITE_NAME } from "../consts";
 import contributions from "../data/contributions.json";
@@ -18,15 +17,6 @@ function link(
   return `- [${title}](${url})${description ? `: ${description}` : ""}`;
 }
 
-function byNewest<T extends { data: { pubDate: Date; updatedDate?: Date } }>(
-  a: T,
-  b: T,
-) {
-  const aDate = a.data.updatedDate ?? a.data.pubDate;
-  const bDate = b.data.updatedDate ?? b.data.pubDate;
-  return bDate.getTime() - aDate.getTime();
-}
-
 export const GET: APIRoute = async (context) => {
   const origin = (context.site ?? new URL(context.url)).origin;
   const lang = context.url.searchParams.get("lang");
@@ -35,12 +25,7 @@ export const GET: APIRoute = async (context) => {
     : "en";
   const T = createTranslator(LOCALE);
 
-  const posts = (
-    await getCollection("blog", ({ data }) => data.status === "published")
-  ).sort(byNewest);
-  const reviews = (
-    await getCollection("food", ({ data }) => data.status === "published")
-  ).sort(byNewest);
+  const posts = await publishedPosts();
 
   const sections = [
     `# ${SITE_NAME}`,
@@ -95,22 +80,6 @@ export const GET: APIRoute = async (context) => {
             post.data.title,
             `/${postLocale(post.body)}${postPath(post)}`,
             post.data.description,
-          ),
-        ),
-      ].join("\n"),
-    );
-  }
-
-  if (reviews.length) {
-    sections.push(
-      [
-        `## ${T("食記")}`,
-        ...reviews.map((review) =>
-          link(
-            origin,
-            review.data.title,
-            `/${postLocale(review.body)}${postPath(review)}`,
-            review.data.description,
           ),
         ),
       ].join("\n"),

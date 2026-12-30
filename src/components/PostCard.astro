@@ -1,12 +1,9 @@
 ---
 import { Image } from "astro:assets";
-import { ArrowUpRight, CodeXml, FileText, Footprints, Server, ShieldCheck, Utensils } from "@lucide/astro";
 import FormattedDate from "./FormattedDate.astro";
-import Pill from "./Pill.astro";
-import { tagLabels } from "../data/postTags";
-import { createTranslator, localizedPath, type Locale } from "../i18n";
-import { postLocale, readingMinutes } from "../lib/postLocale";
-import { postPath, tagOf, type Post } from "../lib/posts";
+import { localizedPath, type Locale } from "../i18n";
+import { postLocale } from "../lib/postLocale";
+import { postPath, type Post } from "../lib/posts";
 
 interface Props {
     locale: Locale;
@@ -14,43 +11,30 @@ interface Props {
 }
 
 const { locale, post } = Astro.props;
-const T = createTranslator(locale);
 const { title, description, pubDate, heroImage } = post.data;
 const review = post.collection === "food" ? post.data : undefined;
-const tag = tagOf(post);
-const icons = { homelab: Server, security: ShieldCheck, dev: CodeXml, life: Footprints, food: Utensils };
-const Icon = tag ? icons[tag] : FileText;
 ---
 
 <a
     href={localizedPath(locale, postPath(post))}
-    class="group flex h-full flex-col rounded-2xl border border-foreground/10 bg-foreground/5 p-5 transition-colors duration-200 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
+    class="card-soft group flex h-full items-center gap-4 border border-foreground/10 px-5 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 >
-    <div class="flex items-center gap-3 text-sm text-muted-foreground">
-        {heroImage ? (
-            <Image src={heroImage} width={96} height={96} alt="" class="size-10 rounded-lg object-cover" />
-        ) : (
-            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Icon class="size-5" aria-hidden="true" />
-            </span>
+    <div class="flex h-full min-w-0 flex-1 flex-col wrap-anywhere">
+        <h3 lang={postLocale(title)} class="text-lg leading-snug font-semibold text-balance transition-colors group-hover:text-primary">
+            {title}
+        </h3>
+        {description && description.trim() !== title.trim() && (
+            <p lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+                {description}
+            </p>
         )}
-        {tag ? T(tagLabels[tag]) : T("貼文")}
-        <ArrowUpRight class="ml-auto size-5 transition-transform group-hover:text-primary motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" aria-hidden="true" />
+        <div class="mt-auto flex flex-wrap gap-x-2 pt-3 text-sm text-muted-foreground tabular-nums">
+            <FormattedDate date={pubDate} locale={locale} />
+            {review?.location && <span>· {review.location}</span>}
+            {review?.rating !== undefined && <span>★ {review.rating}</span>}
+        </div>
     </div>
-    <h3 lang={postLocale(title)} class="mt-4 text-xl leading-snug font-bold text-balance wrap-anywhere">
-        {title}
-    </h3>
-    {description && (
-        <p lang={postLocale(description)} class="mt-1.5 line-clamp-2 text-sm leading-6 wrap-anywhere text-muted-foreground">
-            {description}
-        </p>
+    {heroImage && (
+        <Image src={heroImage} width={160} height={160} alt="" class="size-16 shrink-0 rounded-lg object-cover sm:size-20" />
     )}
-    <div class="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-5 text-sm text-muted-foreground">
-        <FormattedDate date={pubDate} locale={locale} />
-        {review?.rating !== undefined && (
-            <Pill><span class="text-[#e8761f]">★</span> {review.rating}</Pill>
-        )}
-        {review?.location && <Pill>{review.location}</Pill>}
-        {!review && <span>· {readingMinutes(post.body)} {T("分鐘閱讀")}</span>}
-    </div>
 </a>
