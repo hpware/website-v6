@@ -540,6 +540,21 @@
     "description": null,
     "items": [
       {
+        "slug": "finapp",
+        "title": "Ledgerly",
+        "description": "有一堆花俏動畫的記帳 App (iOS 和 Android)，可以離線用，也可以自己架伺服器同步",
+        "isUnmaintained": false,
+        "categories": [
+          "Working on"
+        ],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/jsserve-org/finapp"
+          }
+        ]
+      },
+      {
         "slug": "p0code",
         "title": "p0code",
         "description": "T3 Code 的 fork，在一個介面裡控制電腦上的 coding agents",
