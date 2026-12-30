@@ -32,7 +32,7 @@ const { rating, location } =
             </span>
         </div>
         {
-            description && (
+            description && description.trim() !== title.trim() && (
                 <span lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
                     {description}
                 </span>

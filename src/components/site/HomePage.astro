@@ -2,7 +2,7 @@
 import AchievementsTimeline from "../AchievementsTimeline.astro";
 import HomeActivity from "../HomeActivity.astro";
 import LatestCards from "../LatestCards.astro";
-import PostTile from "../PostTile.astro";
+import PostCard from "../PostCard.astro";
 import ProjectSummary from "../ProjectSummary.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
@@ -167,10 +167,9 @@ const [latest, ...posts] = await publishedPosts();
                     <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </a>
             </div>
-            <ul class="grid gap-3 sm:gap-4 md:grid-cols-2">
-                {/* Phones get four: they're one long column there. */}
-                {posts.slice(0, 6).map((post, index) => (
-                    <li class:list={[index >= 4 && "max-md:hidden"]}><PostTile locale={locale} post={post} /></li>
+            <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
+                {posts.slice(0, 5).map((post) => (
+                    <li><PostCard locale={locale} post={post} /></li>
                 ))}
             </ul>
         </section>
