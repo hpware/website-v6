@@ -1,11 +1,12 @@
 ---
-// One row in a list of blog posts and food reviews. Reviews also show their rating and location.
 import { Image } from "astro:assets";
+import { ArrowUpRight, CodeXml, FileText, Footprints, Server, ShieldCheck, Utensils } from "@lucide/astro";
 import FormattedDate from "./FormattedDate.astro";
 import Pill from "./Pill.astro";
-import { localizedPath, type Locale } from "../i18n";
-import { postLocale } from "../lib/postLocale";
-import { postPath, type Post } from "../lib/posts";
+import { tagLabels } from "../data/postTags";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { postLocale, readingMinutes } from "../lib/postLocale";
+import { postPath, tagOf, type Post } from "../lib/posts";
 
 interface Props {
     locale: Locale;
@@ -13,55 +14,43 @@ interface Props {
 }
 
 const { locale, post } = Astro.props;
-const { title, description, pubDate: date, heroImage: image } = post.data;
-const { rating, location } =
-    post.collection === "food" ? post.data : { rating: undefined, location: undefined };
+const T = createTranslator(locale);
+const { title, description, pubDate, heroImage } = post.data;
+const review = post.collection === "food" ? post.data : undefined;
+const tag = tagOf(post);
+const icons = { homelab: Server, security: ShieldCheck, dev: CodeXml, life: Footprints, food: Utensils };
+const Icon = tag ? icons[tag] : FileText;
 ---
 
 <a
     href={localizedPath(locale, postPath(post))}
-    class="group -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 transition-[background-color,scale] duration-200 ease-out hover:bg-foreground/5 active:scale-[0.99] motion-reduce:transition-none"
+    class="group flex h-full flex-col rounded-2xl border border-foreground/10 bg-foreground/5 p-5 transition-colors duration-200 hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:p-6"
 >
-    <div class="min-w-0 flex-1">
-        <div class="flex items-baseline justify-between gap-4">
-            <span lang={postLocale(title)} class="text-lg leading-snug font-medium transition-colors duration-200 group-hover:text-primary">
-                {title}
+    <div class="flex items-center gap-3 text-sm text-muted-foreground">
+        {heroImage ? (
+            <Image src={heroImage} width={96} height={96} alt="" class="size-10 rounded-lg object-cover" />
+        ) : (
+            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <Icon class="size-5" aria-hidden="true" />
             </span>
-            <span class="shrink-0 text-sm text-muted-foreground tabular-nums">
-                <FormattedDate date={date} locale={locale} />
-            </span>
-        </div>
-        {
-            description && (
-                <span lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
-                    {description}
-                </span>
-            )
-        }
-        {
-            (rating !== undefined || location) && (
-                <div class="mt-2 flex flex-wrap items-center gap-1.5">
-                    {rating !== undefined && (
-                        <Pill>
-                            <span class="text-[#e8761f]">★</span> {rating}
-                        </Pill>
-                    )}
-                    {location && <Pill>{location}</Pill>}
-                </div>
-            )
-        }
+        )}
+        {tag ? T(tagLabels[tag]) : T("貼文")}
+        <ArrowUpRight class="ml-auto size-5 transition-transform group-hover:text-primary motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" aria-hidden="true" />
     </div>
-    {
-        image && (
-            <div class="size-20 shrink-0 overflow-hidden rounded-md">
-                <Image
-                    src={image}
-                    width={160}
-                    height={160}
-                    alt=""
-                    class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
-                />
-            </div>
-        )
-    }
+    <h3 lang={postLocale(title)} class="mt-4 text-xl leading-snug font-bold text-balance wrap-anywhere">
+        {title}
+    </h3>
+    {description && (
+        <p lang={postLocale(description)} class="mt-1.5 line-clamp-2 text-sm leading-6 wrap-anywhere text-muted-foreground">
+            {description}
+        </p>
+    )}
+    <div class="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-5 text-sm text-muted-foreground">
+        <FormattedDate date={pubDate} locale={locale} />
+        {review?.rating !== undefined && (
+            <Pill><span class="text-[#e8761f]">★</span> {review.rating}</Pill>
+        )}
+        {review?.location && <Pill>{review.location}</Pill>}
+        {!review && <span>· {readingMinutes(post.body)} {T("分鐘閱讀")}</span>}
+    </div>
 </a>

@@ -28,11 +28,13 @@ const [latest, ...posts] = await publishedPosts();
 const sections = [
     {
         title: T("更多文章"),
+        columns: "md:grid-cols-3",
         href: localizedPath(locale, "/blog/"),
         posts: posts.filter((post) => post.collection === "blog").slice(0, 3),
     },
     {
         title: T("最新食記"),
+        columns: "md:grid-cols-2",
         href: localizedPath(locale, "/blog/?tag=food"),
         posts: posts.filter((post) => post.collection === "food").slice(0, 2),
     },
@@ -137,12 +139,11 @@ const sections = [
 
         <LatestCards locale={locale} post={latest} />
 
-        <!-- Latest posts and food reviews sit side by side on wide screens. -->
-        <div class="mt-12 grid w-full gap-16 lg:grid-cols-[3fr_2fr] lg:gap-12">
+        <div class="mt-12 grid w-full gap-12">
             {
                 sections.map((section, index) => (
                     <section data-rise style={`--i: ${5 + index}`} class="min-w-0">
-                        <div class="mb-3 flex items-end justify-between gap-4">
+                        <div class="mb-5 flex items-center justify-between gap-4">
                             <h2 class="text-2xl font-bold">{section.title}</h2>
                             <a
                                 href={section.href}
@@ -152,7 +153,7 @@ const sections = [
                                 <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" />
                             </a>
                         </div>
-                        <ul class="flex flex-col divide-y divide-foreground/10 border-t border-foreground/10">
+                        <ul class:list={["grid gap-4", section.columns]}>
                             {section.posts.map((post) => (
                                 <li>
                                     <PostCard locale={locale} post={post} />
