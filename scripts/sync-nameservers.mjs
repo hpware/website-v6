@@ -4,10 +4,10 @@
 // Environment:
 //   TECHNITIUM_SERVERS     [{"name":"ns1","url":"http://10.0.0.2:5380","token":"..."}]
 //   NAMESERVER_SYNC_TOKEN  Same value as on the website
-//   SITE_URL               Optional, defaults to https://v6.yuanhau.com
+//   SITE_URL               Optional, defaults to https://yuanhau.com
 import { getNameservers } from "../src/lib/technitium.ts";
 
-const site = process.env.SITE_URL ?? "https://v6.yuanhau.com";
+const site = process.env.SITE_URL ?? "https://yuanhau.com";
 const servers = await getNameservers(process.env.TECHNITIUM_SERVERS);
 if (servers.length === 0) {
     console.error("No servers to sync. Is TECHNITIUM_SERVERS set?");
