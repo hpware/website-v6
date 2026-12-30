@@ -1,4 +1,5 @@
 ---
+import { ArrowLeft, ArrowUpRight } from "@lucide/astro";
 import Layout from "../../../../layouts/Default.astro";
 import { locales, type Locale } from "../../../../i18n";
 import { reports, archivePath } from "../../../../lib/zeroDay";
@@ -46,7 +47,10 @@ const description = en ? "My public report listings from HITCON ZeroDay." : "我
     <div class="mx-auto max-w-3xl pb-16">
         {report ? (
             <article>
-                <a class="text-sm underline underline-offset-4" href={root}>← {heading}</a>
+                <a class="inline-flex items-center gap-1.5 text-sm underline underline-offset-4" href={root}>
+                    <ArrowLeft class="size-4 shrink-0" aria-hidden="true" />
+                    {heading}
+                </a>
                 <p class="mt-10 font-mono text-sm text-muted-foreground">{report.id}</p>
                 <h1 lang={report.status === "公開" ? "zh-TW" : locale} class="mt-2 text-3xl font-bold leading-snug">{titleFor(report)}</h1>
                 <dl class="my-8 divide-y border-y">
@@ -70,14 +74,15 @@ const description = en ? "My public report listings from HITCON ZeroDay." : "我
                         </ol>
                     </section>
                 )}
-                <a class="font-medium underline underline-offset-4" href={`https://zeroday.hitcon.org/vulnerability/${report.id}`}>
-                    {en ? "View original on HITCON ZeroDay" : "查看 HITCON ZeroDay 原始通報"} ↗
+                <a class="inline-flex items-center gap-1 font-medium underline underline-offset-4" href={`https://zeroday.hitcon.org/vulnerability/${report.id}`}>
+                    {en ? "View original on HITCON ZeroDay" : "查看 HITCON ZeroDay 原始通報"}
+                    <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" />
                 </a>
             </article>
         ) : (
             <>
                 <h1 class="text-3xl font-bold">{heading}</h1>
-                <p class="mt-2 text-sm text-muted-foreground">{description} <a class="underline" href={profile}>hw49 ↗</a></p>
+                <p class="mt-2 text-sm text-muted-foreground">{description} <a class="inline-flex items-center gap-0.5 align-middle underline" href={profile}>hw49 <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" /></a></p>
                 <ul class="mt-8 divide-y border-y">
                     {reports.map(item => (
                         <li>
