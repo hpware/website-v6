@@ -1,47 +1,63 @@
 ---
+// A timeline with moving dashes between the icons: across on desktop, down on phones.
 import { Award, BuildingComplex, Flag, Scroll } from "@lucide/astro";
 import { achievements } from "../data/achievements";
 import { postLocale } from "../lib/postLocale";
 
 const icons = { scroll: Scroll, award: Award, flag: Flag, building: BuildingComplex };
-const years = Map.groupBy(achievements, (item) => item.date);
 ---
 
-<div class="grid gap-4 md:grid-cols-2">
-    {[...years].map(([year, items]) => (
-        <section class="flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-foreground/5 p-5 sm:p-6">
-            <h3 class="mb-5 flex items-center gap-4 text-base font-bold tabular-nums after:h-px after:flex-1 after:bg-foreground/10">
-                {year}
-            </h3>
-            <ol class="grid flex-1 gap-6 md:auto-rows-fr">
-                {items.map((item) => {
-                    const Icon = icons[item.icon];
-                    return (
-                        <li class="relative flex gap-4">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
-                                <Icon class="size-5" />
-                            </span>
-                            <div class="min-w-0 wrap-anywhere">
-                                <h4 lang={postLocale(item.title)} class="text-lg leading-snug font-medium">
-                                    {item.title}
-                                </h4>
-                                <p lang={postLocale(item.description)} class="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">{item.description}</p>
-                            </div>
-                        </li>
-                    );
-                })}
-            </ol>
-        </section>
-    ))}
-</div>
+<ol class="flex flex-col md:flex-row">
+    {achievements.map(({ icon, title, description, date }, i) => {
+        const Icon = icons[icon];
+        return (
+            <li class="relative flex min-w-0 gap-4 not-last:pb-8 md:flex-1 md:flex-col md:pb-0!">
+                <span class="grid size-14 shrink-0 place-items-center rounded-full border-2 border-primary bg-primary/10 text-primary" aria-hidden="true">
+                    <Icon class="size-6" />
+                </span>
+                {i < achievements.length - 1 && <span class="line" aria-hidden="true"></span>}
+                <div class="min-w-0 wrap-anywhere md:pr-4">
+                    <p class="text-sm leading-5 text-primary tabular-nums">{date}</p>
+                    <h3 lang={postLocale(title)} class="text-lg leading-snug font-medium">{title}</h3>
+                    <p lang={postLocale(description)} class="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">{description}</p>
+                </div>
+            </li>
+        );
+    })}
+</ol>
 
 <style>
-    li:not(:last-child)::after {
+    /* Runs from this icon to the next one, with a small gap at both ends. */
+    .line {
+        position: absolute;
+        overflow: hidden;
+        inset: 4rem auto 0.5rem calc(1.75rem - 1px);
+        width: 2px;
+        opacity: 0.6;
+    }
+    /* The dashes move with a transform, so the browser doesn't have to repaint them. */
+    .line::before {
         content: "";
         position: absolute;
-        /* Leave a small gap between the line and each icon. */
-        inset: 2.75rem auto -1.25rem 1.25rem;
-        width: 1px;
-        background: color-mix(in oklab, var(--foreground) 15%, transparent);
+        inset: -16px 0 0;
+        background: repeating-linear-gradient(to bottom, var(--primary) 0 8px, transparent 8px 16px);
+        animation: dash-down 0.8s linear infinite;
+    }
+    @media (min-width: 48rem) {
+        .line {
+            inset: calc(1.75rem - 1px) 0.5rem auto 4rem;
+            width: auto;
+            height: 2px;
+        }
+        .line::before {
+            inset: 0 0 0 -16px;
+            background: repeating-linear-gradient(to right, var(--primary) 0 8px, transparent 8px 16px);
+            animation-name: dash-right;
+        }
+    }
+    @keyframes dash-down { to { transform: translateY(16px); } }
+    @keyframes dash-right { to { transform: translateX(16px); } }
+    @media (prefers-reduced-motion: reduce) {
+        .line::before { animation: none; }
     }
 </style>

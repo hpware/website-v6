@@ -22,13 +22,13 @@ const segments = projectGroups.map(({ id, items, title }) => {
 });
 ---
 
-<section class="group relative flex w-full flex-col justify-between gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 transition-colors hover:border-primary/40 md:p-5 lg:-order-2 lg:h-44 lg:w-auto lg:min-w-68 lg:flex-1">
+<section class="group relative flex w-full flex-col justify-between gap-2 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 transition-colors hover:border-primary/40 lg:-order-2 lg:h-36 lg:w-auto lg:min-w-68 lg:flex-1">
     <a href={projectsUrl} class="flex items-center gap-2 text-sm text-muted-foreground after:absolute after:inset-0">
         <FolderGit2 class="size-4" aria-hidden="true" /> {T("專案")}
         <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
     </a>
     <div class="mx-auto flex w-full max-w-sm items-center justify-around gap-3">
-        <div class="pointer-events-none grid w-24 max-w-[42%] shrink-0 place-items-center">
+        <div class="pointer-events-none grid w-24 max-w-[42%] lg:w-20 shrink-0 place-items-center">
             <svg class="col-start-1 row-start-1 w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
                 {segments.map(({ id, count, offset }) => (
                     <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="11"
@@ -36,12 +36,12 @@ const segments = projectGroups.map(({ id, items, title }) => {
                         stroke-dasharray={`${count - 0.35} ${total}`} stroke-dashoffset={-offset} />
                 ))}
             </svg>
-            <strong class="col-start-1 row-start-1 text-3xl tracking-tight">{total}</strong>
+            <strong class="col-start-1 row-start-1 text-3xl lg:text-2xl tracking-tight">{total}</strong>
         </div>
         <ul class="text-xs text-muted-foreground">
             {segments.map(({ id, label, count }) => (
                 <li>
-                    <a href={`${projectsUrl}?status=${id}`} class="relative flex items-center gap-2 py-1.5 hover:text-primary max-md:min-h-11">
+                    <a href={`${projectsUrl}?status=${id}`} class="relative flex items-center gap-2 py-1.5 hover:text-primary max-md:min-h-11 lg:py-0.5">
                         <span data-status={id} class="size-2 shrink-0 rounded-full bg-current" />
                         {label}{" "}
                         <span class="ml-auto pl-1 text-foreground tabular-nums">{count}</span>

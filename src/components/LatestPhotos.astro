@@ -1,0 +1,68 @@
+---
+// The newest photo pack on the home page: a row of its photos. A server island, because packs are live.
+import { ArrowRight } from "@lucide/astro";
+import { api } from "../../convex/_generated/api";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { coverUrl } from "../lib/photoUrl";
+import { postLocale } from "../lib/postLocale";
+import { tryConvex } from "../lib/tryConvex";
+
+interface Props {
+    locale: Locale;
+    /** Shows empty boxes of the same size while the photos load. */
+    waiting?: boolean;
+}
+
+const { locale, waiting = false } = Astro.props;
+const T = createTranslator(locale);
+const COUNT = 4;
+
+const packs = waiting ? null : await tryConvex((convex) => convex.query(api.galleries.listPublishedWithImages, {}));
+const pack = packs?.find(({ images }) => images.length > 0);
+const photos = pack && await Promise.all(
+    // The cover first, then the rest of the pack.
+    [...new Set([pack.index_image, ...pack.images.map((image) => image.image_url)])]
+        .filter((src) => !!src)
+        .slice(0, COUNT)
+        .map((src) => coverUrl(src!, 440)),
+);
+---
+
+{(waiting || pack) && (
+    <section id="latest-photos" class="@container mt-8 w-full">
+        <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="text-2xl font-bold">{T("近期照片")}</h2>
+            <a
+                href={localizedPath(locale, "/photos/")}
+                class="group flex min-h-11 min-w-11 shrink-0 items-center justify-end gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+                <span class="@max-[16rem]:sr-only">{T("查看全部")}</span>
+                <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </a>
+        </div>
+        <a href={pack && localizedPath(locale, `/photos/${encodeURIComponent(pack.slug)}/`)} class="group block">
+            <span class="grid grid-cols-4 gap-1.5 sm:gap-3">
+                {(photos ?? Array<undefined>(COUNT).fill(undefined)).map((src) => (
+                    <span class="aspect-square overflow-hidden rounded-lg bg-foreground/5 sm:rounded-xl">
+                        {src && (
+                            <img
+                                src={src}
+                                alt=""
+                                loading="lazy"
+                                class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
+                            />
+                        )}
+                    </span>
+                ))}
+            </span>
+            <span class="mt-3 flex min-h-6 items-baseline justify-between gap-4">
+                {pack && (
+                    <>
+                        <span lang={postLocale(pack.name)} class="truncate text-lg leading-6 font-medium transition-colors duration-200 group-hover:text-primary">{pack.name}</span>
+                        <span class="shrink-0 text-sm text-muted-foreground">{T("{count} 張照片").replace("{count}", String(pack.images.length))}</span>
+                    </>
+                )}
+            </span>
+        </a>
+    </section>
+)}

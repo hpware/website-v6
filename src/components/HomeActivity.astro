@@ -57,7 +57,7 @@ const trend = heights.map((y, i) => {
     const mid = (i - 0.5) * 20;
     return `C${mid} ${heights[i - 1]} ${mid} ${y} ${20 * i} ${y}`;
 }).join(" ");
-const summary = "group relative flex h-44 cursor-pointer min-w-32 flex-1 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 p-3 text-left transition-colors hover:border-primary/40 aria-expanded:border-primary/40 min-[360px]:p-4 sm:p-5";
+const summary = "group relative flex h-36 cursor-pointer min-w-32 flex-1 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 px-3 py-3 text-left transition-colors hover:border-primary/40 aria-expanded:border-primary/40 min-[360px]:px-4 sm:py-4";
 const chevron = "ml-auto size-4 shrink-0 transition-transform duration-300 group-hover:text-primary group-aria-expanded:rotate-180 motion-reduce:transition-none";
 
 // Each shade is a quarter of the active days, so a few huge days don't wash out the rest.
@@ -127,9 +127,9 @@ const panels = [
                 {name}
                 <ChevronDown class={chevron} aria-hidden="true" />
             </span>
-            <strong class="mt-2 text-3xl leading-none tracking-tight">{formats.number.format(Math.round(total))}</strong>
-            <span class="mt-1 mb-2 text-xs text-muted-foreground">{label}</span>
-            <span class="mt-auto flex h-12 gap-1.5" aria-hidden="true">
+            <strong class="mt-1.5 text-2xl leading-none tracking-tight">{formats.number.format(Math.round(total))}</strong>
+            <span class="mt-1 mb-1.5 text-xs text-muted-foreground">{label}</span>
+            <span class="mt-auto flex h-9 gap-1.5" aria-hidden="true">
                 {days.map(({ value, title }) => (
                     <span class="flex flex-1 items-end rounded-md bg-foreground/5" title={title}>
                         <span class:list={["w-full rounded-md bg-linear-to-t", bar]} style={{ height: `${value / peak * 100}%` }} />
@@ -146,11 +146,11 @@ const panels = [
             <Bot class="size-4" aria-hidden="true" /> {T("AI 使用量")}
             <ChevronDown class={chevron} aria-hidden="true" />
         </span>
-        <strong class="mt-2 text-3xl leading-none tracking-tight">
+        <strong class="mt-1.5 text-2xl leading-none tracking-tight">
             {formats.compact.format(sum(tokens))}
         </strong>
         <span class="mt-1 text-xs text-muted-foreground">{T("近 7 天的 token")}</span>
-        <svg class="absolute inset-x-0 bottom-0 h-16 w-full text-sky-600 dark:text-sky-300" aria-hidden="true"
+        <svg class="absolute inset-x-0 bottom-0 h-12 w-full text-sky-600 dark:text-sky-300" aria-hidden="true"
             viewBox={`0 0 ${20 * (tokens.length - 1)} 64`} preserveAspectRatio="none">
             <defs>
                 <linearGradient id="token-fill" x2="0" y2="1">
