@@ -1,5 +1,5 @@
 // Browser helper: asks the server to sign uploads, then PUTs each file straight to S3.
-import { toCamera, type Camera } from "../camera";
+import { EXIF_OPTIONS, toCamera, type Camera } from "../camera";
 import { postJson } from "./postJson";
 
 export type Uploaded = { key: string; publicUrl: string; name: string; camera?: Camera };
@@ -35,7 +35,7 @@ async function readCamera(file: File) {
     // Only loaded when needed, like the HEIC converter.
     const { default: exifr } = await import("exifr");
     const tags: unknown = await exifr
-        .parse(file, ["Make", "Model", "FocalLength", "FocalLengthIn35mmFormat", "FNumber", "ExposureTime", "ISO"])
+        .parse(file, EXIF_OPTIONS)
         .catch(() => undefined); // No EXIF, or a format exifr can't read.
     return toCamera(tags);
 }

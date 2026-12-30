@@ -1,0 +1,73 @@
+---
+// Opens the images in an article ([data-zoom-images], see Prose.astro) in the photo viewer.
+import { createTranslator, type Locale } from "../i18n";
+import { viewerLabels } from "../lib/viewerLabels";
+
+interface Props {
+    locale: Locale;
+}
+
+const T = createTranslator(Astro.props.locale);
+---
+
+<div hidden data-viewer-labels={JSON.stringify(viewerLabels(T))}></div>
+
+<script>
+    import type { ViewerLabels } from "../lib/viewerLabels";
+
+    // Images inside a link keep opening the link.
+    const imagesIn = (body: Element) =>
+        [...body.querySelectorAll<HTMLImageElement>("img")].filter((image) => !image.closest("a"));
+
+    /** Makes the images reachable with the keyboard. */
+    function prepare(body: Element) {
+        for (const image of imagesIn(body)) {
+            image.tabIndex = 0;
+            image.setAttribute("role", "button");
+            image.setAttribute("aria-haspopup", "dialog");
+            if (!image.alt) image.setAttribute("aria-label", labels()?.zoomIn ?? "");
+        }
+    }
+
+    function labels(): ViewerLabels | undefined {
+        const json = document.querySelector<HTMLElement>("[data-viewer-labels]")?.dataset.viewerLabels;
+        return json ? JSON.parse(json) : undefined;
+    }
+
+    async function open(event: Event) {
+        const image = event.target;
+        if (!(image instanceof HTMLImageElement)) return;
+        const body = image.closest("[data-zoom-images]");
+        const viewer = labels();
+        if (!body || !viewer) return;
+        const images = imagesIn(body);
+        const start = images.indexOf(image);
+        if (start === -1) return;
+        event.preventDefault();
+
+        if (import.meta.env.DEV) {
+            // Vite's React refresh, which Astro only sets up on pages with a React component.
+            Object.assign(window, { $RefreshReg$: () => {}, $RefreshSig$: () => (type: unknown) => type });
+        }
+        // Only loaded when needed, since articles don't use React otherwise.
+        const { openPhotoViewer } = await import("../lib/openPhotoViewer");
+        if (!image.isConnected) return; // The reader went to another page.
+        openPhotoViewer(
+            images.map(({ src, alt }) => ({ src, alt })),
+            start,
+            viewer,
+        );
+    }
+
+    document.addEventListener("click", open);
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") open(event);
+    });
+    document.addEventListener("astro:page-load", () => {
+        for (const body of document.querySelectorAll("[data-zoom-images]")) {
+            prepare(body);
+            // Translating the article replaces its images.
+            body.addEventListener("article-body-swap", () => prepare(body));
+        }
+    });
+</script>

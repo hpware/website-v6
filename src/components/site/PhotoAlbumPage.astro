@@ -5,6 +5,7 @@ import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import type { PhotoPack } from "../../lib/photoPacks";
 import { coverUrl } from "../../lib/photoUrl";
+import { viewerLabels } from "../../lib/viewerLabels";
 
 interface Props {
     locale: Locale;
@@ -45,12 +46,7 @@ const photos = await Promise.all(
         <PhotoAlbum
             client:load
             photos={photos}
-            labels={{
-                close: T("關閉"),
-                previous: T("上一張"),
-                next: T("下一張"),
-                loadFailed: T("圖片載入失敗，點此重試"),
-            }}
+            labels={viewerLabels(T)}
         />
     </div>
     <p slot="page-end" class="px-4 pb-4 text-center text-xs opacity-50">
