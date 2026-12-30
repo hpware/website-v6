@@ -36,14 +36,14 @@ const posts = await publishedPosts();
 ---
 
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
-    <section class="mx-auto mb-3 grid w-full max-w-4xl gap-3 sm:mb-4 sm:gap-4 md:grid-cols-[3fr_2fr]">
-        <div class="@container min-w-0 rounded-2xl border border-foreground/10 bg-foreground/5 px-[min(5vw,1.25rem)] py-5 sm:p-6 lg:p-8">
+    <section class="mx-auto flex w-full max-w-4xl flex-col-reverse gap-8 pt-8 pb-12 md:flex-row md:items-center md:gap-10 md:pt-16 md:pb-20">
+        <div class="@container min-w-0 md:flex-1">
             {/* Both languages move to a second line at the same width, so switching doesn't shift the page. */}
             <h1 data-rise style="--i: 0" class="text-4xl leading-[1.1] font-bold md:text-5xl">
                 {T("你好! 我是")}{" "}
                 <span class="whitespace-nowrap underline decoration-2 underline-offset-8 @max-[19.7rem]:block md:@max-[26.2rem]:block">{T("吳元皓")}</span>
             </h1>
-            <p data-rise style="--i: 1" class="mt-5 flex items-center text-xl leading-snug text-balance text-muted-foreground @max-[18.6rem]:min-h-[2lh] sm:text-2xl sm:@max-[21.8rem]:min-h-[2lh]">
+            <p data-rise style="--i: 1" class="mt-5 flex items-center text-xl leading-snug text-balance text-muted-foreground @max-[18.8rem]:min-h-[2lh] sm:text-2xl sm:@max-[22.6rem]:min-h-[2lh]">
                 {T("最近在狂壓 LLM 與 Vibe 東西")}
             </p>
             <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
@@ -75,7 +75,7 @@ const posts = await publishedPosts();
             </p>
             <div data-rise style="--i: 2" class="mt-2"><DiscordStatus locale={locale} /></div>
 
-            <div data-rise style="--i: 3" class="mt-6 flex w-fit max-w-full items-center gap-1 rounded-lg border border-foreground/15 bg-background/60 py-1 pr-1 pl-4 sm:gap-2 sm:pl-5">
+            <div data-rise style="--i: 3" class="mt-6 flex w-fit max-w-full items-center gap-1 rounded-lg border border-foreground/15 py-1 pr-1 pl-4 sm:gap-2 sm:pl-5">
                 <code
                     class="overflow-x-auto font-mono text-sm tracking-wide sm:text-base"
                     data-ssh-command
@@ -108,26 +108,26 @@ const posts = await publishedPosts();
             data-profile-pictures
             data-rise
             style="--i: 1"
-            class="relative isolate aspect-2/1 overflow-hidden rounded-2xl bg-foreground/5 enabled:cursor-pointer md:aspect-auto"
+            class="relative isolate size-32 shrink-0 overflow-hidden rounded-full bg-foreground/5 enabled:cursor-pointer sm:size-40 md:size-72"
             aria-label={pictures.length > 1 ? T("下一張大頭貼") : T("Howard 的大頭貼")}
             disabled={pictures.length < 2}
         >
             {pictures.map(([, picture], index) => (
                 <Image
                     src={picture}
-                    widths={[384, 768, 1080]}
-                    sizes="(min-width: 48rem) 22rem, 100vw"
+                    widths={[160, 320, 576]}
+                    sizes="(min-width: 48rem) 18rem, 10rem"
                     format="webp"
                     quality="mid"
                     alt={T("Howard 的大頭貼")}
                     draggable="false"
                     loading={index === 0 ? "eager" : "lazy"}
                     hidden={index !== 0}
-                    class:list={["absolute inset-0 size-full object-cover", index === 0 ? "object-[55%_60%]" : "object-[50%_12%]"]}
+                    class="absolute inset-0 size-full object-cover"
                 />
             ))}
             {pictures.length > 1 && (
-                <span class="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1.5 bg-linear-to-t from-black/40 to-transparent pt-8 pb-4" aria-hidden="true">
+                <span class="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1.5 bg-linear-to-t from-black/40 to-transparent pt-6 pb-2 md:pt-8 md:pb-4" aria-hidden="true">
                     {pictures.map((_, index) => (
                         <span
                             data-picture-dot
