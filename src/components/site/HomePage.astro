@@ -36,125 +36,130 @@ const posts = await publishedPosts();
 ---
 
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
-    <section class="mx-auto flex w-full max-w-4xl flex-col-reverse gap-8 pt-8 pb-8 md:flex-row md:items-center md:gap-10 md:pt-16 md:pb-10">
-        <div class="@container min-w-0 md:flex-1">
-            {/* Both languages move to a second line at the same width, so switching doesn't shift the page. */}
-            <h1 data-rise style="--i: 0" class="text-4xl leading-[1.1] font-bold md:text-5xl">
-                {T("你好! 我是")}{" "}
-                <span class="whitespace-nowrap underline decoration-2 underline-offset-8 @max-[19.7rem]:block md:@max-[26.2rem]:block">{T("元皓")}</span>
-            </h1>
-            <p data-rise style="--i: 1" class="mt-5 flex items-center text-xl leading-snug text-balance text-muted-foreground @max-[18.8rem]:min-h-[2lh] sm:text-2xl sm:@max-[22.6rem]:min-h-[2lh]">
-                {T("最近在狂壓 LLM 與 Vibe 東西")}
-            </p>
-            <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
-                <span class="sr-only" data-age-text>{age}</span>
-                <span class="tabular-nums select-none" aria-hidden="true" data-age>
-                    {age.split("").map((char) =>
-                        char === "." ? (
-                            <span data-glyph="."></span>
-                        ) : (
-                            <span class="relative inline-block [clip-path:inset(0)]">
-                                <span class="invisible" data-glyph="0"></span>
-                                <span
-                                    class="absolute inset-x-0 top-0 flex flex-col transition-transform duration-300 ease-out motion-reduce:transition-none"
-                                    style={`transform: ${wheelOffset(char)}`}
-                                    data-digit={char}
-                                >
-                                    {wheelDigits.map((digit) => (
-                                        <span data-glyph={digit}></span>
-                                    ))}
+    {/* Fills the first screen (below the 5rem the layout keeps free for the navbar), the rest shows up after scrolling. */}
+    <div data-first-screen class="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-4xl flex-col justify-center">
+        <section class="flex flex-col-reverse gap-8 pt-4 pb-8 md:flex-row md:items-center md:gap-10 md:pb-10">
+            <div class="@container min-w-0 md:flex-1">
+                {/* Both languages move to a second line at the same width, so switching doesn't shift the page. */}
+                <h1 data-rise style="--i: 0" class="text-4xl leading-[1.1] font-bold md:text-5xl">
+                    {T("你好! 我是")}{" "}
+                    <span class="whitespace-nowrap underline decoration-2 underline-offset-8 @max-[19.7rem]:block md:@max-[26.2rem]:block">{T("元皓")}</span>
+                </h1>
+                <p data-rise style="--i: 1" class="mt-5 flex items-center text-xl leading-snug text-balance text-muted-foreground @max-[18.8rem]:min-h-[2lh] sm:text-2xl sm:@max-[22.6rem]:min-h-[2lh]">
+                    {T("最近在狂壓 LLM 與 Vibe 東西")}
+                </p>
+                <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
+                    <span class="sr-only" data-age-text>{age}</span>
+                    <span class="tabular-nums select-none" aria-hidden="true" data-age>
+                        {age.split("").map((char) =>
+                            char === "." ? (
+                                <span data-glyph="."></span>
+                            ) : (
+                                <span class="relative inline-block [clip-path:inset(0)]">
+                                    <span class="invisible" data-glyph="0"></span>
+                                    <span
+                                        class="absolute inset-x-0 top-0 flex flex-col transition-transform duration-300 ease-out motion-reduce:transition-none"
+                                        style={`transform: ${wheelOffset(char)}`}
+                                        data-digit={char}
+                                    >
+                                        {wheelDigits.map((digit) => (
+                                            <span data-glyph={digit}></span>
+                                        ))}
+                                    </span>
                                 </span>
-                            </span>
-                        ),
-                    )}
-                </span>{" "}
-                {T("歲")}
-                {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
-                <span class="@max-[26rem]:hidden">{" · "}</span>
-                <span class="@max-[26rem]:block">{T("五專生")}</span>
-            </p>
+                            ),
+                        )}
+                    </span>{" "}
+                    {T("歲")}
+                    {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
+                    <span class="@max-[26rem]:hidden">{" · "}</span>
+                    <span class="@max-[26rem]:block">{T("五專生")}</span>
+                </p>
 
-            <div data-rise style="--i: 3" class="mt-6 flex w-fit max-w-full items-center gap-1 rounded-lg border border-foreground/15 py-1 pr-1 pl-4 sm:gap-2 sm:pl-5">
-                <code
-                    class="overflow-x-auto font-mono text-sm tracking-wide sm:text-base"
-                    data-ssh-command
-                >
-                    ssh t.yuanhau.com
-                </code>
-                <button
-                    type="button"
-                    class="grid size-11 shrink-0 place-items-center rounded-md transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none"
-                    aria-label={T("複製指令")}
-                    data-ssh-copy
-                >
-                    <CopyIcon
-                        class="size-5"
-                        aria-hidden="true"
-                        data-copy-icon
-                    />
-                    <CheckIcon
-                        class="hidden size-5 text-green-500"
-                        aria-hidden="true"
-                        data-copied-icon
-                    />
-                </button>
-            </div>
-            <div data-rise style="--i: 4" class="-mx-2"><Socials /></div>
-        </div>
-
-        <div data-rise style="--i: 1" class="relative z-10">
-            <DiscordStatus locale={locale}>
-                <button
-                    type="button"
-                    data-profile-pictures
-                    class="relative isolate block size-32 shrink-0 overflow-hidden rounded-full bg-foreground/5 enabled:cursor-pointer sm:size-40 md:size-72"
-                    aria-label={pictures.length > 1 ? T("下一張大頭貼") : T("Howard 的大頭貼")}
-                    disabled={pictures.length < 2}
-                >
-                    {pictures.map(([, picture], index) => (
-                        <Image
-                            src={picture}
-                            widths={[160, 320, 576]}
-                            sizes="(min-width: 48rem) 18rem, 10rem"
-                            format="webp"
-                            quality="mid"
-                            alt={T("Howard 的大頭貼")}
-                            draggable="false"
-                            loading={index === 0 ? "eager" : "lazy"}
-                            hidden={index !== 0}
-                            class="absolute inset-0 size-full object-cover"
+                <div data-rise style="--i: 3" class="mt-6 flex w-fit max-w-full items-center gap-1 rounded-lg border border-foreground/15 py-1 pr-1 pl-4 sm:gap-2 sm:pl-5">
+                    <code
+                        class="overflow-x-auto font-mono text-sm tracking-wide sm:text-base"
+                        data-ssh-command
+                    >
+                        ssh t.yuanhau.com
+                    </code>
+                    <button
+                        type="button"
+                        class="grid size-11 shrink-0 place-items-center rounded-md transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none"
+                        aria-label={T("複製指令")}
+                        data-ssh-copy
+                    >
+                        <CopyIcon
+                            class="size-5"
+                            aria-hidden="true"
+                            data-copy-icon
                         />
+                        <CheckIcon
+                            class="hidden size-5 text-green-500"
+                            aria-hidden="true"
+                            data-copied-icon
+                        />
+                    </button>
+                </div>
+                <div data-rise style="--i: 4" class="-mx-2"><Socials /></div>
+            </div>
+
+            <div data-rise style="--i: 1" class="relative z-10">
+                <DiscordStatus locale={locale}>
+                    <button
+                        type="button"
+                        data-profile-pictures
+                        class="relative isolate block size-32 shrink-0 overflow-hidden rounded-full bg-foreground/5 enabled:cursor-pointer sm:size-40 md:size-72"
+                        aria-label={pictures.length > 1 ? T("下一張大頭貼") : T("Howard 的大頭貼")}
+                        disabled={pictures.length < 2}
+                    >
+                        {pictures.map(([, picture], index) => (
+                            <Image
+                                src={picture}
+                                widths={[160, 320, 576]}
+                                sizes="(min-width: 48rem) 18rem, 10rem"
+                                format="webp"
+                                quality="mid"
+                                alt={T("Howard 的大頭貼")}
+                                draggable="false"
+                                loading={index === 0 ? "eager" : "lazy"}
+                                hidden={index !== 0}
+                                class="absolute inset-0 size-full object-cover"
+                            />
+                        ))}
+                        {pictures.length > 1 && (
+                            <span class="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1.5 bg-linear-to-t from-black/40 to-transparent pt-6 pb-2 md:pt-8 md:pb-4" aria-hidden="true">
+                                {pictures.map((_, index) => (
+                                    <span
+                                        data-picture-dot
+                                        data-active={index === 0 ? "" : undefined}
+                                        class="size-1.5 rounded-full bg-white/55 shadow-sm shadow-black/30 motion-safe:transition-[width,background-color] motion-safe:duration-300 data-active:w-4 data-active:bg-white"
+                                    ></span>
+                                ))}
+                            </span>
+                        )}
+                    </button>
+                </DiscordStatus>
+            </div>
+            {pictures.length > 1 && (
+                <span class="sr-only" role="status" data-picture-status={T("Howard 的大頭貼")}></span>
+            )}
+        </section>
+
+        <div class="flex flex-wrap gap-x-3 *:mb-3 [reading-flow:flex-visual] sm:gap-x-4 sm:*:mb-4">
+            <HomeActivity server:defer locale={locale}>
+                {/* Holds the space of the cards, so the page doesn't jump when the numbers arrive. */}
+                <Fragment slot="fallback">
+                    {[1, 2, 3].map(() => (
+                        <div class="-order-2 h-36 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
                     ))}
-                    {pictures.length > 1 && (
-                        <span class="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1.5 bg-linear-to-t from-black/40 to-transparent pt-6 pb-2 md:pt-8 md:pb-4" aria-hidden="true">
-                            {pictures.map((_, index) => (
-                                <span
-                                    data-picture-dot
-                                    data-active={index === 0 ? "" : undefined}
-                                    class="size-1.5 rounded-full bg-white/55 shadow-sm shadow-black/30 motion-safe:transition-[width,background-color] motion-safe:duration-300 data-active:w-4 data-active:bg-white"
-                                ></span>
-                            ))}
-                        </span>
-                    )}
-                </button>
-            </DiscordStatus>
+                </Fragment>
+            </HomeActivity>
+            <ProjectSummary locale={locale} />
         </div>
-        {pictures.length > 1 && (
-            <span class="sr-only" role="status" data-picture-status={T("Howard 的大頭貼")}></span>
-        )}
-    </section>
+    </div>
 
-    <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-x-3 *:mb-3 [reading-flow:flex-visual] sm:gap-x-4 sm:*:mb-4">
-        <HomeActivity server:defer locale={locale}>
-            {/* Holds the space of the cards, so the page doesn't jump when the numbers arrive. */}
-            <Fragment slot="fallback">
-                {[1, 2, 3].map(() => (
-                    <div class="-order-2 h-36 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
-                ))}
-            </Fragment>
-        </HomeActivity>
-        <ProjectSummary locale={locale} />
-
+    <div class="mx-auto flex w-full max-w-4xl flex-col *:mb-3 sm:*:mb-4">
         <section id="recent-posts" data-rise style="--i: 5" class="mt-8 w-full">
             <div class="mb-3 flex items-center justify-between gap-2">
                 <h2 class="text-2xl font-bold">{T("近期文章")}</h2>
@@ -244,13 +249,26 @@ const posts = await publishedPosts();
     document.addEventListener("click", (event) => {
         const clicked = event.target instanceof Element && event.target.closest("[data-activity]");
         if (!clicked) return;
+        // Hold the cards where they are, or centering would move them while the calendar opens.
+        const screen = document.querySelector<HTMLElement>("[data-first-screen]")!;
+        const intro = screen.firstElementChild!;
+        screen.style.paddingTop = `${intro.getBoundingClientRect().top - screen.getBoundingClientRect().top}px`;
+        screen.style.justifyContent = "start";
         for (const card of document.querySelectorAll("[data-activity]")) {
             const panel = document.getElementById(card.getAttribute("aria-controls")!)!;
             const open = card === clicked && !panel.hasAttribute("data-open");
             card.setAttribute("aria-expanded", String(open));
             panel.toggleAttribute("data-open", open);
             panel.inert = !open;
-            if (!open) continue;
+            if (!open) {
+                if (card !== clicked) continue;
+                // Closed again: go back to centering.
+                Promise.all(panel.getAnimations().map((animation) => animation.finished))
+                    .then(() => {
+                        if (!document.querySelector("[data-activity][aria-expanded=true]")) screen.removeAttribute("style");
+                    }, () => {});
+                continue;
+            }
             // Once it's open, make sure it's on screen.
             Promise.all(panel.getAnimations().map((animation) => animation.finished))
                 .then(() => panel.scrollIntoView({ block: "nearest" }), () => {});

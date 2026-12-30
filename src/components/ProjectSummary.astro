@@ -27,28 +27,30 @@ const segments = projectGroups.map(({ id, items, title }) => {
         <FolderGit2 class="size-4" aria-hidden="true" /> {T("專案")}
         <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
     </a>
-    <div class="mx-auto flex w-full max-w-sm items-center justify-around gap-3">
-        <div class="pointer-events-none grid w-24 max-w-[42%] lg:w-20 shrink-0 place-items-center">
-            <svg class="col-start-1 row-start-1 w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-                {segments.map(({ id, count, offset }) => (
-                    <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="11"
-                        data-status={id} pathLength={total}
-                        stroke-dasharray={`${count - 0.35} ${total}`} stroke-dashoffset={-offset} />
+    <div class="@container">
+        <div class="flex items-center justify-around gap-3 @sm:gap-6">
+            <div class="pointer-events-none grid w-20 min-w-0 place-items-center">
+                <svg class="col-start-1 row-start-1 w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                    {segments.map(({ id, count, offset }) => (
+                        <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="11"
+                            data-status={id} pathLength={total}
+                            stroke-dasharray={`${count - 0.35} ${total}`} stroke-dashoffset={-offset} />
+                    ))}
+                </svg>
+                <strong class="col-start-1 row-start-1 text-2xl tracking-tight">{total}</strong>
+            </div>
+            <ul class="shrink-0 text-xs whitespace-nowrap text-muted-foreground @sm:grid @sm:flex-1 @sm:grid-cols-2 @sm:gap-x-4">
+                {segments.map(({ id, label, count }) => (
+                    <li>
+                        <a href={`${projectsUrl}?status=${id}`} class="relative flex items-center gap-2 py-1.5 hover:text-primary lg:py-0.5 @sm:min-h-11">
+                            <span data-status={id} class="size-2 shrink-0 rounded-full bg-current" />
+                            {label}{" "}
+                            <span class="ml-auto pl-1 text-foreground tabular-nums @sm:ml-0">{count}</span>
+                        </a>
+                    </li>
                 ))}
-            </svg>
-            <strong class="col-start-1 row-start-1 text-3xl lg:text-2xl tracking-tight">{total}</strong>
+            </ul>
         </div>
-        <ul class="text-xs text-muted-foreground">
-            {segments.map(({ id, label, count }) => (
-                <li>
-                    <a href={`${projectsUrl}?status=${id}`} class="relative flex items-center gap-2 py-1.5 hover:text-primary max-md:min-h-11 lg:py-0.5">
-                        <span data-status={id} class="size-2 shrink-0 rounded-full bg-current" />
-                        {label}{" "}
-                        <span class="ml-auto pl-1 text-foreground tabular-nums">{count}</span>
-                    </a>
-                </li>
-            ))}
-        </ul>
     </div>
 </section>
 
