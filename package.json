@@ -6,6 +6,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
+    "archive:zeroday": "node scripts/archive-zeroday.mjs",
     "dev": "astro dev",
     "build": "astro build",
     "check": "astro check && tsc --noEmit",
@@ -47,6 +48,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^25.9.9",
     "@types/turndown": "^5.0.6",
+    "linkedom": "^0.18.15",
     "typescript": "^6.0.3"
   },
   "pnpm": {
