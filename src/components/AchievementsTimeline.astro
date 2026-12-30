@@ -1,5 +1,5 @@
 ---
-// Newest first, in the same simple list as the posts and projects on the home page.
+// A timeline with moving dashes between the icons: across on desktop, down on phones.
 import { Award, BuildingComplex, Flag, Scroll } from "@lucide/astro";
 import { achievements } from "../data/achievements";
 import { postLocale } from "../lib/postLocale";
@@ -7,18 +7,57 @@ import { postLocale } from "../lib/postLocale";
 const icons = { scroll: Scroll, award: Award, flag: Flag, building: BuildingComplex };
 ---
 
-<ol class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
-    {achievements.toReversed().map(({ icon, title, description, date }) => {
+<ol class="flex flex-col md:flex-row">
+    {achievements.map(({ icon, title, description, date }, i) => {
         const Icon = icons[icon];
         return (
-            <li class="flex gap-3 py-4">
-                <Icon class="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
-                <div class="min-w-0 flex-1 wrap-anywhere">
+            <li class="relative flex min-w-0 gap-4 not-last:pb-8 md:flex-1 md:flex-col md:pb-0!">
+                <span class="grid size-14 shrink-0 place-items-center rounded-full border-2 border-primary bg-primary/10 text-primary" aria-hidden="true">
+                    <Icon class="size-6" />
+                </span>
+                {i < achievements.length - 1 && <span class="line" aria-hidden="true"></span>}
+                <div class="min-w-0 wrap-anywhere md:pr-4">
+                    <p class="text-sm leading-5 text-primary tabular-nums">{date}</p>
                     <h3 lang={postLocale(title)} class="text-lg leading-snug font-medium">{title}</h3>
-                    <p lang={postLocale(description)} class="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+                    <p lang={postLocale(description)} class="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">{description}</p>
                 </div>
-                <span class="shrink-0 text-sm leading-6 text-muted-foreground tabular-nums">{date}</span>
             </li>
         );
     })}
 </ol>
+
+<style>
+    /* Runs from this icon to the next one, with a small gap at both ends. */
+    .line {
+        position: absolute;
+        overflow: hidden;
+        inset: 4rem auto 0.5rem calc(1.75rem - 1px);
+        width: 2px;
+        opacity: 0.6;
+    }
+    /* The dashes move with a transform, so the browser doesn't have to repaint them. */
+    .line::before {
+        content: "";
+        position: absolute;
+        inset: -16px 0 0;
+        background: repeating-linear-gradient(to bottom, var(--primary) 0 8px, transparent 8px 16px);
+        animation: dash-down 0.8s linear infinite;
+    }
+    @media (min-width: 48rem) {
+        .line {
+            inset: calc(1.75rem - 1px) 0.5rem auto 4rem;
+            width: auto;
+            height: 2px;
+        }
+        .line::before {
+            inset: 0 0 0 -16px;
+            background: repeating-linear-gradient(to right, var(--primary) 0 8px, transparent 8px 16px);
+            animation-name: dash-right;
+        }
+    }
+    @keyframes dash-down { to { transform: translateY(16px); } }
+    @keyframes dash-right { to { transform: translateX(16px); } }
+    @media (prefers-reduced-motion: reduce) {
+        .line::before { animation: none; }
+    }
+</style>
