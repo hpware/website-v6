@@ -38,7 +38,7 @@ const person = {
     name: "Howard Wu",
     alternateName: SITE_NAME,
     url: home,
-    sameAs: socials.map(({ url }) => url),
+    sameAs: socials.map(({ url }) => url).filter((url) => url.startsWith("https:")),
 };
 const author = article?.author && !/^howard( wu)?$/i.test(article.author)
     ? { "@type": "Person", name: article.author }
