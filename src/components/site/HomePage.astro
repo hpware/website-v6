@@ -2,7 +2,8 @@
 import AchievementsTimeline from "../AchievementsTimeline.astro";
 import HomeActivity from "../HomeActivity.astro";
 import LatestCards from "../LatestCards.astro";
-import PostCard from "../PostCard.astro";
+import PostTile from "../PostTile.astro";
+import ProjectSummary from "../ProjectSummary.astro";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
@@ -28,24 +29,12 @@ const wheelDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 const wheelOffset = (position: number | string) =>
     `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
 
-// The newest post has its own card (LatestCards), so the lists start after it.
+// The newest post has its own card (LatestCards), so the list starts after it.
 const [latest, ...posts] = await publishedPosts();
-const sections = [
-    {
-        title: T("更多文章"),
-        href: localizedPath(locale, "/blog/"),
-        posts: posts.filter((post) => post.collection === "blog").slice(0, 3),
-    },
-    {
-        title: T("最新食記"),
-        href: localizedPath(locale, "/blog/?tag=food"),
-        posts: posts.filter((post) => post.collection === "food").slice(0, 2),
-    },
-];
 ---
 
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
-    <section class="mx-auto mb-4 grid w-full max-w-4xl gap-4 md:grid-cols-[3fr_2fr]">
+    <section class="mx-auto mb-3 grid w-full max-w-4xl gap-3 sm:mb-4 sm:gap-4 md:grid-cols-[3fr_2fr]">
         <div class="@container min-w-0 rounded-2xl border border-foreground/10 bg-foreground/5 px-[min(5vw,1.25rem)] py-5 sm:p-6 lg:p-8">
             <h1 data-rise style="--i: 0" class="text-4xl leading-[1.1] font-bold md:text-5xl">
                 {T("嗨！")}
@@ -149,42 +138,43 @@ const sections = [
         )}
     </section>
 
-    <LatestCards locale={locale} post={latest} />
-
-    <!-- Latest posts and food reviews sit side by side on wide screens. -->
-    <div class="mx-auto my-16 grid w-full max-w-4xl gap-16 lg:grid-cols-[3fr_2fr] lg:gap-12">
-    {
-        sections.map((section, index) => (
-            <section id={index === 0 ? "recent-posts" : "recent-food"} data-rise style={`--i: ${5 + index}`} class="min-w-0">
-                <div class="mb-3 flex items-center justify-between gap-4">
-                    <h2 class="text-2xl font-bold">{section.title}</h2>
-                    <a
-                        href={section.href}
-                        class="group flex min-h-11 shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                        {T("查看全部")}
-                        <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" />
-                    </a>
+    <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-3 [reading-flow:flex-visual] sm:gap-4">
+        {/* The past week goes here, and the full calendars (order-last) below the posts. */}
+        <HomeActivity server:defer locale={locale}>
+            {/* Holds the space of all four, so the page doesn't jump when the numbers arrive. */}
+            <Fragment slot="fallback">
+                {[1, 2].map(() => (
+                    <div class="h-44 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
+                ))}
+                <div class="order-last mt-12 flex w-full flex-col gap-4" aria-hidden="true">
+                    <div class="min-h-52 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
+                    <div class="min-h-52 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
                 </div>
-                <ul class="flex flex-col divide-y divide-foreground/10 border-t border-foreground/10">
-                    {section.posts.map((post) => (
-                        <li>
-                            <PostCard locale={locale} post={post} />
-                        </li>
-                    ))}
-                </ul>
-            </section>
-        ))
-    }
-    </div>
+            </Fragment>
+        </HomeActivity>
+        <ProjectSummary locale={locale} />
 
-    <HomeActivity server:defer locale={locale}>
-        <!-- Holds the space, so the page doesn't jump when the graphs arrive. -->
-        <div slot="fallback" class="mx-auto flex w-full max-w-4xl flex-col gap-4">
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
-        </div>
-    </HomeActivity>
+        <LatestCards locale={locale} post={latest} />
+
+        <section id="recent-posts" data-rise style="--i: 5" class="mt-8 w-full">
+            <div class="mb-3 flex items-center justify-between gap-4">
+                <h2 class="text-2xl font-bold">{T("更多文章")}</h2>
+                <a
+                    href={localizedPath(locale, "/blog/")}
+                    class="group flex min-h-11 shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    {T("查看全部")}
+                    <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </a>
+            </div>
+            <ul class="grid gap-3 sm:gap-4 md:grid-cols-2">
+                {/* Phones get four: they're one long column there. */}
+                {posts.slice(0, 6).map((post, index) => (
+                    <li class:list={[index >= 4 && "max-md:hidden"]}><PostTile locale={locale} post={post} /></li>
+                ))}
+            </ul>
+        </section>
+    </div>
 
     <section id="achievements" class="mx-auto w-full max-w-4xl pt-16 pb-20">
         <h2 class="mb-6 text-2xl font-bold">{T("成就")}</h2>

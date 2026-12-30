@@ -1,0 +1,59 @@
+---
+// How many projects there are, as a donut on the home page. Each status links to its filtered list.
+import { ArrowUpRight, FolderGit2 } from "@lucide/astro";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { allProjects, projectGroups } from "../lib/projects";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const projectsUrl = localizedPath(locale, "/projects/");
+const total = allProjects.length;
+
+// Use one unit of arc per project, leaving a small gap between groups.
+let offset = 0;
+const segments = projectGroups.map(({ id, items, title }) => {
+    const segment = { id, label: T(title), count: items.length, offset };
+    offset += items.length;
+    return segment;
+});
+---
+
+<section class="group relative flex w-full flex-col justify-between gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 transition-colors hover:border-primary/40 md:h-44 md:w-auto md:min-w-68 md:flex-1 md:p-5">
+    <a href={projectsUrl} class="flex items-center gap-2 text-sm text-muted-foreground after:absolute after:inset-0">
+        <FolderGit2 class="size-4" aria-hidden="true" /> {T("專案")}
+        <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
+    </a>
+    <div class="mx-auto flex w-full max-w-sm items-center justify-around gap-3">
+        <div class="pointer-events-none grid w-24 max-w-[42%] shrink-0 place-items-center">
+            <svg class="col-start-1 row-start-1 w-full -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
+                {segments.map(({ id, count, offset }) => (
+                    <circle cx="50" cy="50" r="43" fill="none" stroke="currentColor" stroke-width="11"
+                        data-status={id} pathLength={total}
+                        stroke-dasharray={`${count - 0.35} ${total}`} stroke-dashoffset={-offset} />
+                ))}
+            </svg>
+            <strong class="col-start-1 row-start-1 text-3xl tracking-tight">{total}</strong>
+        </div>
+        <ul class="text-xs text-muted-foreground">
+            {segments.map(({ id, label, count }) => (
+                <li>
+                    <a href={`${projectsUrl}?status=${id}`} class="relative flex items-center gap-2 py-1.5 hover:text-primary max-md:min-h-11">
+                        <span data-status={id} class="size-2 shrink-0 rounded-full bg-current" />
+                        {label}{" "}
+                        <span class="ml-auto pl-1 text-foreground tabular-nums">{count}</span>
+                    </a>
+                </li>
+            ))}
+        </ul>
+    </div>
+</section>
+
+<style>
+    [data-status="maintained"] { color: var(--primary); }
+    [data-status="unmaintained"] { color: #9880ef; }
+    [data-status="older-projects"] { color: color-mix(in srgb, var(--foreground) 28%, transparent); }
+</style>
