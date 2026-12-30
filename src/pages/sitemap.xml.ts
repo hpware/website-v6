@@ -4,6 +4,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { api } from "../../convex/_generated/api";
 import { locales } from "../i18n";
+import { allProjects } from "../lib/projects";
 
 type SitemapEntry = {
   url: string;
@@ -66,6 +67,11 @@ export const GET: APIRoute = async ({ site }) => {
       priority: 0.8,
     },
     {
+      url: absoluteUrl(`/${locale}/projects/`),
+      changefreq: "monthly" as const,
+      priority: 0.8,
+    },
+    {
       url: absoluteUrl(`/${locale}/tokens/`),
       changefreq: "daily" as const,
       priority: 0.5,
@@ -91,6 +97,16 @@ export const GET: APIRoute = async ({ site }) => {
       });
     }
   }
+
+  entries.push(
+    ...locales.flatMap((locale) =>
+      allProjects.map((project) => ({
+        url: absoluteUrl(`/${locale}/project/${project.slug}/`),
+        changefreq: "yearly" as const,
+        priority: 0.5,
+      })),
+    ),
+  );
 
   try {
     const { convex } = await import("../lib/convex");

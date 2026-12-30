@@ -1,0 +1,93 @@
+---
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft } from "@lucide/astro";
+import Link from "../Link.astro";
+import Pill from "../Pill.astro";
+import Layout from "../../layouts/Default.astro";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import type { ContributionItem } from "../../lib/contributions";
+import { postLocale } from "../../lib/postLocale";
+import { projectGroups, projectSections } from "../../lib/projects";
+
+interface Props {
+    locale: Locale;
+    project: ContributionItem;
+}
+
+const { locale, project } = Astro.props;
+const T = createTranslator(locale);
+const matches = (item: ContributionItem) => item.slug === project.slug;
+const group = projectGroups.find(({ items }) => items.some(matches))!;
+// Keep previous/next navigation in the original section's order.
+const items = projectSections.find((section) => section.items.some(matches))!.items;
+const index = items.findIndex(matches);
+const previous = items[index - 1];
+const next = items[index + 1];
+const projectHref = (slug: string) => localizedPath(locale, `/project/${slug}/`);
+const liveLink = project.links.find((link) => ["App", "Website"].includes(link.label));
+const otherLinks = project.links.filter((link) => link !== liveLink);
+---
+
+<Layout
+    locale={locale}
+    translationPath={`/project/${project.slug}/`}
+    title={project.title}
+    description={project.description}
+>
+    <div class="mx-auto max-w-3xl pb-12">
+        <Link href={localizedPath(locale, "/projects/")} class="mb-2 py-3 text-sm text-muted-foreground">
+            <ChevronLeft class="size-4" />{T("所有專案")}
+        </Link>
+
+        <article>
+            <h1 lang={postLocale(project.title)} class="text-3xl leading-tight font-bold wrap-anywhere sm:text-4xl">
+                {project.title}
+            </h1>
+            <p class="mt-2 text-sm text-muted-foreground">{T(group.title)}</p>
+            {project.categories.length > 0 && (
+                <div class="mt-6 flex flex-wrap gap-2">
+                    {project.categories.map((tag) => <Pill>{tag}</Pill>)}
+                </div>
+            )}
+            <p lang={postLocale(project.description)} class="mt-5 text-lg leading-8 wrap-anywhere">{project.description}</p>
+
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+                {liveLink && (
+                    <a
+                        href={liveLink.url}
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+                    >
+                        {T("打開")} {liveLink.label}
+                        <ArrowUpRight class="size-4" />
+                    </a>
+                )}
+                {otherLinks.map((link) => (
+                    <a href={link.url} class="card-soft inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 text-sm">
+                        {link.label}
+                        <ArrowUpRight class="size-4" />
+                    </a>
+                ))}
+            </div>
+        </article>
+
+        <nav class="mt-12 grid gap-3 border-t border-foreground/10 pt-6 sm:grid-cols-2">
+            {previous && (
+                <a href={projectHref(previous.slug)} class="card-soft px-5 py-4">
+                    <span class="flex items-center gap-1 text-sm text-muted-foreground">
+                        <ArrowLeft class="size-4" />
+                        {T("上一個專案")}
+                    </span>
+                    <span lang={postLocale(previous.title)} class="mt-1 block wrap-anywhere">{previous.title}</span>
+                </a>
+            )}
+            {next && (
+                <a href={projectHref(next.slug)} class="card-soft px-5 py-4 text-right sm:col-start-2">
+                    <span class="flex items-center justify-end gap-1 text-sm text-muted-foreground">
+                        {T("下一個專案")}
+                        <ArrowRight class="size-4" />
+                    </span>
+                    <span lang={postLocale(next.title)} class="mt-1 block wrap-anywhere">{next.title}</span>
+                </a>
+            )}
+        </nav>
+    </div>
+</Layout>

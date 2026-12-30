@@ -25,7 +25,7 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
             <div
                 data-translation-prompt
                 hidden
-                class="fixed inset-x-4 bottom-4 z-40 overflow-hidden rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:left-auto sm:w-96"
+                class="fixed inset-x-4 bottom-4 z-40 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-4 text-card-foreground shadow-lg sm:left-auto sm:w-96"
             >
                 <p class="flex items-start gap-2 font-bold">
                     <Languages class="mt-0.5 h-5 w-5 shrink-0" />
@@ -41,7 +41,7 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
                     <button
                         type="button"
                         data-translation-dismiss
-                        class="rounded-lg px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent"
+                        class="min-h-11 rounded-lg px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50 disabled:hover:bg-transparent"
                     >
                         {T("不用了")}
                     </button>
@@ -49,7 +49,7 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
                         type="button"
                         data-translation-start
                         data-busy-label={T("翻譯中…")}
-                        class="rounded-lg bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-60"
+                        class="min-h-11 rounded-lg bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-60"
                     >
                         {T("翻譯")}
                     </button>
@@ -147,10 +147,14 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
     const POLL_MS = 3000;
     const GIVE_UP_MS = 5 * 60 * 1000;
 
-    const root = document.querySelector<HTMLElement>("[data-article-translation]");
-    const title = document.querySelector<HTMLElement>("[data-article-title]");
-    const body = document.querySelector<HTMLElement>("[data-article-body]");
-    if (root && title && body) setUp(root, title, body);
+    // The client router swaps the page on every navigation, so the prompt is
+    // wired up on each page load.
+    document.addEventListener("astro:page-load", () => {
+        const root = document.querySelector<HTMLElement>("[data-article-translation]");
+        const title = document.querySelector<HTMLElement>("[data-article-title]");
+        const body = document.querySelector<HTMLElement>("[data-article-body]");
+        if (root && title && body) setUp(root, title, body);
+    });
 
     function setUp(root: HTMLElement, title: HTMLElement, body: HTMLElement) {
         const { collection = "", slug = "", locale = "" } = root.dataset;
@@ -241,22 +245,29 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
             let translation = await request("POST");
             while (translation.status === "running" && Date.now() < giveUpAt) {
                 await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+                if (!root.isConnected) break;
                 translation = await request("GET");
             }
+            // The reader went to another page: this one's title and TOC are gone.
+            if (!root.isConnected) throw new Error("Left the article.");
             if (translation.status !== "done") throw new Error(`Translation ${translation.status}.`);
             return translation;
         }
 
         function show(translation: { title: string; html: string }) {
-            const original = { title: title.textContent ?? "", html: body.innerHTML };
+            const original = { title: title.textContent ?? "", html: body.innerHTML, lang: body.lang };
             let showingTranslation = false;
             const swap = () => {
                 showingTranslation = !showingTranslation;
-                const shown = showingTranslation ? translation : original;
+                const shown = showingTranslation ? { ...translation, lang: locale } : original;
                 title.textContent = shown.title;
                 body.innerHTML = shown.html;
+                const toc = document.querySelector<HTMLElement>("[data-toc-list]");
+                for (const element of [title, body, toc]) if (element) element.lang = shown.lang;
                 toggle.textContent =
                     (showingTranslation ? toggle.dataset.originalLabel : toggle.dataset.translatedLabel) ?? "";
+                // Tells ArticlePage's table of contents to watch the headings now in the body.
+                body.dispatchEvent(new CustomEvent("article-body-swap"));
             };
             swap();
             toggle.addEventListener("click", swap);

@@ -2,7 +2,6 @@ import { publishedPosts } from "./posts";
 import type { Locale } from "../i18n";
 import { prefersMarkdown } from "./markdown";
 import { postLocale } from "./postLocale";
-import { resolveLocalImages, savedTranslation } from "./translations";
 
 export async function readPost(
     request: Request,
@@ -18,6 +17,8 @@ export async function readPost(
     const translate = new URL(request.url).searchParams.has("translate");
     if (slug === id && !translate && !prefersMarkdown(request.headers.get("Accept"))) return post;
 
+    // HTML is already rendered by Astro. Only Markdown responses need the translation pipeline.
+    const { resolveLocalImages, savedTranslation } = await import("./translations");
     let title = post.data.title;
     let markdown = resolveLocalImages(post.body ?? "", post.filePath);
     let language = postLocale(post.body);

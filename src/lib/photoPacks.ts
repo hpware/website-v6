@@ -2,6 +2,7 @@
 // `gallery_images`), managed from the admin panel.
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
+import type { Camera } from "./camera";
 import { convex } from "./convex";
 
 export type Photo = {
@@ -9,6 +10,7 @@ export type Photo = {
     /** Small version for the grid; src is used if there isn't one. */
     thumb?: string;
     alt?: string;
+    camera?: Camera;
 };
 
 export type PhotoPack = {
@@ -47,6 +49,7 @@ function toPhotoPack(gallery: GalleryWithImages): PhotoPack | null {
         photos: gallery.images.map((image) => ({
             src: image.image_url,
             alt: image.name || undefined,
+            camera: image.camera,
         })),
     };
 }

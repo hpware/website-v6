@@ -1,0 +1,236 @@
+---
+import { Search, X } from "@lucide/astro";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const searchPage = localizedPath(locale, "/search/");
+---
+
+<a
+    href={searchPage}
+    data-open-search
+    data-astro-prefetch="false"
+    aria-haspopup="dialog"
+    aria-controls="site-search"
+    aria-keyshortcuts="Control+k Meta+k"
+    aria-label={T("搜尋整個網站")}
+    title={`${T("搜尋")} (Ctrl K / Cmd K)`}
+    class="flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-foreground/10"
+>
+    <Search class="size-5" aria-hidden="true" />
+</a>
+
+<dialog
+    id="site-search"
+    aria-labelledby="search-title"
+    data-index={`/api/search.json?lang=${locale}`}
+    class="mx-auto mt-[min(12dvh,6rem)] max-h-[80dvh] w-[calc(100%-2rem)] max-w-[39rem] overflow-hidden rounded-xl border border-foreground/15 bg-background text-foreground shadow-2xl backdrop:bg-black/65"
+>
+    <div class="search-panel flex max-h-[calc(80dvh-2px)] flex-col bg-foreground/5">
+        <div class="search-heading flex shrink-0 items-center justify-between border-b border-foreground/10 px-4 py-2 sm:py-4">
+            <div>
+                <h2 id="search-title" class="text-lg font-bold">{T("搜尋")}</h2>
+                <p class="mt-1 hidden font-mono sm:block text-xs text-muted-foreground">Ctrl K / Cmd K</p>
+            </div>
+            <button
+                type="button"
+                aria-label={T("關閉")}
+                class="grid size-11 cursor-pointer place-items-center rounded-lg border border-foreground/10 bg-foreground/5 hover:bg-foreground/10"
+            >
+                <X class="size-5" aria-hidden="true" />
+            </button>
+        </div>
+        <form action={searchPage} role="search" class="relative m-3 shrink-0">
+            <Search aria-hidden="true" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+                autofocus
+                type="search"
+                name="q"
+                aria-label={T("搜尋整個網站")}
+                placeholder={`${T("搜尋整個網站")}…`}
+                autocomplete="off"
+                class="w-full rounded-lg border border-foreground/20 bg-background/40 py-3 pr-3 pl-10 text-base placeholder:text-muted-foreground focus:border-primary/60 focus:outline-none"
+            />
+        </form>
+        <p
+            role="status"
+            data-start={T("輸入關鍵字開始搜尋。")}
+            data-loading={T("搜尋中…")}
+            data-none={T("找不到東西。")}
+            data-error={T("無法載入搜尋結果。")}
+            data-count={T("搜尋結果：{count}")}
+            class="px-4 pt-1 pb-5 text-sm text-muted-foreground"
+        >{T("輸入關鍵字開始搜尋。")}</p>
+        <div data-results class="overflow-y-auto overscroll-contain px-3 empty:hidden"></div>
+        <a data-all hidden class="border-t border-foreground/10 p-4 text-sm text-primary hover:underline">
+            {T("查看所有結果")}
+        </a>
+    </div>
+</dialog>
+
+<style>
+    /* Keep the field, close button and first results together above the keyboard. */
+    @media (max-height: 32rem) {
+        #site-search {
+            margin-top: 0.5rem;
+            max-height: calc(100dvh - 1rem);
+        }
+        .search-panel {
+            max-height: calc(100dvh - 1rem - 2px);
+        }
+        .search-heading {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.5rem;
+            padding: 0;
+            border: 0;
+        }
+        .search-heading > div {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        form {
+            margin: 0.5rem 3.75rem 0.5rem 0.5rem;
+        }
+        [data-all] {
+            padding-block: 0.75rem;
+        }
+    }
+
+    :global(html:has(#site-search[open])) {
+        overflow: hidden;
+    }
+</style>
+
+<script>
+    import type { SearchEntry } from "../lib/search";
+
+    document.addEventListener("keydown", (event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" || event.isComposing) return;
+        const trigger = document.querySelector<HTMLAnchorElement>("[data-open-search]");
+        if (!trigger) return;
+        event.preventDefault();
+        trigger.click();
+    });
+
+    function bindSearch() {
+        const trigger = document.querySelector<HTMLAnchorElement>("[data-open-search]");
+        const dialog = document.querySelector<HTMLDialogElement>("#site-search");
+        if (!trigger || !dialog) return;
+        const searchPage = trigger.href;
+        const input = dialog.querySelector("input")!;
+        const status = dialog.querySelector<HTMLElement>('[role="status"]')!;
+        const results = dialog.querySelector<HTMLElement>("[data-results]")!;
+        const all = dialog.querySelector<HTMLAnchorElement>("[data-all]")!;
+        let entries: SearchEntry[] | undefined;
+        let loading = false;
+
+        const render = () => {
+            const query = input.value.trim().toLowerCase();
+            results.replaceChildren();
+            all.hidden = true;
+            status.classList.remove("sr-only");
+            if (!query) {
+                status.textContent = status.dataset.start!;
+                return;
+            }
+            all.href = searchPage + "?" + new URLSearchParams({ q: input.value.trim() });
+            if (!entries) {
+                status.textContent = loading ? status.dataset.loading! : status.dataset.error!;
+                all.hidden = loading;
+                return;
+            }
+
+            // Show title matches first, then matches in the full text or category.
+            const titles: SearchEntry[] = [];
+            const others: SearchEntry[] = [];
+            for (const item of entries) {
+                if (item.title.toLowerCase().includes(query)) titles.push(item);
+                else if (item.text.includes(query)) others.push(item);
+            }
+            const matches = [...titles, ...others];
+            status.classList.toggle("sr-only", matches.length > 0);
+            status.textContent = matches.length
+                ? status.dataset.count!.replace("{count}", String(matches.length))
+                : status.dataset.none!;
+            all.hidden = matches.length === 0;
+            for (const item of matches.slice(0, 8)) {
+                const link = document.createElement("a");
+                link.href = item.href;
+                link.className = "flex items-center justify-between gap-4 rounded-lg px-3 py-2.5 hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:-outline-offset-2";
+                const title = document.createElement("span");
+                title.className = "min-w-0 wrap-anywhere";
+                title.textContent = item.title;
+                const group = document.createElement("span");
+                group.className = "max-w-1/3 shrink-0 text-right text-xs text-muted-foreground";
+                group.textContent = item.group;
+                link.append(title, group);
+                results.append(link);
+            }
+        };
+
+        trigger.addEventListener("click", async (event) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (dialog.open) return dialog.close();
+            input.value = "";
+            render();
+            dialog.showModal();
+            if (entries || loading) return;
+            loading = true;
+            try {
+                const response = await fetch(dialog.dataset.index!);
+                if (!response.ok) throw new Error("Search unavailable");
+                const index: SearchEntry[] = await response.json();
+                entries = index.map((item) => ({
+                    ...item,
+                    text: `${item.group} ${item.title} ${item.text}`.toLowerCase(),
+                }));
+            } catch {
+                // The full search page is still reachable if the index fails.
+                entries = undefined;
+            } finally {
+                loading = false;
+                render();
+            }
+        });
+
+        input.addEventListener("input", (event) => {
+            if (!(event instanceof InputEvent && event.isComposing)) render();
+        });
+        input.addEventListener("compositionend", render);
+        dialog.addEventListener("click", (event) => {
+            if (event.target === dialog || (event.target instanceof Element && event.target.closest("button, a"))) {
+                dialog.close();
+            }
+        });
+        dialog.addEventListener("keydown", (event) => {
+            if (event.isComposing) return;
+            if (event.key === "Escape") {
+                event.preventDefault();
+                dialog.close();
+            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                const links = [...results.querySelectorAll("a")];
+                if (!links.length) return;
+                event.preventDefault();
+                const current = links.findIndex((link) => link === document.activeElement);
+                const next = current + (event.key === "ArrowDown" ? 1 : -1);
+                (links[next] ?? input).focus();
+            } else if (event.key === "Enter" && event.target === input && (!input.value.trim() || results.firstElementChild)) {
+                event.preventDefault();
+                results.querySelector("a")?.click();
+            }
+        });
+    }
+
+    bindSearch();
+    document.addEventListener("astro:after-swap", bindSearch);
+</script>

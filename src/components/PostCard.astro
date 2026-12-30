@@ -1,0 +1,67 @@
+---
+// One row in a list of blog posts and food reviews. Reviews also show their rating and location.
+import { Image } from "astro:assets";
+import FormattedDate from "./FormattedDate.astro";
+import Pill from "./Pill.astro";
+import { localizedPath, type Locale } from "../i18n";
+import { postLocale } from "../lib/postLocale";
+import { postPath, type Post } from "../lib/posts";
+
+interface Props {
+    locale: Locale;
+    post: Post;
+}
+
+const { locale, post } = Astro.props;
+const { title, description, pubDate: date, heroImage: image } = post.data;
+const { rating, location } =
+    post.collection === "food" ? post.data : { rating: undefined, location: undefined };
+---
+
+<a
+    href={localizedPath(locale, postPath(post))}
+    class="group -mx-3 flex items-center gap-4 rounded-lg px-3 py-4 transition-[background-color,scale] duration-200 ease-out hover:bg-foreground/5 active:scale-[0.99] motion-reduce:transition-none"
+>
+    <div class="@container min-w-0 flex-1">
+        <div class="flex flex-col gap-1 @[22rem]:flex-row @[22rem]:items-baseline @[22rem]:justify-between @[22rem]:gap-4">
+            <span lang={postLocale(title)} class="text-lg leading-snug wrap-anywhere font-medium transition-colors duration-200 group-hover:text-primary">
+                {title}
+            </span>
+            <span class="shrink-0 text-sm @[22rem]:min-w-24 @[22rem]:text-right text-muted-foreground tabular-nums">
+                <FormattedDate date={date} locale={locale} />
+            </span>
+        </div>
+        {
+            description && description.trim() !== title.trim() && (
+                <span lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+                    {description}
+                </span>
+            )
+        }
+        {
+            (rating !== undefined || location) && (
+                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                    {rating !== undefined && (
+                        <Pill>
+                            <span class="text-[#e8761f]">★</span> {rating}
+                        </Pill>
+                    )}
+                    {location && <Pill>{location}</Pill>}
+                </div>
+            )
+        }
+    </div>
+    {
+        image && (
+            <div class="size-16 shrink-0 sm:size-20 overflow-hidden rounded-md">
+                <Image
+                    src={image}
+                    width={160}
+                    height={160}
+                    alt=""
+                    class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                />
+            </div>
+        )
+    }
+</a>

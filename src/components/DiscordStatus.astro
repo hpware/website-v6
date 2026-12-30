@@ -1,0 +1,83 @@
+---
+// Howard's live Discord status, read from Lanyard in the browser because the page is prerendered.
+import { createTranslator, type Locale } from "../i18n";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+---
+
+<p
+    data-discord
+    data-online={T("上線中")}
+    data-idle={T("閒置")}
+    data-dnd={T("請勿打擾")}
+    data-offline={T("離線")}
+    class="flex h-6 items-center gap-2 text-sm text-muted-foreground"
+>
+    <span data-discord-dot class="size-2 shrink-0 rounded-full" aria-hidden="true"></span>
+    <span data-discord-text class="truncate">Discord</span>
+</p>
+
+<style>
+    [data-discord-dot] { background: color-mix(in srgb, var(--foreground) 35%, transparent); }
+    [data-discord-dot][data-status="online"] { background: #23a55a; }
+    [data-discord-dot][data-status="idle"] { background: #f0b232; }
+    [data-discord-dot][data-status="dnd"] { background: #f23f43; }
+</style>
+
+<script>
+    const ENDPOINT = "https://api.lanyard.rest/v1/users/918723093646684180";
+    const CUSTOM_STATUS = 4;
+
+    interface Presence {
+        discord_status: "online" | "idle" | "dnd" | "offline";
+        activities: { type: number; name: string; details?: string; state?: string }[];
+    }
+
+    // Kept between pages, so switching languages shows the last status right away.
+    let presence: Presence | undefined;
+    let timer: number | undefined;
+
+    const render = () => {
+        const root = document.querySelector<HTMLElement>("[data-discord]");
+        const dot = root?.querySelector<HTMLElement>("[data-discord-dot]");
+        const text = root?.querySelector<HTMLElement>("[data-discord-text]");
+        if (!root || !dot || !text) return;
+
+        const parts: (string | undefined)[] = ["Discord"];
+        if (presence) {
+            const { discord_status: status, activities } = presence;
+            parts.push(root.dataset[status]);
+            const activity = activities.find(({ type }) => type !== CUSTOM_STATUS);
+            if (activity) parts.push(activity.name, activity.details);
+            else parts.push(activities[0]?.state);
+        }
+        dot.dataset.status = presence?.discord_status ?? "";
+        text.textContent = text.title = parts.filter(Boolean).join(" · ");
+    };
+
+    const update = async () => {
+        if (document.hidden || !document.querySelector("[data-discord]")) return;
+        try {
+            const response = await fetch(ENDPOINT, { signal: AbortSignal.timeout(8000) });
+            if (!response.ok) throw new Error(`Lanyard: ${response.status}`);
+            presence = ((await response.json()) as { data: Presence }).data;
+        } catch {
+            presence = undefined; // Show no status rather than an old one.
+        }
+        render();
+    };
+
+    document.addEventListener("astro:page-load", () => {
+        window.clearInterval(timer);
+        if (!document.querySelector("[data-discord]")) return;
+        render();
+        update();
+        timer = window.setInterval(update, 30_000);
+    });
+    document.addEventListener("visibilitychange", update);
+</script>

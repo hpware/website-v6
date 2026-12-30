@@ -1,13 +1,13 @@
 ---
-// Import the global.css file here so that it is included on
-// all pages through the use of the <BaseHead /> component.
-import "../styles/global.css";
+// Give static and server-rendered pages the same stylesheet URL so the router
+// doesn't need another copy of Tailwind before it can show an article.
+import globalStyles from "../styles/global.css?url";
 import type { CollectionEntry } from "astro:content";
 import { postLocale } from "../lib/postLocale";
 import { socials } from "../data/about.json";
 import FallbackImage from "../assets/pfp.jpg";
 import { SITE_NAME } from "../consts";
-import { Font } from "astro:assets";
+import latinFont from "../assets/fonts/huninn/latin.woff2?url";
 import { locales, localizedPath, type Locale } from "../i18n";
 
 interface Props {
@@ -74,7 +74,7 @@ const page = {
 
 <!-- Global Metadata -->
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" href="/favicon.ico" />
 <link rel="sitemap" href="/sitemap.xml" />
@@ -95,9 +95,34 @@ const page = {
         document.documentElement.classList.toggle("dark", theme === "dark");
         document.documentElement.dataset.theme = theme;
     })();
+    // The client router swaps in a server-rendered document that doesn't know
+    // the theme applied above, so copy it over before the new page paints.
+    document.addEventListener("astro:before-swap", (event) => {
+        const current = document.documentElement;
+        const next = event.newDocument.documentElement;
+        next.classList.toggle("dark", current.classList.contains("dark"));
+        if (current.dataset.theme) next.dataset.theme = current.dataset.theme;
+    });
 </script>
 
-<Font cssVariable="--font-atkinson" />
+<!-- Marks the first page opened in this tab, so the staggered entrances (see
+     [data-fresh] in global.css) play once as a first-load moment. The client
+     router keeps this script around after the first page, so it does not re-run
+     on navigation — navigated pages are revealed by the view transition alone. -->
+<script is:inline>
+    (() => {
+        try {
+            const key = `seen:${location.pathname}`;
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, "1");
+        } catch {}
+        document.documentElement.dataset.fresh = "";
+    })();
+</script>
+
+<!-- Only the small Latin file: preloading the Chinese one too delays the first paint. -->
+<link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href={globalStyles} />
 
 <!-- Canonical URL -->
 {translationPath === "/404/" ? <meta name="robots" content="noindex" /> : (

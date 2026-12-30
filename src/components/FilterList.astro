@@ -1,7 +1,7 @@
 ---
 // Search box and dropdowns that filter the list in the slot as you type. In that list:
 // - [data-item] is one entry: data-search is the text to search, and data-<name> its value for each dropdown.
-// - [data-group] wraps entries, and hides when none of them match.
+// - [data-group] wraps entries and an optional [data-group-count], and hides when none match.
 import { ChevronDown } from "@lucide/astro";
 import SearchInput from "./SearchInput.astro";
 
@@ -19,17 +19,17 @@ interface Props {
 const { searchLabel, emptyMessage, filters } = Astro.props;
 ---
 
-<form data-filters class="mt-4 flex flex-wrap gap-2 text-sm">
-    <div class="w-full sm:w-auto sm:flex-1">
+<form data-filters class="mt-4 flex flex-wrap gap-2 text-base lg:text-sm">
+    <div class="min-w-0 w-full sm:w-auto sm:flex-1">
         <SearchInput label={searchLabel} />
     </div>
     {
         filters.map(({ name, label, options }) => (
-            <div class="relative flex-1 sm:flex-none">
+            <div class:list={["relative min-w-0 grow basis-32 sm:flex-none", filters.length > 1 ? "sm:w-36" : "sm:w-52"]}>
                 <select
                     name={name}
                     aria-label={label}
-                    class="w-full appearance-none rounded-lg border border-foreground/15 bg-background py-2 pr-9 pl-3"
+                    class="min-h-11 w-full appearance-none rounded-lg border border-foreground/15 bg-background py-2 pr-8 pl-3 text-ellipsis"
                 >
                     <option value="">{label}</option>
                     {options.map((option) => (
@@ -47,8 +47,9 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
     <p data-empty hidden class="mt-8 text-muted-foreground">{emptyMessage}</p>
 </div>
 
-<script is:inline>
-    // Inline, so a link like ?tag=food is filtered before the page first shows.
+<script is:inline data-astro-rerun>
+    // Inline, so a link like ?tag=food is filtered before the page first shows. Rerun, because the
+    // client router would skip it when going from one filtered page to another.
     (() => {
         const form = document.querySelector("[data-filters]");
         const items = [...document.querySelectorAll("[data-item]")];
@@ -66,7 +67,10 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
                 );
             }
             for (const group of groups) {
-                group.hidden = !group.querySelector("[data-item]:not([hidden])");
+                const matches = group.querySelectorAll("[data-item]:not([hidden])");
+                group.hidden = matches.length === 0;
+                const count = group.querySelector("[data-group-count]");
+                if (count) count.textContent = String(matches.length);
             }
             document.querySelector("[data-empty]").hidden = groups.some((group) => !group.hidden);
         }
@@ -85,8 +89,12 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
         form.addEventListener("submit", (event) => event.preventDefault());
         // Keep the filters in the URL, so they can be shared and survive going back.
         form.addEventListener("change", () => {
-            const query = new URLSearchParams(values()).toString();
-            history.replaceState(history.state, "", location.pathname + (query && `?${query}`) + location.hash);
+            const url = new URL(location.href);
+            for (const [name, value] of new FormData(form)) {
+                if (value.trim()) url.searchParams.set(name, value);
+                else url.searchParams.delete(name);
+            }
+            history.replaceState(history.state, "", url);
         });
     })();
 </script>

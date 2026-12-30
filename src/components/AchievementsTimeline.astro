@@ -1,137 +1,47 @@
 ---
-import { Scroll, Award, Flag, Building2 } from "@lucide/astro";
-import { achievements as achievementData } from "../data/achievements";
+import { Award, BuildingComplex, Flag, Scroll } from "@lucide/astro";
+import { achievements } from "../data/achievements";
+import { postLocale } from "../lib/postLocale";
 
-interface Achievement {
-    icon: any;
-    title: string;
-    date: string;
-    description: string;
-}
-
-interface Props {
-    achievements?: Achievement[];
-}
-
-export const defaults: Achievement[] = achievementData.map((item) => ({
-    ...item,
-    icon: { scroll: Scroll, award: Award, flag: Flag, building: Building2 }[item.icon],
-}));
-
-const { achievements = defaults } = Astro.props;
+const icons = { scroll: Scroll, award: Award, flag: Flag, building: BuildingComplex };
+const years = Map.groupBy(achievements, (item) => item.date);
 ---
 
-<ol class="ach mx-auto flex w-full max-w-2xl flex-col md:max-w-none md:flex-row">
-    {achievements.map((item, i) => {
-        const Icon = item.icon;
-        const isLast = i === achievements.length - 1;
-        return (
-            <li class="ach-item">
-                <span class="ach-node flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#e8761f] bg-background text-foreground shadow-lg dark:bg-[#1d1f24] dark:text-white">
-                    <Icon class="h-7 w-7" />
-                </span>
-                {!isLast && <span class="ach-line" aria-hidden="true" />}
-                <div class="ach-content">
-                    <span class="text-sm font-medium text-[#e8761f]">
-                        {item.date}
-                    </span>
-            <h3 class="text-lg leading-snug font-bold text-balance">{item.title}</h3>
-                    <p
-                        class="mt-1 text-muted-foreground"
-                        set:html={item.description.replaceAll("\n", "<br/>")}
-                    />
-                </div>
-            </li>
-        );
-    })}
-</ol>
+<div class="grid gap-4 md:grid-cols-2">
+    {[...years].map(([year, items]) => (
+        <section class="flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-foreground/5 p-5 sm:p-6">
+            <h3 class="mb-5 flex items-center gap-4 text-base font-bold tabular-nums after:h-px after:flex-1 after:bg-foreground/10">
+                {year}
+            </h3>
+            <ol class="grid flex-1 gap-6 md:auto-rows-fr">
+                {items.map((item) => {
+                    const Icon = icons[item.icon];
+                    return (
+                        <li class="relative flex gap-4">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
+                                <Icon class="size-5" />
+                            </span>
+                            <div class="min-w-0 wrap-anywhere">
+                                <h4 lang={postLocale(item.title)} class="text-lg leading-snug font-medium">
+                                    {item.title}
+                                </h4>
+                                <p lang={postLocale(item.description)} class="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">{item.description}</p>
+                            </div>
+                        </li>
+                    );
+                })}
+            </ol>
+        </section>
+    ))}
+</div>
 
 <style>
-    /* --- Mobile: vertical timeline, node-left / content-right --- */
-    .ach-item {
-        position: relative;
-        display: flex;
-        flex-direction: row;
-        gap: 1.25rem;
-        min-width: 0;
-    }
-
-    .ach-content {
-        width: 100%;
-        min-width: 0;
-        padding-top: 0.5rem;
-        padding-bottom: 3rem;
-    }
-
-    /* Moving dashed connector — node center to node center, Y axis */
-    .ach-line {
+    li:not(:last-child)::after {
+        content: "";
         position: absolute;
-        left: 30px; /* node center (32px) − half line width (2px) */
-        top: 72px; /* just below the 64px node */
-        width: 4px;
-        height: calc(100% - 76px);
-        background-image: repeating-linear-gradient(
-            to bottom,
-            #e8761f 0,
-            #e8761f 8px,
-            transparent 8px,
-            transparent 16px
-        );
-        background-size: 4px 16px;
-        background-repeat: repeat-y;
-        animation: ach-dash-y 0.6s linear infinite;
-    }
-
-    /* --- Desktop: horizontal timeline, node-top / content-below --- */
-    @media (min-width: 768px) {
-        .ach-item {
-            flex: 1;
-            flex-direction: column;
-            align-items: center;
-            gap: 0;
-            text-align: center;
-        }
-
-        .ach-content {
-            padding-top: 1rem;
-            padding-bottom: 0;
-            padding-inline: 0.5rem;
-        }
-
-        /* X axis: from this node's center to the next node's center */
-        .ach-line {
-            left: calc(50% + 32px); /* this node center + radius */
-            top: 30px; /* node vertical center (32px) − half line (2px) */
-            width: calc(100% - 64px); /* reach next node, minus both radii */
-            height: 4px;
-            background-image: repeating-linear-gradient(
-                to right,
-                #e8761f 0,
-                #e8761f 8px,
-                transparent 8px,
-                transparent 16px
-            );
-            background-size: 16px 4px;
-            background-repeat: repeat-x;
-            animation: ach-dash-x 0.6s linear infinite;
-        }
-    }
-
-    @keyframes ach-dash-y {
-        to {
-            background-position-y: 16px;
-        }
-    }
-
-    @keyframes ach-dash-x {
-        to {
-            background-position-x: 16px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .ach-line {
-            animation: none;
-        }
+        /* Leave a small gap between the line and each icon. */
+        inset: 2.75rem auto -1.25rem 1.25rem;
+        width: 1px;
+        background: color-mix(in oklab, var(--foreground) 15%, transparent);
     }
 </style>

@@ -1,6 +1,6 @@
 ---
 // Rendered as a server island on the home page, so slow APIs never hold the page up.
-import { Bot, Clock, GitCommitHorizontal } from "@lucide/astro";
+import { ArrowUpRight, Bot, Clock, GitCommitHorizontal } from "@lucide/astro";
 import { createTranslator, localizedPath, type Locale } from "../i18n";
 import { getGithubActivity, getHackatime, GITHUB_USERNAME } from "../lib/activity";
 import { getAiUsage } from "../lib/tokscale";
@@ -22,6 +22,22 @@ const [github, hackatime, ai] = await Promise.all([
     getAiUsage(),
 ]);
 
+const githubUrl = `https://github.com/${GITHUB_USERNAME}`;
+const tokensUrl = localizedPath(locale, "/tokens/");
+const contributions = github?.days.slice(-7) ?? [];
+const peak = Math.max(1, ...contributions.map((day) => day.count));
+const tokens = ai?.days.slice(-7).map((day) => day.tokens) ?? [];
+const tokenPeak = Math.max(1, ...tokens);
+
+// Horizontal tangents keep each curve between the two daily values.
+const heights = tokens.map((n) => 56 - 50 * n / tokenPeak);
+const trend = heights.map((y, i) => {
+    if (i === 0) return `M0 ${y}`;
+    const mid = (i - 0.5) * 20;
+    return `C${mid} ${heights[i - 1]} ${mid} ${y} ${20 * i} ${y}`;
+}).join(" ");
+const summary = "group relative flex h-44 min-w-32 flex-1 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 p-3 transition-colors hover:border-primary/40 min-[360px]:p-4 sm:p-5";
+
 // Each shade is a quarter of the active days, so a few huge days don't wash out the rest.
 const activeTokens = (ai?.days ?? []).map((day) => day.tokens).filter(Boolean).sort((a, b) => a - b);
 const tokenLevel = (tokens: number) =>
@@ -31,7 +47,7 @@ const cards = [
     github && {
         name: "GitHub",
         icon: GitCommitHorizontal,
-        href: `https://github.com/${GITHUB_USERNAME}`,
+        href: githubUrl,
         value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.pastYear)),
         note: T("過去一年"),
         color: "green" as const,
@@ -44,7 +60,7 @@ const cards = [
     ai && {
         name: T("AI 使用量"),
         icon: Bot,
-        href: localizedPath(locale, "/tokens/"),
+        href: tokensUrl,
         value: T("{count} 個 token").replace(
             "{count}",
             formats.compact.format(ai.days.reduce((sum, day) => sum + day.tokens, 0)),
@@ -72,12 +88,60 @@ const cards = [
 ].filter((card) => card !== null);
 ---
 
+{contributions.length > 0 && (
+    <a href={githubUrl} class={summary}>
+        <span class="flex items-center gap-2 text-sm text-muted-foreground">
+            <span class="github-icon size-4" aria-hidden="true"></span> GitHub
+            <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
+        </span>
+        <strong class="mt-2 text-3xl leading-none tracking-tight">
+            {formats.number.format(contributions.reduce((total, day) => total + day.count, 0))}
+        </strong>
+        <span class="mt-1 mb-2 text-xs text-muted-foreground">{T("近 7 天的貢獻")}</span>
+        <span class="mt-auto flex h-12 gap-1.5" aria-hidden="true">
+            {contributions.map(({ date, count }) => (
+                <span class="flex flex-1 items-end rounded-md bg-foreground/5"
+                    title={`${date} · ${T("{count} 次貢獻").replace("{count}", String(count))}`}>
+                    <span class="w-full rounded-md bg-linear-to-t from-emerald-600 to-emerald-400 dark:from-emerald-500 dark:to-emerald-300"
+                        style={{ height: `${count / peak * 100}%` }} />
+                </span>
+            ))}
+        </span>
+    </a>
+)}
+
+{tokens.length > 1 && (
+    <a href={tokensUrl} class={summary}>
+        <span class="flex items-center gap-2 text-sm text-muted-foreground">
+            <Bot class="size-4" aria-hidden="true" /> {T("AI 使用量")}
+            <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
+        </span>
+        <strong class="mt-2 text-3xl leading-none tracking-tight">
+            {formats.compact.format(tokens.reduce((sum, n) => sum + n, 0))}
+        </strong>
+        <span class="mt-1 text-xs text-muted-foreground">{T("近 7 天的 token")}</span>
+        <svg class="absolute inset-x-0 bottom-0 h-16 w-full text-sky-600 dark:text-sky-300" aria-hidden="true"
+            viewBox={`0 0 ${20 * (tokens.length - 1)} 64`} preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="token-fill" x2="0" y2="1">
+                    <stop stop-color="currentColor" stop-opacity=".5" />
+                    <stop offset="1" stop-color="currentColor" stop-opacity=".06" />
+                </linearGradient>
+            </defs>
+            <path d={`${trend} V64 H0 Z`} fill="url(#token-fill)" />
+            <path d={trend} fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+        </svg>
+    </a>
+)}
+
+<!-- Keep the full calendars below the posts, sharing the same API requests.
+     Same minimum height as their placeholders in HomePage. -->
 {
     cards.length > 0 && (
-        <section class="mx-auto w-full max-w-5xl px-2 sm:px-10">
+        <section class="order-last mt-12 w-full min-w-0">
             <div class="flex flex-col gap-4">
                 {cards.map((card) => (
-                    <div class="rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
+                    <div class="flex min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 flex-col justify-between rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
                         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
                             <Link href={card.href} class="text-sm text-muted-foreground">
                                 <card.icon class="mr-2 size-4" aria-hidden="true" />

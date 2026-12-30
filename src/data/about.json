@@ -30,6 +30,11 @@
       "name": "youtube",
       "url": "https://youtube.com/@號",
       "icon": "youtube"
+    },
+    {
+      "name": "Linkedin",
+      "url": "https://www.linkedin.com/in/%E5%85%83%E7%9A%93-%E5%90%B3-018b4332b/",
+      "icon": "linkedin"
     }
   ]
 }
