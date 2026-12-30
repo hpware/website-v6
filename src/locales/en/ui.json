@@ -7,6 +7,8 @@
   "部落格": "Blog",
   "AI 助理可將文章網址的語言前綴改為 `/en/`（英文）或 `/zh-TW/`（繁體中文），再加上 `?translate` 取得已儲存的 Markdown 譯文。若無可用譯文，會回傳原文。": "For a saved Markdown translation, set the post URL prefix to `/en/` for English or `/zh-TW/` for Traditional Chinese, then append `?translate`. If no translation is available, you’ll receive the original post.",
   "美食": "Food",
+  "所有頁面都能以 Markdown 讀取：請求時加上 `Accept: text/markdown` 標頭。": "Every page is also available as Markdown: send an `Accept: text/markdown` header.",
+  "用 vibe coding 做的專案。": "Vibe coded projects.",
   "食記": "Food reviews",
   "圖片": "Photo",
   "圖片包": "Photo packs",
