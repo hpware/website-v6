@@ -143,18 +143,13 @@ const posts = await publishedPosts();
         )}
     </section>
 
-    <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-3 [reading-flow:flex-visual] sm:gap-4">
-        {/* The past week goes here, and the full calendars (order-last) below the lists. */}
+    <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-x-3 *:mb-3 [reading-flow:flex-visual] sm:gap-x-4 sm:*:mb-4">
         <HomeActivity server:defer locale={locale}>
-            {/* Holds the space of all four, so the page doesn't jump when the numbers arrive. */}
+            {/* Holds the space of both cards, so the page doesn't jump when the numbers arrive. */}
             <Fragment slot="fallback">
                 {[1, 2].map(() => (
-                    <div class="h-44 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
+                    <div class="-order-2 h-44 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
                 ))}
-                <div class="order-last mt-12 flex w-full flex-col gap-4" aria-hidden="true">
-                    <div class="min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
-                    <div class="min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
-                </div>
             </Fragment>
         </HomeActivity>
         <ProjectSummary locale={locale} />
@@ -239,6 +234,24 @@ const posts = await publishedPosts();
         });
         profile.querySelectorAll("[data-picture-dot]").forEach((dot, i) =>
             dot.toggleAttribute("data-active", i === selected));
+    });
+
+    // The GitHub and AI cards open their calendar, one at a time. They arrive late
+    // (HomeActivity is a server island), so listen on the document.
+    document.addEventListener("click", (event) => {
+        const clicked = event.target instanceof Element && event.target.closest("[data-activity]");
+        if (!clicked) return;
+        for (const card of document.querySelectorAll("[data-activity]")) {
+            const panel = document.getElementById(card.getAttribute("aria-controls")!)!;
+            const open = card === clicked && !panel.hasAttribute("data-open");
+            card.setAttribute("aria-expanded", String(open));
+            panel.toggleAttribute("data-open", open);
+            panel.inert = !open;
+            if (!open) continue;
+            // Once it's open, make sure it's on screen.
+            Promise.all(panel.getAnimations().map((animation) => animation.finished))
+                .then(() => panel.scrollIntoView({ block: "nearest" }), () => {});
+        }
     });
 
     // The client router runs this script only once, so set the page up again on

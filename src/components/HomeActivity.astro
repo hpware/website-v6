@@ -1,8 +1,9 @@
 ---
 // Rendered as a server island on the home page, so slow APIs never hold the page up.
-import { ArrowUpRight, Bot, Clock, GitCommitHorizontal } from "@lucide/astro";
+// Each card shows the past week and opens a calendar of the past year (script in HomePage).
+import { Bot, ChevronDown } from "@lucide/astro";
 import { createTranslator, localizedPath, type Locale } from "../i18n";
-import { getGithubActivity, getHackatime, GITHUB_USERNAME } from "../lib/activity";
+import { getGithubActivity, GITHUB_USERNAME } from "../lib/activity";
 import { getAiUsage } from "../lib/tokscale";
 import ActivityCalendar from "./ActivityCalendar";
 import { formatters, money } from "./ai-usage/shared";
@@ -16,11 +17,7 @@ const { locale } = Astro.props;
 const T = createTranslator(locale);
 const numberLocale = locale === "zh-TW" ? "zh-TW" : "en-US";
 const formats = formatters(numberLocale);
-const [github, hackatime, ai] = await Promise.all([
-    getGithubActivity(),
-    getHackatime(),
-    getAiUsage(),
-]);
+const [github, ai] = await Promise.all([getGithubActivity(), getAiUsage()]);
 
 const githubUrl = `https://github.com/${GITHUB_USERNAME}`;
 const tokensUrl = localizedPath(locale, "/tokens/");
@@ -36,17 +33,17 @@ const trend = heights.map((y, i) => {
     const mid = (i - 0.5) * 20;
     return `C${mid} ${heights[i - 1]} ${mid} ${y} ${20 * i} ${y}`;
 }).join(" ");
-const summary = "group relative flex h-44 min-w-32 flex-1 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 p-3 transition-colors hover:border-primary/40 min-[360px]:p-4 sm:p-5";
+const summary = "group relative -order-2 flex h-44 cursor-pointer min-w-32 flex-1 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 p-3 text-left transition-colors hover:border-primary/40 aria-expanded:border-primary/40 min-[360px]:p-4 sm:p-5";
 
 // Each shade is a quarter of the active days, so a few huge days don't wash out the rest.
 const activeTokens = (ai?.days ?? []).map((day) => day.tokens).filter(Boolean).sort((a, b) => a - b);
 const tokenLevel = (tokens: number) =>
     tokens === 0 ? 0 : Math.floor((activeTokens.indexOf(tokens) / activeTokens.length) * 4) + 1;
 
-const cards = [
+const panels = [
     github && {
+        id: "github",
         name: "GitHub",
-        icon: GitCommitHorizontal,
         href: githubUrl,
         value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.pastYear)),
         note: T("過去一年"),
@@ -58,8 +55,8 @@ const cards = [
         })),
     },
     ai && {
+        id: "ai",
         name: T("AI 使用量"),
-        icon: Bot,
         href: tokensUrl,
         value: T("{count} 個 token").replace(
             "{count}",
@@ -76,23 +73,14 @@ const cards = [
             ],
         })),
     },
-    hackatime && {
-        name: "Hackatime",
-        icon: Clock,
-        href: "https://hackatime.hackclub.com",
-        value: T("{count} 小時").replace("{count}", formats.number.format(hackatime.hours)),
-        note: `${T("過去 30 天")} · ${T("寫程式的時間")}`,
-        color: "green" as const,
-        days: [], // Its public API has no daily numbers.
-    },
-].filter((card) => card !== null);
+].filter((panel) => panel !== null);
 ---
 
 {contributions.length > 0 && (
-    <a href={githubUrl} class={summary}>
+    <button type="button" class={summary} aria-expanded="false" aria-controls="activity-github" data-activity>
         <span class="flex items-center gap-2 text-sm text-muted-foreground">
             <span class="github-icon size-4" aria-hidden="true"></span> GitHub
-            <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
+            <ChevronDown class="ml-auto size-4 transition-transform duration-300 group-hover:text-primary group-aria-expanded:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </span>
         <strong class="mt-2 text-3xl leading-none tracking-tight">
             {formats.number.format(contributions.reduce((total, day) => total + day.count, 0))}
@@ -107,14 +95,14 @@ const cards = [
                 </span>
             ))}
         </span>
-    </a>
+    </button>
 )}
 
 {tokens.length > 1 && (
-    <a href={tokensUrl} class={summary}>
+    <button type="button" class={summary} aria-expanded="false" aria-controls="activity-ai" data-activity>
         <span class="flex items-center gap-2 text-sm text-muted-foreground">
             <Bot class="size-4" aria-hidden="true" /> {T("AI 使用量")}
-            <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
+            <ChevronDown class="ml-auto size-4 transition-transform duration-300 group-hover:text-primary group-aria-expanded:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
         </span>
         <strong class="mt-2 text-3xl leading-none tracking-tight">
             {formats.compact.format(tokens.reduce((sum, n) => sum + n, 0))}
@@ -131,32 +119,25 @@ const cards = [
             <path d={`${trend} V64 H0 Z`} fill="url(#token-fill)" />
             <path d={trend} fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" />
         </svg>
-    </a>
+    </button>
 )}
 
-<!-- Keep the full calendars below the posts, sharing the same API requests.
-     Same minimum height as their placeholders in HomePage. -->
-{
-    cards.length > 0 && (
-        <section class="order-last mt-12 w-full min-w-0">
-            <div class="flex flex-col gap-4">
-                {cards.map((card) => (
-                    <div class="flex min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 flex-col justify-between rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
-                        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                            <Link href={card.href} class="text-sm text-muted-foreground">
-                                <card.icon class="mr-2 size-4" aria-hidden="true" />
-                                {card.name}
-                            </Link>
-                            <p class="text-sm text-muted-foreground">
-                                <strong class="text-base text-foreground">{card.value}</strong> · {card.note}
-                            </p>
-                        </div>
-                        {card.days.length > 0 && (
-                            <ActivityCalendar client:visible days={card.days} color={card.color} locale={numberLocale} />
-                        )}
-                    </div>
-                ))}
+{panels.map((panel) => (
+    <div
+        id={`activity-${panel.id}`}
+        inert
+        class="invisible -order-1 mb-0! grid w-full grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,visibility] duration-300 ease-out data-open:visible data-open:grid-rows-[1fr] data-open:opacity-100 motion-reduce:transition-none"
+    >
+        <div class="min-h-0 overflow-hidden">
+            <div class="mb-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 sm:mb-4 sm:p-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <Link href={panel.href} class="text-sm text-muted-foreground">{panel.name}</Link>
+                    <p class="text-sm text-muted-foreground">
+                        <strong class="text-base text-foreground">{panel.value}</strong> · {panel.note}
+                    </p>
+                </div>
+                <ActivityCalendar client:visible days={panel.days} color={panel.color} locale={numberLocale} />
             </div>
-        </section>
-    )
-}
+        </div>
+    </div>
+))}
