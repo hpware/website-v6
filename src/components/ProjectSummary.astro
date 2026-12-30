@@ -22,7 +22,7 @@ const segments = projectGroups.map(({ id, items, title }) => {
 });
 ---
 
-<section class="group relative flex w-full flex-col justify-between gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 transition-colors hover:border-primary/40 md:-order-2 md:h-44 md:w-auto md:min-w-68 md:flex-1 md:p-5">
+<section class="group relative flex w-full flex-col justify-between gap-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 transition-colors hover:border-primary/40 md:p-5 lg:-order-2 lg:h-44 lg:w-auto lg:min-w-68 lg:flex-1">
     <a href={projectsUrl} class="flex items-center gap-2 text-sm text-muted-foreground after:absolute after:inset-0">
         <FolderGit2 class="size-4" aria-hidden="true" /> {T("專案")}
         <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />

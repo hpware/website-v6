@@ -145,9 +145,9 @@ const posts = await publishedPosts();
 
     <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-x-3 *:mb-3 [reading-flow:flex-visual] sm:gap-x-4 sm:*:mb-4">
         <HomeActivity server:defer locale={locale}>
-            {/* Holds the space of both cards, so the page doesn't jump when the numbers arrive. */}
+            {/* Holds the space of the cards, so the page doesn't jump when the numbers arrive. */}
             <Fragment slot="fallback">
-                {[1, 2].map(() => (
+                {[1, 2, 3].map(() => (
                     <div class="-order-2 h-44 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
                 ))}
             </Fragment>
@@ -236,7 +236,7 @@ const posts = await publishedPosts();
             dot.toggleAttribute("data-active", i === selected));
     });
 
-    // The GitHub and AI cards open their calendar, one at a time. They arrive late
+    // The activity cards open their calendar, one at a time. They arrive late
     // (HomeActivity is a server island), so listen on the document.
     document.addEventListener("click", (event) => {
         const clicked = event.target instanceof Element && event.target.closest("[data-activity]");
