@@ -26,7 +26,6 @@ const arrow =
             <a
                 href={localizedPath(locale, postPath(post))}
                 data-latest-post
-                data-astro-prefetch="false"
                 class:list={[card, "@container bg-foreground/5 transition-colors duration-300 hover:border-foreground/25"]}
             >
                 <p class="flex items-center gap-2 text-sm text-muted-foreground">
@@ -49,25 +48,3 @@ const arrow =
         <ArrowUpRight class={arrow} aria-hidden="true" />
     </LatestPhotoCard>
 </section>
-
-<script>
-    // Posts vary by Accept (HTML or Markdown). Use the same fetch as Astro's
-    // client router so the browser can reuse it even when link prefetch can't.
-    let observer: IntersectionObserver | undefined;
-    document.addEventListener("astro:page-load", () => {
-        observer?.disconnect();
-        const link = document.querySelector<HTMLAnchorElement>("a[data-latest-post]");
-        if (!link) return;
-        const { connection } = navigator as Navigator & {
-            connection?: { saveData?: boolean; effectiveType?: string };
-        };
-        if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
-
-        observer = new IntersectionObserver(([entry], observer) => {
-            if (!entry.isIntersecting) return;
-            observer.disconnect();
-            fetch(link.href, { priority: "low" }).catch(() => {});
-        });
-        observer.observe(link);
-    });
-</script>

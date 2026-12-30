@@ -50,3 +50,8 @@ const desc = Astro.props.description ?? T("元皓（Howard Wu）的個人網站�
         <slot name="page-end" />
     </body>
 </html>
+
+<script>
+    import { setUpPagePrefetch } from "../lib/pagePrefetch";
+    setUpPagePrefetch();
+</script>

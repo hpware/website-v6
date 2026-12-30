@@ -21,9 +21,8 @@ export default defineConfig({
   output: "server",
   adapter: vercel(),
   integrations: [mdx(), react(), prerenderedMarkdown()],
-  // Warm the next page on hover so router navigation feels instant on top of
-  // the prerendered, CDN-served pages.
-  prefetch: { prefetchAll: true },
+  // src/lib/pagePrefetch.ts does this instead.
+  prefetch: false,
   // Admin panel secrets (read at runtime on the server, never sent to the browser).
   env: {
     schema: {
