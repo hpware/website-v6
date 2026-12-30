@@ -1,5 +1,4 @@
 ---
-import { ArrowDown } from "@lucide/astro";
 import Layout from "../../layouts/Default.astro";
 import FilterList from "../FilterList.astro";
 import PcbList from "../PcbList.astro";
@@ -27,15 +26,10 @@ const filters = [{
     description={T("Howard 做過的專案，包含舊版網站上的作品。")}
 >
     <div class="mx-auto max-w-4xl pb-12">
-        <div class="flex items-center justify-between gap-3">
-            <h1 class="flex items-baseline gap-3 text-3xl font-bold">
-                {T("專案")}{" "}
-                <span class="font-mono text-base font-normal text-muted-foreground">({allProjects.length})</span>
-            </h1>
-            <a class="flex items-center min-h-11 shrink-0 gap-1 py-2 text-sm text-muted-foreground hover:text-primary" href="#pcbs">
-                PCBs <ArrowDown class="size-4" aria-hidden="true" />
-            </a>
-        </div>
+        <h1 class="flex items-baseline gap-3 text-3xl font-bold">
+            {T("專案")}{" "}
+            <span class="font-mono text-base font-normal text-muted-foreground">({allProjects.length})</span>
+        </h1>
 
         <section id="catalog" aria-label={T("依狀態分類的專案")} class="scroll-mt-24">
             <FilterList searchLabel={T("搜尋專案")} emptyMessage={T("找不到東西。")} filters={filters}>

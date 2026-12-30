@@ -1,5 +1,4 @@
 ---
-import type { HTMLTag } from "astro/types";
 import { ArrowUpRight, ChevronDown, CodeXml } from "@lucide/astro";
 import { createTranslator, localizedPath, type Locale } from "../i18n";
 import { postLocale } from "../lib/postLocale";
@@ -12,19 +11,13 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const shortcut = "relative grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-primary focus-visible:text-primary";
-// Closed until clicked. FilterList opens it while filtering.
-const groups = projectGroups.map((group) => {
-    const folded = group.id === "vibes";
-    const Wrapper: HTMLTag = folded ? "details" : "div";
-    const Title: HTMLTag = folded ? "summary" : "div";
-    return { ...group, folded, Wrapper, Title };
-});
 ---
 
-{groups.map(({ Wrapper, Title, folded, ...group }) => (
+{projectGroups.map((group) => (
     <section data-group data-series={group.id} aria-labelledby={group.id} class="mt-9">
-        <Wrapper class="group/fold">
-            <Title class:list={[folded && "-my-2 flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"]}>
+        {/* Click the title to fold a group. FilterList opens them all while filtering. */}
+        <details open={group.id !== "vibes"} class="group/fold">
+            <summary class="-my-2 flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
                 <h2 id={group.id} class="flex scroll-mt-24 items-center gap-3 text-xl font-bold">
                     <span class="root" aria-hidden="true"></span>
                     {T(group.title)}{" "}
@@ -32,8 +25,8 @@ const groups = projectGroups.map((group) => {
                         (<span data-group-count>{group.items.length}</span>)
                     </span>
                 </h2>
-                {folded && <ChevronDown class="size-5 text-muted-foreground transition-transform duration-250 group-open/fold:rotate-180 motion-reduce:transition-none" aria-hidden="true" />}
-            </Title>
+                <ChevronDown class="size-5 text-muted-foreground transition-transform duration-250 group-open/fold:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </summary>
             {group.description && (
                 <p class="note text-sm leading-6 text-muted-foreground">{T(group.description)}</p>
             )}
@@ -85,14 +78,17 @@ const groups = projectGroups.map((group) => {
                     );
                 })}
             </ul>
-        </Wrapper>
+        </details>
     </section>
 ))}
 
 <script>
-    // Keep an opened group open when switching languages.
+    // Keep groups folded or open when switching languages.
     document.addEventListener("astro:before-swap", (event) => {
         if (!event.sourceElement?.matches("header a[hreflang]")) return;
+        // While filtering they are all open, which isn't worth remembering.
+        const filters = document.querySelector<HTMLFormElement>("[data-filters]");
+        if (!filters || [...new FormData(filters).values()].some(Boolean)) return;
         const incoming = event.newDocument.querySelectorAll<HTMLDetailsElement>("[data-series] details");
         document.querySelectorAll<HTMLDetailsElement>("[data-series] details").forEach((group, i) =>
             incoming[i]?.toggleAttribute("open", group.open));
