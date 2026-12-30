@@ -5,6 +5,7 @@ import { getCollection } from "astro:content";
 import { api } from "../../convex/_generated/api";
 import { locales } from "../i18n";
 import { allProjects } from "../lib/projects";
+import { archivePath, reports } from "../lib/zeroDay";
 
 type SitemapEntry = {
   url: string;
@@ -87,6 +88,12 @@ export const GET: APIRoute = async ({ site }) => {
       priority: 0.4,
     },
   ]);
+
+  for (const locale of locales) {
+    const root = `/${locale}${archivePath}`;
+    entries.push({ url: absoluteUrl(root) });
+    for (const { id } of reports) entries.push({ url: absoluteUrl(root + id + "/") });
+  }
 
   for (const collection of ["blog", "food"] as const) {
     const posts = await getCollection(collection, ({ data }) => data.status === "published");

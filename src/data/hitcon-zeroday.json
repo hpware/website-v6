@@ -1,0 +1,182 @@
+[
+  {
+    "id": "ZD-2026-01238",
+    "title": "台北城市科技大學 新校務系統登入後可隨意刪除他人的減免申請資料",
+    "vendor": "城市學校財團法人臺北城市科技大學",
+    "date": "2026-10-19",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-01223",
+    "title": "台北城市科技大學 新校務系統登入後可存取任何不利處境助學申請者的個資",
+    "vendor": "台北城市科技大學",
+    "date": "2026-10-19",
+    "risk": "嚴重",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-01215",
+    "title": "台北城市科技大學 新校務系統登入後可存取任何過去與現在的學生銀行帳戶",
+    "vendor": "台北城市科技大學",
+    "date": "2026-10-19",
+    "risk": "高",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-01156",
+    "title": "台北市政府 雙北AI公車站長 Text-to-Voice API Endpoint 沒有 Rate limiting",
+    "vendor": "台北市政府",
+    "date": "2026-11-11",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-01115",
+    "title": "台北城市科技大學下載端點可下載 .dll 檔案與其他 IUSR 可存取的檔案",
+    "vendor": "城市學校財團法人臺北城市科技大學",
+    "date": "2026-09-26",
+    "risk": "嚴重",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00954",
+    "title": "茂訊電腦僅用使用者ID就可獲取使用者資料",
+    "vendor": "茂訊電腦",
+    "date": "2026-08-17",
+    "risk": "嚴重",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00822",
+    "title": "某單位 Moodle 備份目錄啟用目錄索引",
+    "vendor": "",
+    "date": "2026-06-16",
+    "risk": "中",
+    "status": "審核未通過",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00821",
+    "title": "某單位 Moodle 備份目錄啟用目錄索引",
+    "vendor": "",
+    "date": "2026-06-16",
+    "risk": "中",
+    "status": "審核未通過",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00820",
+    "title": "中華民國陸軍專科學校 IIS 伺服器 .svc API metadata 洩漏並可以直接對伺服器發 SOAP action",
+    "vendor": "國防部通信電子資訊參謀次長室資通安全處",
+    "date": "2026-07-12",
+    "risk": "高",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00819",
+    "title": "僑光科技大學 IIS 伺服器 .svc API metadata 洩漏並可以直接對伺服器發 SOAP action",
+    "vendor": "僑光科技大學",
+    "date": "2026-08-13",
+    "risk": "高",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00818",
+    "title": "台北城市科技大學 IIS 伺服器 .svc API metadata 洩漏與可以直接對伺服器發 SOAP action",
+    "vendor": "城市學校財團法人臺北城市科技大學",
+    "date": "2026-06-07",
+    "risk": "高",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00768",
+    "title": "建國科技大學 檔案 Indexing 開啟，並洩漏學生個人資訊",
+    "vendor": "建國科技大學",
+    "date": "2026-05-29",
+    "risk": "嚴重",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00659",
+    "title": "台北城市科技大學 新校務系統請假系統檔案下載系統 IDOR",
+    "vendor": "台北城市科技大學",
+    "date": "2026-05-13",
+    "risk": "高",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00635",
+    "title": "創泓科技股份有限公司 公司伺服器資訊洩漏",
+    "vendor": "創泓科技股份有限公司",
+    "date": "2026-05-06",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00337",
+    "title": "桃園市德龍國民小學 instpage.php 可注入任何 http 網站",
+    "vendor": "桃園市德龍國民小學",
+    "date": "2026-03-15",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00336",
+    "title": "桃園市復興區長興國民小學 instpage.php 可注入任何 http 網站",
+    "vendor": "桃園市復興區長興國民小學",
+    "date": "2026-03-15",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2024-01037",
+    "title": "及幼幼兒園 instpage.php 注入任何 http 網站",
+    "vendor": "及幼幼兒園",
+    "date": "2024-09-04",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2024-01021",
+    "title": "桃園大忠國小 instpage.php 注入任何 http 網站",
+    "vendor": "桃園大忠國小",
+    "date": "2024-09-01",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2024-00863",
+    "title": "中華民國輕艇協會 用 iFrame 可以注入任何網站",
+    "vendor": "中華民國輕艇協會",
+    "date": "2024-08-03",
+    "risk": "低",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2024-00823",
+    "title": "桃園市立大園國小 iframe 可以注入任何網站",
+    "vendor": "桃園市立大園國小",
+    "date": "2024-07-25",
+    "risk": "低",
+    "status": "公開",
+    "reporter": "hw49"
+  }
+]

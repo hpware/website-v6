@@ -1,0 +1,84 @@
+---
+import Layout from "../../../../layouts/Default.astro";
+import { locales, type Locale } from "../../../../i18n";
+import { reports, archivePath } from "../../../../lib/zeroDay";
+
+export const prerender = true;
+
+interface Props {
+    locale: Locale;
+    report?: (typeof reports)[number];
+}
+
+export function getStaticPaths() {
+    return locales.flatMap(locale => [
+        { params: { locale, id: undefined }, props: { locale } },
+        ...reports.map(report => ({
+            params: { locale, id: report.id },
+            props: { locale, report },
+        })),
+    ]);
+}
+
+const { locale, report } = Astro.props;
+const en = locale === "en";
+const root = `/${locale}${archivePath}`;
+const profile = "https://zeroday.hitcon.org/user/hw49/vulnerability";
+const heading = en ? "HITCON ZeroDay archive" : "HITCON ZeroDay 通報存檔";
+const english = new Map([
+    ["低", "Low"], ["中", "Medium"], ["高", "High"], ["嚴重", "Critical"],
+    ["公開", "Disclosed"], ["審核未通過", "Rejected"],
+]);
+const label = (value: string) => en ? english.get(value) ?? value : value;
+const description = en ? "My public report listings from HITCON ZeroDay." : "我在 HITCON ZeroDay 的公開通報紀錄。";
+---
+<Layout
+    locale={locale}
+    translationPath={archivePath + (report ? report.id + "/" : "")}
+    title={report ? `${report.id} · ${report.title}` : heading}
+    description={report?.title ?? description}
+>
+    <div class="mx-auto max-w-3xl pb-16">
+        {report ? (
+            <article>
+                <a class="text-sm underline underline-offset-4" href={root}>← {heading}</a>
+                <p class="mt-10 font-mono text-sm text-muted-foreground">{report.id}</p>
+                <h1 lang="zh-TW" class="mt-2 text-3xl font-bold leading-snug">{report.title}</h1>
+                <dl class="my-8 divide-y border-y">
+                    <div><dt>{en ? "Reporter" : "通報者"}</dt><dd><a class="underline" href={profile}>hw49</a></dd></div>
+                    <div><dt>{en ? "Date" : "日期"}</dt><dd><time>{report.date}</time></dd></div>
+                    {report.vendor && <div><dt>{en ? "Vendor" : "單位"}</dt><dd lang="zh-TW">{report.vendor}</dd></div>}
+                    <div><dt>{en ? "Risk" : "風險"}</dt><dd>{label(report.risk)}</dd></div>
+                    <div><dt>{en ? "Status" : "狀態"}</dt><dd>{label(report.status)}</dd></div>
+                </dl>
+                <a class="font-medium underline underline-offset-4" href={`https://zeroday.hitcon.org/vulnerability/${report.id}`}>
+                    {en ? "View original on HITCON ZeroDay" : "查看 HITCON ZeroDay 原始通報"} ↗
+                </a>
+            </article>
+        ) : (
+            <>
+                <h1 class="text-3xl font-bold">{heading}</h1>
+                <p class="mt-2 text-sm text-muted-foreground">{description} <a class="underline" href={profile}>hw49 ↗</a></p>
+                <ul class="mt-8 divide-y border-y">
+                    {reports.map(item => (
+                        <li>
+                            <a class="group block py-5" href={root + item.id + "/"}>
+                                <div class="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                                    <span class="font-mono">{item.id}</span>
+                                    <time>{item.date}</time>
+                                    <span>{label(item.risk)} · {label(item.status)}</span>
+                                </div>
+                                <p lang="zh-TW" class="mt-1 font-medium group-hover:underline">{item.title}</p>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </>
+        )}
+    </div>
+</Layout>
+
+<style>
+    dl div { display: grid; grid-template-columns: 7rem 1fr; padding-block: 0.85rem; }
+    dt { color: var(--muted-foreground); }
+</style>
