@@ -38,11 +38,13 @@ const posts = await publishedPosts();
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
     <section class="mx-auto mb-3 grid w-full max-w-4xl gap-3 sm:mb-4 sm:gap-4 md:grid-cols-[3fr_2fr]">
         <div class="@container min-w-0 rounded-2xl border border-foreground/10 bg-foreground/5 px-[min(5vw,1.25rem)] py-5 sm:p-6 lg:p-8">
+            {/* Both languages move to a second line at the same width, so switching doesn't shift the page. */}
             <h1 data-rise style="--i: 0" class="text-4xl leading-[1.1] font-bold md:text-5xl">
-                {T("嗨！")}
+                {T("你好! 我是")}{" "}
+                <span class="whitespace-nowrap underline decoration-2 underline-offset-8 @max-[19.7rem]:block md:@max-[26.2rem]:block">{T("吳元皓")}</span>
             </h1>
-            <p data-rise style="--i: 1" class="mt-5 flex min-h-[2lh] items-center text-xl leading-snug text-balance text-muted-foreground @max-[13rem]:min-h-[3lh] @[34rem]:min-h-lh sm:text-2xl">
-                {T("這是元皓的網站！")}
+            <p data-rise style="--i: 1" class="mt-5 flex items-center text-xl leading-snug text-balance text-muted-foreground @max-[18.6rem]:min-h-[2lh] sm:text-2xl sm:@max-[21.8rem]:min-h-[2lh]">
+                {T("最近在狂壓 LLM 與 Vibe 東西")}
             </p>
             <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
                 <span class="sr-only" data-age-text>{age}</span>
