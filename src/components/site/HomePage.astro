@@ -8,7 +8,9 @@ import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
 import { preciseAge } from "../../lib/age";
+import { postLocale } from "../../lib/postLocale";
 import { publishedPosts } from "../../lib/posts";
+import { allProjects } from "../../lib/projects";
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import Socials from "../Socials.tsx";
@@ -138,7 +140,7 @@ const posts = await publishedPosts();
     </section>
 
     <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-3 [reading-flow:flex-visual] sm:gap-4">
-        {/* The past week goes here, and the full calendars (order-last) below the posts. */}
+        {/* The past week goes here, and the full calendars (order-last) below the lists. */}
         <HomeActivity server:defer locale={locale}>
             {/* Holds the space of all four, so the page doesn't jump when the numbers arrive. */}
             <Fragment slot="fallback">
@@ -146,8 +148,8 @@ const posts = await publishedPosts();
                     <div class="h-44 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
                 ))}
                 <div class="order-last mt-12 flex w-full flex-col gap-4" aria-hidden="true">
-                    <div class="min-h-52 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
-                    <div class="min-h-52 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
+                    <div class="min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
+                    <div class="min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
                 </div>
             </Fragment>
         </HomeActivity>
@@ -169,6 +171,37 @@ const posts = await publishedPosts();
             <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
                 {posts.slice(0, 5).map((post) => (
                     <li><PostCard locale={locale} post={post} /></li>
+                ))}
+            </ul>
+        </section>
+
+        <section id="latest-projects" data-rise style="--i: 6" class="@container mt-8 w-full">
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <h2 class="text-2xl font-bold">{T("近期專案")}</h2>
+                <a
+                    href={localizedPath(locale, "/projects/")}
+                    class="group flex min-h-11 min-w-11 shrink-0 items-center justify-end gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    <span class="@max-[16rem]:sr-only">{T("查看全部")}</span>
+                    <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </a>
+            </div>
+            <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
+                {/* projects.json has no dates, but lists the newest first. */}
+                {allProjects.slice(0, 5).map(({ slug, title, description }) => (
+                    <li>
+                        <a
+                            href={localizedPath(locale, `/project/${slug}/`)}
+                            class="group -mx-3 block rounded-lg px-3 py-4 transition-[background-color,scale] duration-200 ease-out hover:bg-foreground/5 active:scale-[0.99] motion-reduce:transition-none"
+                        >
+                            <span lang={postLocale(title)} class="block text-lg leading-snug font-medium wrap-anywhere transition-colors duration-200 group-hover:text-primary">
+                                {title}
+                            </span>
+                            <span lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+                                {description}
+                            </span>
+                        </a>
+                    </li>
                 ))}
             </ul>
         </section>

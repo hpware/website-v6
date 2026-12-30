@@ -141,7 +141,7 @@ const cards = [
         <section class="order-last mt-12 w-full min-w-0">
             <div class="flex flex-col gap-4">
                 {cards.map((card) => (
-                    <div class="flex min-h-52 sm:max-md:min-h-47 md:min-h-53 flex-col justify-between rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
+                    <div class="flex min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 flex-col justify-between rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
                         <div class="flex flex-wrap items-baseline justify-between gap-x-4">
                             <Link href={card.href} class="text-sm text-muted-foreground">
                                 <card.icon class="mr-2 size-4" aria-hidden="true" />
