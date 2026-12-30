@@ -76,7 +76,8 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                 {SITE_NAME}
             </a>
 
-            <div class="ml-auto hidden max-w-[39rem] flex-1 grid-cols-[5fr_5fr_8fr_7fr_9fr] items-center lg:grid">
+            {/* Each column fits its English label plus 1rem, so the tabs stay put when the language changes. */}
+            <div class="ml-auto hidden grid-cols-[5.4rem_4.75rem_8.4rem_6.4rem_8.95rem] items-center lg:grid">
                 {tabs.map((tab) => (
                     <a
                         href={tab.url}
@@ -96,7 +97,7 @@ const languageUrl = localizedPath(otherLocale, translationPath);
                 ))}
             </div>
 
-            <div class="-mr-3 flex items-center max-lg:[&>:is(a,button)]:size-[48px] lg:ml-4">
+            <div class="-mr-3 flex items-center max-lg:[&>:is(a,button)]:size-[48px] lg:ml-1">
                 <GlobalSearch locale={locale} />
                 <a
                     href={languageUrl}
