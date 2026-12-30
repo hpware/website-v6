@@ -11,7 +11,7 @@ import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
 import { preciseAge } from "../../lib/age";
 import { postLocale } from "../../lib/postLocale";
 import { publishedPosts } from "../../lib/posts";
-import { allProjects } from "../../lib/projects";
+import { latestProjects } from "../../lib/projects";
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import Socials from "../Socials.tsx";
@@ -189,8 +189,7 @@ const posts = await publishedPosts();
                 </a>
             </div>
             <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
-                {/* projects.json has no dates, but lists the newest first. */}
-                {allProjects.slice(0, 5).map(({ slug, title, description }) => (
+                {latestProjects.map(({ slug, title, description }) => (
                     <li>
                         <a
                             href={localizedPath(locale, `/project/${slug}/`)}

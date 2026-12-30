@@ -1,5 +1,6 @@
 ---
-import { ArrowUpRight, CodeXml } from "@lucide/astro";
+import type { HTMLTag } from "astro/types";
+import { ArrowUpRight, ChevronDown, CodeXml } from "@lucide/astro";
 import { createTranslator, localizedPath, type Locale } from "../i18n";
 import { postLocale } from "../lib/postLocale";
 import { projectGroups } from "../lib/projects";
@@ -11,70 +12,92 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const shortcut = "relative grid size-11 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-primary focus-visible:text-primary";
+// Closed until clicked. FilterList opens it while filtering.
+const groups = projectGroups.map((group) => {
+    const folded = group.id === "vibes";
+    const Wrapper: HTMLTag = folded ? "details" : "div";
+    const Title: HTMLTag = folded ? "summary" : "div";
+    return { ...group, folded, Wrapper, Title };
+});
 ---
 
-{projectGroups.map((group) => (
+{groups.map(({ Wrapper, Title, folded, ...group }) => (
     <section data-group data-series={group.id} aria-labelledby={group.id} class="mt-9">
-        <h2 id={group.id} class="flex scroll-mt-24 items-center gap-3 text-xl font-bold">
-            <span class="root" aria-hidden="true"></span>
-            {T(group.title)}{" "}
-            <span class="font-mono text-sm font-normal text-muted-foreground">
-                (<span data-group-count>{group.items.length}</span>)
-            </span>
-        </h2>
-        {group.description && (
-            <p class="note text-sm leading-6 text-muted-foreground">{T(group.description)}</p>
-        )}
-        <ul>
-            {group.items.map((project) => {
-                const live = project.links.find(({ label }) => label === "Website" || label === "App");
-                const source = project.links.find(({ label }) => label === "Github" || label === "Code");
-                const sourceLabel = source?.label === "Github" ? "GitHub" : source?.label;
-                return (
-                    <li
-                        data-item
-                        data-status={group.id}
-                        data-search={[project.title, project.slug, project.description, ...project.categories].join(" ")}
-                    >
-                        <div class="grid grid-cols-[1fr_auto] items-start gap-x-3 py-3 md:grid-cols-[26%_1fr_5.5rem] md:gap-x-6 md:py-4">
-                            <h3 class="py-2 text-base leading-7 font-medium text-balance wrap-anywhere">
-                                <a
-                                    lang={postLocale(project.title)}
-                                    href={localizedPath(locale, `/project/${project.slug}/`)}
-                                    class="project transition-colors after:absolute after:inset-0 hover:text-primary focus-visible:text-primary"
-                                >
-                                    {project.title}
-                                </a>
-                            </h3>
-                            <p lang={postLocale(project.description)} class="col-span-full text-sm leading-6 wrap-anywhere text-foreground/70 md:col-span-1 md:py-2.5">
-                                {project.description}
-                            </p>
-                            <div class="col-start-2 row-start-1 flex justify-end md:col-start-3">
-                                {live && (
+        <Wrapper class="group/fold">
+            <Title class:list={[folded && "-my-2 flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"]}>
+                <h2 id={group.id} class="flex scroll-mt-24 items-center gap-3 text-xl font-bold">
+                    <span class="root" aria-hidden="true"></span>
+                    {T(group.title)}{" "}
+                    <span class="font-mono text-sm font-normal text-muted-foreground">
+                        (<span data-group-count>{group.items.length}</span>)
+                    </span>
+                </h2>
+                {folded && <ChevronDown class="size-5 text-muted-foreground transition-transform duration-250 group-open/fold:rotate-180 motion-reduce:transition-none" aria-hidden="true" />}
+            </Title>
+            {group.description && (
+                <p class="note text-sm leading-6 text-muted-foreground">{T(group.description)}</p>
+            )}
+            <ul>
+                {group.items.map((project) => {
+                    const live = project.links.find(({ label }) => label === "Website" || label === "App");
+                    const source = project.links.find(({ label }) => label === "Github" || label === "Code");
+                    const sourceLabel = source?.label === "Github" ? "GitHub" : source?.label;
+                    return (
+                        <li
+                            data-item
+                            data-status={group.id}
+                            data-search={[project.title, project.slug, project.description, ...project.categories].join(" ")}
+                        >
+                            <div class="grid grid-cols-[1fr_auto] items-start gap-x-3 py-3 md:grid-cols-[26%_1fr_5.5rem] md:gap-x-6 md:py-4">
+                                <h3 class="py-2 text-base leading-7 font-medium text-balance wrap-anywhere">
                                     <a
-                                        class={shortcut}
-                                        href={live.url.startsWith("/") ? localizedPath(locale, live.url) : live.url}
-                                        aria-label={`${project.title} · ${live.label}`}
-                                        title={live.label}
+                                        lang={postLocale(project.title)}
+                                        href={localizedPath(locale, `/project/${project.slug}/`)}
+                                        class="project transition-colors after:absolute after:inset-0 hover:text-primary focus-visible:text-primary"
                                     >
-                                        <ArrowUpRight class="size-5" aria-hidden="true" />
-                                        <span class="sr-only">{live.label}</span>
+                                        {project.title}
                                     </a>
-                                )}
-                                {source && (
-                                    <a class={shortcut} href={source.url} aria-label={`${project.title} · ${sourceLabel}`} title={sourceLabel}>
-                                        {sourceLabel === "GitHub" ? <span class="github-icon size-4.5" aria-hidden="true"></span> : <CodeXml class="size-5" aria-hidden="true" />}
-                                        <span class="sr-only">{sourceLabel}</span>
-                                    </a>
-                                )}
+                                </h3>
+                                <p lang={postLocale(project.description)} class="col-span-full text-sm leading-6 wrap-anywhere text-foreground/70 md:col-span-1 md:py-2.5">
+                                    {project.description}
+                                </p>
+                                <div class="col-start-2 row-start-1 flex justify-end md:col-start-3">
+                                    {live && (
+                                        <a
+                                            class={shortcut}
+                                            href={live.url.startsWith("/") ? localizedPath(locale, live.url) : live.url}
+                                            aria-label={`${project.title} · ${live.label}`}
+                                            title={live.label}
+                                        >
+                                            <ArrowUpRight class="size-5" aria-hidden="true" />
+                                            <span class="sr-only">{live.label}</span>
+                                        </a>
+                                    )}
+                                    {source && (
+                                        <a class={shortcut} href={source.url} aria-label={`${project.title} · ${sourceLabel}`} title={sourceLabel}>
+                                            {sourceLabel === "GitHub" ? <span class="github-icon size-4.5" aria-hidden="true"></span> : <CodeXml class="size-5" aria-hidden="true" />}
+                                            <span class="sr-only">{sourceLabel}</span>
+                                        </a>
+                                    )}
+                                </div>
                             </div>
-                        </div>
-                    </li>
-                );
-            })}
-        </ul>
+                        </li>
+                    );
+                })}
+            </ul>
+        </Wrapper>
     </section>
 ))}
+
+<script>
+    // Keep an opened group open when switching languages.
+    document.addEventListener("astro:before-swap", (event) => {
+        if (!event.sourceElement?.matches("header a[hreflang]")) return;
+        const incoming = event.newDocument.querySelectorAll<HTMLDetailsElement>("[data-series] details");
+        document.querySelectorAll<HTMLDetailsElement>("[data-series] details").forEach((group, i) =>
+            incoming[i]?.toggleAttribute("open", group.open));
+    });
+</script>
 
 <style>
     [data-series] {
@@ -90,6 +113,17 @@ const shortcut = "relative grid size-11 place-items-center rounded-md text-muted
         height: 1rem;
         border: 2px solid var(--branch);
         border-radius: 50%;
+    }
+
+    details {
+        interpolate-size: allow-keywords;
+    }
+    details::details-content {
+        height: 0;
+        overflow: clip;
+    }
+    details[open]::details-content {
+        height: auto;
     }
 
     .note {
@@ -142,6 +176,9 @@ const shortcut = "relative grid size-11 place-items-center rounded-md text-muted
     @media (prefers-reduced-motion: no-preference) {
         .note, li::before, li::after {
             transition: border-color 250ms ease-out, z-index 0s 250ms;
+        }
+        details::details-content {
+            transition: height 250ms cubic-bezier(0.22, 1, 0.36, 1), content-visibility 250ms allow-discrete;
         }
     }
 

@@ -26,9 +26,14 @@ export const allProjects: ContributionItem[] = projectSections.flatMap(
     (section) => section.items,
 );
 
-// Only the current section tracks maintenance. Older entries have no reliable status.
+// projects.json has no dates, but each section lists its newest first.
+const newest = (id: string, count: number) =>
+    projectSections.find((section) => section.id === id)?.items.slice(0, count) ?? [];
+export const latestProjects = [...newest("vibes", 3), ...newest("projects", 2)];
+
+// Only the current section is split by maintenance. The others stay as they are.
 export const projectGroups = projectSections.flatMap((section) =>
-    section.id === "older-projects"
+    section.id !== "projects"
         ? [section]
         : [
               {
