@@ -79,14 +79,14 @@ export function setUpPagePrefetch() {
         }, { passive: true });
     }
 
-    // The most likely next pages: the navbar's tabs and the featured post.
+    // The most likely next pages: the navbar's tabs and the newest post.
     document.addEventListener("astro:page-load", () => {
         const { connection } = navigator as Navigator & {
             connection?: { saveData?: boolean; effectiveType?: string };
         };
         if (connection?.saveData || connection?.effectiveType?.includes("2g")) return;
         window.setTimeout(() => {
-            document.querySelectorAll<HTMLAnchorElement>("[data-navbar] a, a[data-latest-post]")
+            document.querySelectorAll<HTMLAnchorElement>("[data-navbar] a, #recent-posts li:first-child a")
                 .forEach((link) => prefetch(link, "low"));
         }, 300);
     });

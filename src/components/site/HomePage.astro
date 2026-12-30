@@ -2,7 +2,7 @@
 import AchievementsTimeline from "../AchievementsTimeline.astro";
 import DiscordStatus from "../DiscordStatus.astro";
 import HomeActivity from "../HomeActivity.astro";
-import LatestCards from "../LatestCards.astro";
+import LatestPhotos from "../LatestPhotos.astro";
 import PostCard from "../PostCard.astro";
 import ProjectSummary from "../ProjectSummary.astro";
 import Layout from "../../layouts/Default.astro";
@@ -102,7 +102,7 @@ const posts = await publishedPosts();
             <div data-rise style="--i: 4" class="-mx-2"><Socials /></div>
         </div>
 
-        <div data-rise style="--i: 1">
+        <div data-rise style="--i: 1" class="relative z-10">
             <DiscordStatus locale={locale}>
                 <button
                     type="button"
@@ -155,8 +155,6 @@ const posts = await publishedPosts();
         </HomeActivity>
         <ProjectSummary locale={locale} />
 
-        <LatestCards locale={locale} post={posts[0]} />
-
         <section id="recent-posts" data-rise style="--i: 5" class="mt-8 w-full">
             <div class="mb-3 flex items-center justify-between gap-2">
                 <h2 class="text-2xl font-bold">{T("近期文章")}</h2>
@@ -174,6 +172,10 @@ const posts = await publishedPosts();
                 ))}
             </ul>
         </section>
+
+        <LatestPhotos server:defer locale={locale}>
+            <LatestPhotos slot="fallback" locale={locale} waiting />
+        </LatestPhotos>
 
         <section id="latest-projects" data-rise style="--i: 6" class="@container mt-8 w-full">
             <div class="mb-3 flex items-center justify-between gap-2">
@@ -207,7 +209,7 @@ const posts = await publishedPosts();
     </div>
 
     <section id="achievements" class="mx-auto w-full max-w-4xl pt-8 pb-20">
-        <h2 class="mb-3 text-2xl font-bold">{T("成就")}</h2>
+        <h2 class="mb-6 text-2xl font-bold">{T("成就")}</h2>
         <AchievementsTimeline />
     </section>
 </Layout>

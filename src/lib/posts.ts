@@ -16,13 +16,3 @@ export const postPath = (post: Post) => `/blog/${post.id}/`;
 
 export const tagOf = (post: Post): Tag | undefined =>
     post.collection === "food" ? "food" : postTags[post.id];
-
-/** The start of a post as plain text, without headings, code, images and bare links. */
-export const excerpt = (post: Post) =>
-    (post.body ?? "")
-        .replace(/```[\s\S]*?```|^#+ .*$|!\[[^\]]*\]\([^)]*\)|<[^>]+>/gm, " ")
-        .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-        .replace(/https?:\/\/\S+|[*`>|]/g, "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 400);
