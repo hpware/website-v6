@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import ProfileImage from "../assets/pfp.jpg";
 import { SITE_NAME } from "../consts";
+import { socials } from "../data/about.json";
 import Link from "./Link.astro";
 import Socials from "./Socials.tsx";
 import {
@@ -11,14 +12,13 @@ import {
     type Locale,
 } from "../i18n";
 
-const today = new Date();
-
 interface Props {
     locale?: Locale;
 }
 
 const { locale = defaultLocale } = Astro.props;
 const T = createTranslator(locale);
+const email = socials.find(({ icon }) => icon === "email")!.url;
 const linkColumns = [
     {
         title: T("頁面"),
@@ -55,7 +55,7 @@ const linkColumns = [
                 name: T("網站原始碼"),
                 href: "https://github.com/hpware/website-v6",
             },
-            { name: T("電子郵件"), href: "mailto:hw+yhv6@yuanhau.com" },
+            { name: T("電子郵件"), href: email },
             { name: T("服務狀態"), href: "https://status.yhw.tw/" },
             { name: T("服務狀態（HL）"), href: "https://yhw.tw/status" },
         ],
@@ -110,7 +110,7 @@ const linkColumns = [
 
     <div class="-mx-4 border-t border-foreground/10 px-4 sm:-mx-6 sm:px-6">
         <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-1 py-5 text-xs text-muted-foreground">
-            &copy; {today.getFullYear()} {SITE_NAME}
+            &copy; <span data-copyright-year>{new Date().getFullYear()}</span> {SITE_NAME}
             <span class="mx-1 select-none">·</span>
             {T("此網站採用")}
             <Link href="https://creativecommons.org/licenses/by-sa/4.0/">
@@ -122,3 +122,11 @@ const linkColumns = [
         </div>
     </div>
 </footer>
+
+<script>
+    // Prerendered pages keep the year they were built in.
+    document.addEventListener("astro:page-load", () => {
+        const year = document.querySelector("[data-copyright-year]");
+        if (year) year.textContent = String(new Date().getFullYear());
+    });
+</script>
