@@ -125,8 +125,20 @@ const shortcut = "relative grid size-11 place-items-center rounded-md text-muted
         bottom: 0;
     }
 
+    /* Light the whole path from the group's circle to the project. */
+    .note:has(+ ul .project:is(:hover, :focus-visible)),
+    li:has(~ li .project:is(:hover, :focus-visible))::after,
     li:has(.project:is(:hover, :focus-visible))::before {
         border-color: var(--branch);
+    }
+
+    li:has(~ li .project:is(:hover, :focus-visible))::after {
+        top: 0;
+    }
+
+    /* Keep the lit branch above the trunk that carries on below it. */
+    li:has(.project:is(:hover, :focus-visible))::before {
+        z-index: 1;
     }
 
     @media (width >= 48rem) {
