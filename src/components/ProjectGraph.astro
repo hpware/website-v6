@@ -114,6 +114,7 @@ const shortcut = "relative grid size-11 place-items-center rounded-md text-muted
     }
 
     li::before {
+        z-index: 0;
         width: calc(var(--indent) - 1.125rem);
         height: 2.125rem;
         border-bottom: 2px solid var(--line);
@@ -121,7 +122,6 @@ const shortcut = "relative grid size-11 place-items-center rounded-md text-muted
     }
 
     li:has(~ li:not([hidden]))::after {
-        top: 1rem;
         bottom: 0;
     }
 
@@ -129,16 +129,20 @@ const shortcut = "relative grid size-11 place-items-center rounded-md text-muted
     .note:has(+ ul .project:is(:hover, :focus-visible)),
     li:has(~ li .project:is(:hover, :focus-visible))::after,
     li:has(.project:is(:hover, :focus-visible))::before {
-        border-color: var(--branch);
-    }
-
-    li:has(~ li .project:is(:hover, :focus-visible))::after {
-        top: 0;
+        border-color: var(--primary);
     }
 
     /* Keep the lit branch above the trunk that carries on below it. */
     li:has(.project:is(:hover, :focus-visible))::before {
         z-index: 1;
+        transition-delay: 0s;
+    }
+
+    /* Fade between projects. A branch stays on top until it has faded out. */
+    @media (prefers-reduced-motion: no-preference) {
+        .note, li::before, li::after {
+            transition: border-color 250ms ease-out, z-index 0s 250ms;
+        }
     }
 
     @media (width >= 48rem) {
