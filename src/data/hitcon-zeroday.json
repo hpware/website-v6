@@ -55,7 +55,7 @@
   },
   {
     "id": "ZD-2026-00822",
-    "title": "某單位 Moodle 備份目錄啟用目錄索引",
+    "title": "某單位  Moodle 備份目錄啟用目錄索引",
     "vendor": "",
     "date": "2026-06-16",
     "risk": "中",
@@ -64,7 +64,7 @@
   },
   {
     "id": "ZD-2026-00821",
-    "title": "某單位 Moodle 備份目錄啟用目錄索引",
+    "title": "某單位   Moodle 備份目錄啟用目錄索引",
     "vendor": "",
     "date": "2026-06-16",
     "risk": "中",
@@ -93,7 +93,7 @@
     "id": "ZD-2026-00818",
     "title": "台北城市科技大學 IIS 伺服器 .svc API metadata 洩漏與可以直接對伺服器發 SOAP action",
     "vendor": "城市學校財團法人臺北城市科技大學",
-    "date": "2026-06-07",
+    "date": "2026-07-07",
     "risk": "高",
     "status": "公開",
     "reporter": "hw49"
@@ -102,16 +102,34 @@
     "id": "ZD-2026-00768",
     "title": "建國科技大學 檔案 Indexing 開啟，並洩漏學生個人資訊",
     "vendor": "建國科技大學",
-    "date": "2026-05-29",
+    "date": "2026-07-06",
     "risk": "嚴重",
     "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00712",
+    "title": "智生活科技股份有限公司 Swagger UI 公開",
+    "vendor": "台灣電腦網路危機處理暨協調中心(TWCERT/CC)",
+    "date": "2026-08-13",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00711",
+    "title": "某單位  Swagger UI 公開",
+    "vendor": "",
+    "date": "2026-05-20",
+    "risk": "中",
+    "status": "審核未通過",
     "reporter": "hw49"
   },
   {
     "id": "ZD-2026-00659",
     "title": "台北城市科技大學 新校務系統請假系統檔案下載系統 IDOR",
     "vendor": "台北城市科技大學",
-    "date": "2026-05-13",
+    "date": "2026-06-16",
     "risk": "高",
     "status": "公開",
     "reporter": "hw49"
@@ -120,7 +138,25 @@
     "id": "ZD-2026-00635",
     "title": "創泓科技股份有限公司 公司伺服器資訊洩漏",
     "vendor": "創泓科技股份有限公司",
-    "date": "2026-05-06",
+    "date": "2026-07-10",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00516",
+    "title": "台北市私立再興小學  Moodle 備份目錄啟用目錄索引",
+    "vendor": "台北市私立再興小學",
+    "date": "2026-05-22",
+    "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2026-00515",
+    "title": "臺北市立南港高級工業職業學校 Moodle 備份目錄啟用目錄索引",
+    "vendor": "臺北市立南港高級工業職業學校",
+    "date": "2026-04-29",
     "risk": "中",
     "status": "公開",
     "reporter": "hw49"
@@ -129,7 +165,7 @@
     "id": "ZD-2026-00337",
     "title": "桃園市德龍國民小學 instpage.php 可注入任何 http 網站",
     "vendor": "桃園市德龍國民小學",
-    "date": "2026-03-15",
+    "date": "2026-04-07",
     "risk": "中",
     "status": "公開",
     "reporter": "hw49"
@@ -138,8 +174,17 @@
     "id": "ZD-2026-00336",
     "title": "桃園市復興區長興國民小學 instpage.php 可注入任何 http 網站",
     "vendor": "桃園市復興區長興國民小學",
-    "date": "2026-03-15",
+    "date": "2026-04-11",
     "risk": "中",
+    "status": "公開",
+    "reporter": "hw49"
+  },
+  {
+    "id": "ZD-2024-01403",
+    "title": "通霄國中 檔案洩漏",
+    "vendor": "TACERT台灣學術網路危機處理中心",
+    "date": "2024-12-28",
+    "risk": "低",
     "status": "公開",
     "reporter": "hw49"
   },
@@ -147,7 +192,7 @@
     "id": "ZD-2024-01037",
     "title": "及幼幼兒園 instpage.php 注入任何 http 網站",
     "vendor": "及幼幼兒園",
-    "date": "2024-09-04",
+    "date": "2024-11-04",
     "risk": "中",
     "status": "公開",
     "reporter": "hw49"
@@ -156,7 +201,7 @@
     "id": "ZD-2024-01021",
     "title": "桃園大忠國小 instpage.php 注入任何 http 網站",
     "vendor": "桃園大忠國小",
-    "date": "2024-09-01",
+    "date": "2024-09-27",
     "risk": "中",
     "status": "公開",
     "reporter": "hw49"
@@ -165,7 +210,7 @@
     "id": "ZD-2024-00863",
     "title": "中華民國輕艇協會 用 iFrame 可以注入任何網站",
     "vendor": "中華民國輕艇協會",
-    "date": "2024-08-03",
+    "date": "2024-10-03",
     "risk": "低",
     "status": "公開",
     "reporter": "hw49"
@@ -174,7 +219,7 @@
     "id": "ZD-2024-00823",
     "title": "桃園市立大園國小 iframe 可以注入任何網站",
     "vendor": "桃園市立大園國小",
-    "date": "2024-07-25",
+    "date": "2024-08-30",
     "risk": "低",
     "status": "公開",
     "reporter": "hw49"

@@ -28,7 +28,7 @@ function importPage(html) {
             if (match) fields.set(match[1].trim(), match[2].trim());
         }
         const title = link.textContent.trim();
-        const vendor = fields.get("Vendor")?.split(" a.k.a. ")[0] ?? "";
+        const vendor = fields.get("Vendor")?.split(" a.k.a. ")[0].trim() ?? "";
         const date = fields.get("Date")?.replaceAll("/", "-");
         const risk = fields.get("Risk");
         const status = fields.get("Status");
