@@ -1,5 +1,5 @@
 ---
-// Howard's live Discord status, read from Lanyard in the browser because the page is prerendered.
+// Howard's live Discord status as a ring around the slot (hover it for the details), read from Lanyard in the browser because the page is prerendered.
 import { createTranslator, type Locale } from "../i18n";
 
 interface Props {
@@ -10,23 +10,28 @@ const { locale } = Astro.props;
 const T = createTranslator(locale);
 ---
 
-<p
+<div
     data-discord
     data-online={T("上線中")}
     data-idle={T("閒置")}
     data-dnd={T("請勿打擾")}
     data-offline={T("離線")}
-    class="flex h-6 items-center gap-2 text-sm text-muted-foreground"
+    class="m-1.5 w-fit shrink-0 rounded-full"
 >
-    <span data-discord-dot class="size-2 shrink-0 rounded-full" aria-hidden="true"></span>
-    <span data-discord-text class="truncate">Discord</span>
-</p>
+    <slot />
+    <span data-discord-text class="sr-only">Discord</span>
+</div>
 
 <style>
-    [data-discord-dot] { background: color-mix(in srgb, var(--foreground) 35%, transparent); }
-    [data-discord-dot][data-status="online"] { background: #23a55a; }
-    [data-discord-dot][data-status="idle"] { background: #f0b232; }
-    [data-discord-dot][data-status="dnd"] { background: #f23f43; }
+    [data-discord] {
+        --status: color-mix(in srgb, var(--foreground) 20%, transparent);
+        outline: 3px solid var(--status);
+        outline-offset: 3px;
+        transition: outline-color 300ms;
+    }
+    [data-discord][data-status="online"] { --status: #23a55a; }
+    [data-discord][data-status="idle"] { --status: #f0b232; }
+    [data-discord][data-status="dnd"] { --status: #f23f43; }
 </style>
 
 <script>
@@ -44,9 +49,8 @@ const T = createTranslator(locale);
 
     const render = () => {
         const root = document.querySelector<HTMLElement>("[data-discord]");
-        const dot = root?.querySelector<HTMLElement>("[data-discord-dot]");
         const text = root?.querySelector<HTMLElement>("[data-discord-text]");
-        if (!root || !dot || !text) return;
+        if (!root || !text) return;
 
         const parts: (string | undefined)[] = ["Discord"];
         if (presence) {
@@ -56,8 +60,8 @@ const T = createTranslator(locale);
             if (activity) parts.push(activity.name, activity.details);
             else parts.push(activities[0]?.state);
         }
-        dot.dataset.status = presence?.discord_status ?? "";
-        text.textContent = text.title = parts.filter(Boolean).join(" · ");
+        root.dataset.status = presence?.discord_status ?? "";
+        text.textContent = root.title = parts.filter(Boolean).join(" · ");
     };
 
     const update = async () => {
@@ -72,6 +76,8 @@ const T = createTranslator(locale);
         render();
     };
 
+    // Color the ring before the new page shows, so it doesn't blink when switching languages.
+    document.addEventListener("astro:after-swap", render);
     document.addEventListener("astro:page-load", () => {
         window.clearInterval(timer);
         if (!document.querySelector("[data-discord]")) return;
