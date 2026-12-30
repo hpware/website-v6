@@ -1,8 +1,7 @@
 // GitHub and Hackatime numbers for the home page. Each returns null when its source is down.
 
 export const GITHUB_USERNAME = "hpware";
-/** Hackatime username or Slack ID. The Hackatime card stays hidden while this is empty. */
-export const HACKATIME_USERNAME = "";
+export const HACKATIME_USERNAME = "Howard";
 
 /** level is how green GitHub paints the day, 0 to 4. */
 type GithubDay = { date: string; count: number; level: number };
@@ -25,11 +24,21 @@ export async function getGithubActivity() {
     return data && { pastYear: data.total.lastYear, days: data.contributions };
 }
 
+/** Hours of coding per day, for the past year. */
 export async function getHackatime() {
-    if (!HACKATIME_USERNAME) return null;
-    const start = new Date(Date.now() - 30 * 86_400_000).toISOString();
-    const stats = await getJson<{ total_seconds: number }>(
-        `https://hackatime.hackclub.com/api/v1/users/${encodeURIComponent(HACKATIME_USERNAME)}/stats?total_seconds=true&start_date=${start}`,
+    const DAY = 86_400_000;
+    // Days start at midnight in Taiwan (UTC+8).
+    const taiwanDate = (time: number) => new Date(time + 8 * 3_600_000).toISOString().slice(0, 10);
+    const dates = Array.from({ length: 365 }, (_, i) => taiwanDate(Date.now() - (364 - i) * DAY));
+
+    const data = await getJson<{ spans: { start_time: number; duration: number }[] }>(
+        `https://hackatime.hackclub.com/api/v1/users/${HACKATIME_USERNAME}/heartbeats/spans?start_date=${dates[0]}T00:00:00%2B08:00`,
     );
-    return stats && { hours: Math.round(stats.total_seconds / 3600) };
+    if (!data) return null;
+    const seconds = new Map<string, number>();
+    for (const { start_time, duration } of data.spans) {
+        const date = taiwanDate(start_time * 1000);
+        seconds.set(date, (seconds.get(date) ?? 0) + duration);
+    }
+    return dates.map((date) => ({ date, hours: (seconds.get(date) ?? 0) / 3600 }));
 }

@@ -4,6 +4,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { locales, type Locale, createTranslator } from "../i18n";
 import { SITE_NAME } from "../consts";
+import { socials } from "../data/about.json";
 import contributions from "../data/contributions.json";
 import { achievements } from "../data/achievements";
 import { projectSections } from "../lib/projects";
@@ -48,12 +49,16 @@ export const GET: APIRoute = async (context) => {
     T(
       "網站導覽使用繁體中文，文章連結指向原文。使用 ?lang=en 或 ?lang=zh-TW 切換語言。",
     ),
+    T("所有頁面都能以 Markdown 讀取：請求時加上 `Accept: text/markdown` 標頭。"),
     [
       `## ${T("主要頁面")}`,
       link(origin, T("首頁"), `/${LOCALE}/`),
       link(origin, T("部落格"), `/${LOCALE}/blog/`),
+      link(origin, T("食記"), `/${LOCALE}/blog/?tag=food`),
+      link(origin, T("圖片包"), `/${LOCALE}/photos/`),
       link(origin, T("簡報"), `/${LOCALE}/contributions/#slides`),
       link(origin, T("專案"), `/${LOCALE}/projects/`),
+      link(origin, "PCBs", `/${LOCALE}/projects/#pcbs`),
       link(origin, T("貢獻"), `/${LOCALE}/contributions/`),
       link(origin, T("AI 使用量"), `/${LOCALE}/tokens/`),
       link(origin, T("濫用回報"), `/${LOCALE}/abuse/`),
@@ -133,9 +138,15 @@ export const GET: APIRoute = async (context) => {
     sections.push(
       [
         `## ${T(section.title)}`,
+        ...(section.id === "vibes" ? [T("用 vibe coding 做的專案。")] : []),
         ...(section.description ? [T(section.description)] : []),
         ...section.items.map((item) =>
-          link(origin, item.title, `/${LOCALE}/project/${item.slug}/`, item.description),
+          link(
+            origin,
+            item.isUnmaintained ? `${item.title} (${T("已停止維護")})` : item.title,
+            `/${LOCALE}/project/${item.slug}/`,
+            item.description,
+          ),
         ),
       ].join("\n"),
     );
@@ -159,6 +170,14 @@ export const GET: APIRoute = async (context) => {
       ].join("\n"),
     );
   }
+
+  sections.push(
+    [
+      `## ${T("連結")}`,
+      ...socials.map(({ name, url }) => link(origin, name, url)),
+      link(origin, T("網站原始碼"), "https://github.com/hpware/website-v6"),
+    ].join("\n"),
+  );
 
   return new Response(`${sections.join("\n\n")}\n`, {
     headers: {

@@ -105,6 +105,45 @@ const searchPage = localizedPath(locale, "/search/");
         }
     }
 
+    /* A closing dialog is no longer modal, so hold its place while it fades out. */
+    #site-search {
+        position: fixed;
+        inset-block: 0 auto;
+    }
+    #site-search:not([open]) {
+        pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        #site-search, #site-search::backdrop {
+            opacity: 0;
+            transition: opacity 150ms ease-in, translate 150ms ease-in, scale 150ms ease-in,
+                display 150ms allow-discrete, overlay 150ms allow-discrete;
+        }
+        #site-search {
+            translate: 0 -0.75rem;
+            scale: 0.97;
+        }
+        #site-search[open], #site-search[open]::backdrop {
+            opacity: 1;
+            transition-duration: 220ms;
+            transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #site-search[open] {
+            translate: none;
+            scale: none;
+        }
+        @starting-style {
+            #site-search[open], #site-search[open]::backdrop {
+                opacity: 0;
+            }
+            #site-search[open] {
+                translate: 0 -0.75rem;
+                scale: 0.97;
+            }
+        }
+    }
+
     :global(html:has(#site-search[open])) {
         overflow: hidden;
     }

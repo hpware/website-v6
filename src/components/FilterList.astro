@@ -2,6 +2,7 @@
 // Search box and dropdowns that filter the list in the slot as you type. In that list:
 // - [data-item] is one entry: data-search is the text to search, and data-<name> its value for each dropdown.
 // - [data-group] wraps entries and an optional [data-group-count], and hides when none match.
+//   If it can fold (<details>), it opens while filtering, then goes back to how it was.
 import { ChevronDown } from "@lucide/astro";
 import SearchInput from "./SearchInput.astro";
 
@@ -57,8 +58,12 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
 
         const values = () => [...new FormData(form)].filter(([, value]) => value.trim());
 
+        let filtering = false;
+        const wasOpen = new Map();
         function filter() {
             const active = values();
+            const changed = filtering !== active.length > 0;
+            filtering = active.length > 0;
             for (const item of items) {
                 item.hidden = !active.every(([name, value]) =>
                     name === "q"
@@ -69,6 +74,11 @@ const { searchLabel, emptyMessage, filters } = Astro.props;
             for (const group of groups) {
                 const matches = group.querySelectorAll("[data-item]:not([hidden])");
                 group.hidden = matches.length === 0;
+                const fold = group.querySelector("details");
+                if (fold && changed) {
+                    if (filtering) wasOpen.set(fold, fold.open);
+                    fold.open = filtering || wasOpen.get(fold);
+                }
                 const count = group.querySelector("[data-group-count]");
                 if (count) count.textContent = String(matches.length);
             }

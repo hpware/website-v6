@@ -11,7 +11,7 @@ import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
 import { preciseAge } from "../../lib/age";
 import { postLocale } from "../../lib/postLocale";
 import { publishedPosts } from "../../lib/posts";
-import { allProjects } from "../../lib/projects";
+import { latestProjects } from "../../lib/projects";
 import { Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import Socials from "../Socials.tsx";
@@ -38,11 +38,13 @@ const posts = await publishedPosts();
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
     <section class="mx-auto mb-3 grid w-full max-w-4xl gap-3 sm:mb-4 sm:gap-4 md:grid-cols-[3fr_2fr]">
         <div class="@container min-w-0 rounded-2xl border border-foreground/10 bg-foreground/5 px-[min(5vw,1.25rem)] py-5 sm:p-6 lg:p-8">
+            {/* Both languages move to a second line at the same width, so switching doesn't shift the page. */}
             <h1 data-rise style="--i: 0" class="text-4xl leading-[1.1] font-bold md:text-5xl">
-                {T("嗨！")}
+                {T("你好! 我是")}{" "}
+                <span class="whitespace-nowrap underline decoration-2 underline-offset-8 @max-[19.7rem]:block md:@max-[26.2rem]:block">{T("吳元皓")}</span>
             </h1>
-            <p data-rise style="--i: 1" class="mt-5 flex min-h-[2lh] items-center text-xl leading-snug text-balance text-muted-foreground @max-[13rem]:min-h-[3lh] @[34rem]:min-h-lh sm:text-2xl">
-                {T("這是元皓的網站！")}
+            <p data-rise style="--i: 1" class="mt-5 flex items-center text-xl leading-snug text-balance text-muted-foreground @max-[18.6rem]:min-h-[2lh] sm:text-2xl sm:@max-[21.8rem]:min-h-[2lh]">
+                {T("最近在狂壓 LLM 與 Vibe 東西")}
             </p>
             <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
                 <span class="sr-only" data-age-text>{age}</span>
@@ -141,18 +143,13 @@ const posts = await publishedPosts();
         )}
     </section>
 
-    <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-3 [reading-flow:flex-visual] sm:gap-4">
-        {/* The past week goes here, and the full calendars (order-last) below the lists. */}
+    <div class="mx-auto flex w-full max-w-4xl flex-wrap gap-x-3 *:mb-3 [reading-flow:flex-visual] sm:gap-x-4 sm:*:mb-4">
         <HomeActivity server:defer locale={locale}>
-            {/* Holds the space of all four, so the page doesn't jump when the numbers arrive. */}
+            {/* Holds the space of the cards, so the page doesn't jump when the numbers arrive. */}
             <Fragment slot="fallback">
-                {[1, 2].map(() => (
-                    <div class="h-44 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
+                {[1, 2, 3].map(() => (
+                    <div class="-order-2 h-44 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
                 ))}
-                <div class="order-last mt-12 flex w-full flex-col gap-4" aria-hidden="true">
-                    <div class="min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
-                    <div class="min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 rounded-2xl bg-foreground/5"></div>
-                </div>
             </Fragment>
         </HomeActivity>
         <ProjectSummary locale={locale} />
@@ -189,8 +186,7 @@ const posts = await publishedPosts();
                 </a>
             </div>
             <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
-                {/* projects.json has no dates, but lists the newest first. */}
-                {allProjects.slice(0, 5).map(({ slug, title, description }) => (
+                {latestProjects.map(({ slug, title, description }) => (
                     <li>
                         <a
                             href={localizedPath(locale, `/project/${slug}/`)}
@@ -238,6 +234,24 @@ const posts = await publishedPosts();
         });
         profile.querySelectorAll("[data-picture-dot]").forEach((dot, i) =>
             dot.toggleAttribute("data-active", i === selected));
+    });
+
+    // The activity cards open their calendar, one at a time. They arrive late
+    // (HomeActivity is a server island), so listen on the document.
+    document.addEventListener("click", (event) => {
+        const clicked = event.target instanceof Element && event.target.closest("[data-activity]");
+        if (!clicked) return;
+        for (const card of document.querySelectorAll("[data-activity]")) {
+            const panel = document.getElementById(card.getAttribute("aria-controls")!)!;
+            const open = card === clicked && !panel.hasAttribute("data-open");
+            card.setAttribute("aria-expanded", String(open));
+            panel.toggleAttribute("data-open", open);
+            panel.inert = !open;
+            if (!open) continue;
+            // Once it's open, make sure it's on screen.
+            Promise.all(panel.getAnimations().map((animation) => animation.finished))
+                .then(() => panel.scrollIntoView({ block: "nearest" }), () => {});
+        }
     });
 
     // The client router runs this script only once, so set the page up again on

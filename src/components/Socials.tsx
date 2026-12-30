@@ -1,10 +1,11 @@
-import { Globe } from "lucide-react";
+import { Globe, Mail } from "lucide-react";
 import type { ReactNode } from "react";
 import { socials } from "../data/about.json";
 
 // Icon for each `icon` key used in src/data/about.json.
 const icons: Record<string, ReactNode> = {
   website: <Globe />,
+  email: <Mail />,
   github: (
     <span className="github-icon size-6">
       <span className="sr-only">GitHub</span>
@@ -88,7 +89,7 @@ const icons: Record<string, ReactNode> = {
 
 export default function Socials() {
   return (
-    <div className="mt-4 grid max-w-84 grid-cols-7 items-center justify-items-center">
+    <div className="mt-4 grid max-w-96 grid-cols-8 items-center justify-items-center">
       {socials.map((social) => (
         <a
           key={social.url}

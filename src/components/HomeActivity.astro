@@ -1,8 +1,9 @@
 ---
 // Rendered as a server island on the home page, so slow APIs never hold the page up.
-import { ArrowUpRight, Bot, Clock, GitCommitHorizontal } from "@lucide/astro";
+// Each card shows the past week and opens a calendar of the past year (script in HomePage).
+import { Bot, ChevronDown, Clock } from "@lucide/astro";
 import { createTranslator, localizedPath, type Locale } from "../i18n";
-import { getGithubActivity, getHackatime, GITHUB_USERNAME } from "../lib/activity";
+import { getGithubActivity, getHackatime, GITHUB_USERNAME, HACKATIME_USERNAME } from "../lib/activity";
 import { getAiUsage } from "../lib/tokscale";
 import ActivityCalendar from "./ActivityCalendar";
 import { formatters, money } from "./ai-usage/shared";
@@ -16,16 +17,36 @@ const { locale } = Astro.props;
 const T = createTranslator(locale);
 const numberLocale = locale === "zh-TW" ? "zh-TW" : "en-US";
 const formats = formatters(numberLocale);
-const [github, hackatime, ai] = await Promise.all([
+const [github, ai, hackatime] = await Promise.all([
     getGithubActivity(),
-    getHackatime(),
     getAiUsage(),
+    getHackatime(),
 ]);
 
 const githubUrl = `https://github.com/${GITHUB_USERNAME}`;
 const tokensUrl = localizedPath(locale, "/tokens/");
-const contributions = github?.days.slice(-7) ?? [];
-const peak = Math.max(1, ...contributions.map((day) => day.count));
+const sum = (numbers: number[]) => numbers.reduce((total, n) => total + n, 0);
+const hours = (n: number) => T("{count} 小時").replace("{count}", formats.number.format(Math.round(n * 10) / 10));
+// The cards with a bar for each of the past 7 days.
+const barCards = [
+    github && {
+        id: "github",
+        name: "GitHub",
+        label: T("近 7 天的貢獻"),
+        bar: "from-emerald-600 to-emerald-400 dark:from-emerald-500 dark:to-emerald-300",
+        days: github.days.slice(-7).map(({ date, count }) => ({
+            value: count,
+            title: `${date} · ${T("{count} 次貢獻").replace("{count}", String(count))}`,
+        })),
+    },
+    hackatime && {
+        id: "hackatime",
+        name: "Hackatime",
+        label: T("近 7 天寫程式的時數"),
+        bar: "from-orange-600 to-orange-400 dark:from-orange-500 dark:to-orange-300",
+        days: hackatime.slice(-7).map((day) => ({ value: day.hours, title: `${day.date} · ${hours(day.hours)}` })),
+    },
+].filter((card) => card !== null);
 const tokens = ai?.days.slice(-7).map((day) => day.tokens) ?? [];
 const tokenPeak = Math.max(1, ...tokens);
 
@@ -36,17 +57,21 @@ const trend = heights.map((y, i) => {
     const mid = (i - 0.5) * 20;
     return `C${mid} ${heights[i - 1]} ${mid} ${y} ${20 * i} ${y}`;
 }).join(" ");
-const summary = "group relative flex h-44 min-w-32 flex-1 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 p-3 transition-colors hover:border-primary/40 min-[360px]:p-4 sm:p-5";
+const summary = "group relative flex h-44 cursor-pointer min-w-32 flex-1 flex-col overflow-hidden rounded-2xl border border-foreground/10 bg-foreground/5 p-3 text-left transition-colors hover:border-primary/40 aria-expanded:border-primary/40 min-[360px]:p-4 sm:p-5";
+const chevron = "ml-auto size-4 shrink-0 transition-transform duration-300 group-hover:text-primary group-aria-expanded:rotate-180 motion-reduce:transition-none";
 
 // Each shade is a quarter of the active days, so a few huge days don't wash out the rest.
-const activeTokens = (ai?.days ?? []).map((day) => day.tokens).filter(Boolean).sort((a, b) => a - b);
-const tokenLevel = (tokens: number) =>
-    tokens === 0 ? 0 : Math.floor((activeTokens.indexOf(tokens) / activeTokens.length) * 4) + 1;
+const levels = (values: number[]) => {
+    const active = values.filter(Boolean).sort((a, b) => a - b);
+    return values.map((n) => (n === 0 ? 0 : Math.floor((active.indexOf(n) / active.length) * 4) + 1));
+};
+const tokenLevels = levels(ai?.days.map((day) => day.tokens) ?? []);
+const hourLevels = levels(hackatime?.map((day) => day.hours) ?? []);
 
-const cards = [
+const panels = [
     github && {
+        id: "github",
         name: "GitHub",
-        icon: GitCommitHorizontal,
         href: githubUrl,
         value: T("{count} 次貢獻").replace("{count}", formats.number.format(github.pastYear)),
         note: T("過去一年"),
@@ -58,18 +83,18 @@ const cards = [
         })),
     },
     ai && {
+        id: "ai",
         name: T("AI 使用量"),
-        icon: Bot,
         href: tokensUrl,
         value: T("{count} 個 token").replace(
             "{count}",
-            formats.compact.format(ai.days.reduce((sum, day) => sum + day.tokens, 0)),
+            formats.compact.format(sum(ai.days.map((day) => day.tokens))),
         ),
-        note: `${T("過去一年")} · ${money(formats, ai.days.reduce((sum, day) => sum + day.cost, 0))}`,
+        note: `${T("過去一年")} · ${money(formats, sum(ai.days.map((day) => day.cost)))}`,
         color: "blue" as const,
-        days: ai.days.map(({ date, tokens, cost }) => ({
+        days: ai.days.map(({ date, tokens, cost }, i) => ({
             date,
-            level: tokenLevel(tokens),
+            level: tokenLevels[i],
             stats: [
                 { value: formats.compact.format(tokens), label: "token" },
                 { value: money(formats, cost), label: T("花費") },
@@ -77,47 +102,52 @@ const cards = [
         })),
     },
     hackatime && {
+        id: "hackatime",
         name: "Hackatime",
-        icon: Clock,
-        href: "https://hackatime.hackclub.com",
-        value: T("{count} 小時").replace("{count}", formats.number.format(hackatime.hours)),
-        note: `${T("過去 30 天")} · ${T("寫程式的時間")}`,
-        color: "green" as const,
-        days: [], // Its public API has no daily numbers.
+        href: `https://hackatime.hackclub.com/@${HACKATIME_USERNAME}`,
+        value: T("{count} 小時").replace("{count}", formats.number.format(Math.round(sum(hackatime.map((day) => day.hours))))),
+        note: T("過去一年"),
+        color: "orange" as const,
+        days: hackatime.map((day, i) => ({
+            date: day.date,
+            level: hourLevels[i],
+            stats: [{ value: hours(day.hours), label: T("寫程式的時間") }],
+        })),
     },
-].filter((card) => card !== null);
+].filter((panel) => panel !== null);
 ---
 
-{contributions.length > 0 && (
-    <a href={githubUrl} class={summary}>
-        <span class="flex items-center gap-2 text-sm text-muted-foreground">
-            <span class="github-icon size-4" aria-hidden="true"></span> GitHub
-            <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
-        </span>
-        <strong class="mt-2 text-3xl leading-none tracking-tight">
-            {formats.number.format(contributions.reduce((total, day) => total + day.count, 0))}
-        </strong>
-        <span class="mt-1 mb-2 text-xs text-muted-foreground">{T("近 7 天的貢獻")}</span>
-        <span class="mt-auto flex h-12 gap-1.5" aria-hidden="true">
-            {contributions.map(({ date, count }) => (
-                <span class="flex flex-1 items-end rounded-md bg-foreground/5"
-                    title={`${date} · ${T("{count} 次貢獻").replace("{count}", String(count))}`}>
-                    <span class="w-full rounded-md bg-linear-to-t from-emerald-600 to-emerald-400 dark:from-emerald-500 dark:to-emerald-300"
-                        style={{ height: `${count / peak * 100}%` }} />
-                </span>
-            ))}
-        </span>
-    </a>
-)}
+{barCards.map(({ id, name, label, bar, days }) => {
+    const total = sum(days.map((day) => day.value));
+    const peak = Math.max(1, ...days.map((day) => day.value));
+    return (
+        <button type="button" class:list={[summary, id === "github" ? "-order-3" : "-order-2"]} aria-expanded="false" aria-controls={`activity-${id}`} data-activity>
+            <span class="flex items-center gap-2 text-sm text-muted-foreground">
+                {id === "github" ? <span class="github-icon size-4" aria-hidden="true"></span> : <Clock class="size-4" aria-hidden="true" />}
+                {name}
+                <ChevronDown class={chevron} aria-hidden="true" />
+            </span>
+            <strong class="mt-2 text-3xl leading-none tracking-tight">{formats.number.format(Math.round(total))}</strong>
+            <span class="mt-1 mb-2 text-xs text-muted-foreground">{label}</span>
+            <span class="mt-auto flex h-12 gap-1.5" aria-hidden="true">
+                {days.map(({ value, title }) => (
+                    <span class="flex flex-1 items-end rounded-md bg-foreground/5" title={title}>
+                        <span class:list={["w-full rounded-md bg-linear-to-t", bar]} style={{ height: `${value / peak * 100}%` }} />
+                    </span>
+                ))}
+            </span>
+        </button>
+    );
+})}
 
 {tokens.length > 1 && (
-    <a href={tokensUrl} class={summary}>
+    <button type="button" class:list={[summary, "-order-3"]} aria-expanded="false" aria-controls="activity-ai" data-activity>
         <span class="flex items-center gap-2 text-sm text-muted-foreground">
             <Bot class="size-4" aria-hidden="true" /> {T("AI 使用量")}
-            <ArrowUpRight class="ml-auto size-4 group-hover:text-primary" aria-hidden="true" />
+            <ChevronDown class={chevron} aria-hidden="true" />
         </span>
         <strong class="mt-2 text-3xl leading-none tracking-tight">
-            {formats.compact.format(tokens.reduce((sum, n) => sum + n, 0))}
+            {formats.compact.format(sum(tokens))}
         </strong>
         <span class="mt-1 text-xs text-muted-foreground">{T("近 7 天的 token")}</span>
         <svg class="absolute inset-x-0 bottom-0 h-16 w-full text-sky-600 dark:text-sky-300" aria-hidden="true"
@@ -131,32 +161,25 @@ const cards = [
             <path d={`${trend} V64 H0 Z`} fill="url(#token-fill)" />
             <path d={trend} fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" />
         </svg>
-    </a>
+    </button>
 )}
 
-<!-- Keep the full calendars below the posts, sharing the same API requests.
-     Same minimum height as their placeholders in HomePage. -->
-{
-    cards.length > 0 && (
-        <section class="order-last mt-12 w-full min-w-0">
-            <div class="flex flex-col gap-4">
-                {cards.map((card) => (
-                    <div class="flex min-h-52 max-[22rem]:min-h-57 sm:max-md:min-h-47 md:min-h-53 flex-col justify-between rounded-2xl border border-foreground/10 bg-foreground/5 p-6">
-                        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-                            <Link href={card.href} class="text-sm text-muted-foreground">
-                                <card.icon class="mr-2 size-4" aria-hidden="true" />
-                                {card.name}
-                            </Link>
-                            <p class="text-sm text-muted-foreground">
-                                <strong class="text-base text-foreground">{card.value}</strong> · {card.note}
-                            </p>
-                        </div>
-                        {card.days.length > 0 && (
-                            <ActivityCalendar client:visible days={card.days} color={card.color} locale={numberLocale} />
-                        )}
-                    </div>
-                ))}
+{panels.map((panel) => (
+    <div
+        id={`activity-${panel.id}`}
+        inert
+        class="invisible -order-1 mb-0! grid w-full grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,visibility] duration-300 ease-out data-open:visible data-open:grid-rows-[1fr] data-open:opacity-100 motion-reduce:transition-none"
+    >
+        <div class="min-h-0 overflow-hidden">
+            <div class="mb-3 rounded-2xl border border-foreground/10 bg-foreground/5 p-4 sm:mb-4 sm:p-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <Link href={panel.href} class="text-sm text-muted-foreground">{panel.name}</Link>
+                    <p class="text-sm text-muted-foreground">
+                        <strong class="text-base text-foreground">{panel.value}</strong> · {panel.note}
+                    </p>
+                </div>
+                <ActivityCalendar client:visible days={panel.days} color={panel.color} locale={numberLocale} />
             </div>
-        </section>
-    )
-}
+        </div>
+    </div>
+))}
