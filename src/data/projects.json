@@ -540,17 +540,21 @@
     "description": null,
     "items": [
       {
-        "slug": "finapp",
-        "title": "Ledgerly",
-        "description": "有一堆花俏動畫的記帳 App (iOS 和 Android)，可以離線用，也可以自己架伺服器同步",
+        "slug": "tpcu-monitor",
+        "title": "tpcu monitor",
+        "description": "台北城市科技大學內部系統的存取狀態頁，會定時自動檢查校務系統、Moodle 這些還活著沒",
         "isUnmaintained": false,
         "categories": [
           "Working on"
         ],
         "links": [
           {
+            "label": "Website",
+            "url": "https://tpcu-uptime.yhw.tw"
+          },
+          {
             "label": "Github",
-            "url": "https://github.com/jsserve-org/finapp"
+            "url": "https://github.com/hpware/tpcu-monitor"
           }
         ]
       },
@@ -574,6 +578,36 @@
           {
             "label": "Github",
             "url": "https://github.com/p0code/p0code"
+          }
+        ]
+      },
+      {
+        "slug": "tpcu-mobile",
+        "title": "tpcu mobile",
+        "description": "管城市：台北城市科技大學校務系統的 iOS / Android App，不用架伺服器，手機直接連學校系統",
+        "isUnmaintained": false,
+        "categories": [
+          "Working on"
+        ],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/hpware/tpcu_mobile"
+          }
+        ]
+      },
+      {
+        "slug": "finapp",
+        "title": "Ledgerly",
+        "description": "有一堆花俏動畫的記帳 App (iOS 和 Android)，可以離線用，也可以自己架伺服器同步",
+        "isUnmaintained": false,
+        "categories": [
+          "Working on"
+        ],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/jsserve-org/finapp"
           }
         ]
       },
