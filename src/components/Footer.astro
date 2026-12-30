@@ -110,7 +110,7 @@ const linkColumns = [
 
     <div class="-mx-4 border-t border-foreground/10 px-4 sm:-mx-6 sm:px-6">
         <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-1 py-5 text-xs text-muted-foreground">
-            &copy; <span data-copyright-year>{new Date().getFullYear()}</span> {SITE_NAME}
+            &copy; <span>2024-<span data-copyright-year>{new Date().getUTCFullYear()}</span></span> {SITE_NAME}
             <span class="mx-1 select-none">·</span>
             {T("此網站採用")}
             <Link href="https://creativecommons.org/licenses/by-sa/4.0/">
@@ -127,6 +127,6 @@ const linkColumns = [
     // Prerendered pages keep the year they were built in.
     document.addEventListener("astro:page-load", () => {
         const year = document.querySelector("[data-copyright-year]");
-        if (year) year.textContent = String(new Date().getFullYear());
+        if (year) year.textContent = String(new Date().getUTCFullYear());
     });
 </script>
