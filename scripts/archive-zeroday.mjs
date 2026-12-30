@@ -1,4 +1,4 @@
-// pnpm archive:zeroday [saved-profile-page.html ...]
+// pnpm archive:zeroday [saved-profile-page.html ...] [saved-report.html ...]
 // With no files, fetch hw49's public listing pages. Keep older snapshots on refresh.
 import { readFile, writeFile } from "node:fs/promises";
 import { parseHTML } from "linkedom";
@@ -7,6 +7,33 @@ const profile = "https://zeroday.hitcon.org/user/hw49/vulnerability";
 const archive = new URL("../src/data/hitcon-zeroday.json", import.meta.url);
 const existing = JSON.parse(await readFile(archive, "utf8"));
 const reports = new Map(existing.map(report => [report.id, report]));
+const statuses = new Set([
+    "新提交", "審核完成", "修補中", "複測申請中", "確認已修補",
+    "公開", "已修補", "審核未通過", "未修補完成", "通報未回應",
+]);
+
+function importHistory(document, expectedId) {
+    const items = [...document.querySelectorAll("li")];
+    const id = items.map(item => item.textContent.trim().match(/^ZDID：(ZD-\d{4}-\d{5})$/)?.[1]).find(Boolean);
+    const reporter = items.find(item => item.textContent.trim().startsWith("通報者："));
+    const report = reports.get(id);
+    if (!report || report.reporter !== "hw49" || (expectedId && id !== expectedId) ||
+        reporter?.querySelector("a")?.getAttribute("href") !== "/user/hw49") {
+        throw new Error("Expected a known hw49 report");
+    }
+
+    // The log also contains actor names and notes. Only retain timestamps and known statuses.
+    const history = [...document.querySelectorAll(".status-log-list li")].map(row => {
+        const at = row.querySelector(".log-date")?.textContent.trim().replaceAll("/", "-").replace(" ", "T");
+        const status = row.querySelector(".log-status")?.textContent.trim().split(/[\s(]/)[0];
+        if (!at || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(at) || !statuses.has(status)) {
+            throw new Error(`Unexpected history entry for ${id}`);
+        }
+        return { at, status };
+    });
+    if (!history.length) throw new Error(`Missing history for ${id}`);
+    report.history = history;
+}
 
 function importPage(html) {
     const { document } = parseHTML(html);
@@ -37,7 +64,11 @@ function importPage(html) {
             (fields.has("Reported by") && fields.get("Reported by") !== "hw49")) {
             throw new Error(`Unexpected listing for ${id}`);
         }
-        reports.set(id, { id, title, vendor, date, risk, status, reporter: "hw49" });
+        const disclosed = status === "公開";
+        reports.set(id, {
+            id, title: disclosed ? title : "", vendor: disclosed ? vendor : "",
+            date, risk, status, reporter: "hw49", history: reports.get(id)?.history ?? [],
+        });
         ids.push(id);
     }
     if (!ids.length) throw new Error("No listings found");
@@ -46,7 +77,14 @@ function importPage(html) {
 
 const files = process.argv.slice(2);
 if (files.length) {
-    for (const file of files) importPage(await readFile(file, "utf8"));
+    const details = [];
+    for (const file of files) {
+        const html = await readFile(file, "utf8");
+        const { document } = parseHTML(html);
+        if (document.querySelector(".status-log-list")) details.push(document);
+        else importPage(html);
+    }
+    for (const document of details) importHistory(document);
 } else {
     const seen = new Set();
     for (let page = 1; ; page++) {
@@ -57,6 +95,11 @@ if (files.length) {
         if (ids.some(id => seen.has(id))) throw new Error("Repeated listing while paging");
         for (const id of ids) seen.add(id);
         if (ids.length < 10) break;
+    }
+    for (const id of seen) {
+        const response = await fetch(`https://zeroday.hitcon.org/vulnerability/${id}`, { redirect: "error" });
+        if (!response.ok) throw new Error(`Could not load history for ${id}`);
+        importHistory(parseHTML(await response.text()).document, id);
     }
 }
 
