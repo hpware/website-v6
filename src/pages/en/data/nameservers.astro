@@ -1,0 +1,9 @@
+---
+import NameserversPage from "../../../components/site/NameserversPage.astro";
+
+// No stale-while-revalidate (the default in middleware.ts): it could show a server as
+// online up to a day after it went down.
+Astro.response.headers.set("Cache-Control", "public, max-age=0, s-maxage=60");
+---
+
+<NameserversPage locale="en" />

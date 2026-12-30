@@ -220,5 +220,21 @@
   "複製": "Copy",
   "已複製": "Copied",
   "在 Instagram 的 reel 上按「分享」，選這個捷徑就完成了。": "On an Instagram reel, tap Share and pick the shortcut. That's it.",
-  "不想自動送出的話，把 send=1& 拿掉，頁面只會先幫你填好。其他手機或 App 也可以用同一串網址。": "To check before sending, remove send=1& and the page only fills in the link. The same address works from other phones and apps too."
+  "不想自動送出的話，把 send=1& 拿掉，頁面只會先幫你填好。其他手機或 App 也可以用同一串網址。": "To check before sending, remove send=1& and the page only fills in the link. The same address works from other phones and apps too.",
+  "名稱伺服器": "Nameservers",
+  "我的 Technitium DNS 伺服器狀態與過去 24 小時的查詢統計。": "The status of my Technitium DNS servers, with query stats for the past 24 hours.",
+  "查詢數": "Queries",
+  "快取命中": "Answered from cache",
+  "已封鎖": "Blocked",
+  "伺服器錯誤": "Server failures",
+  "版本": "Version",
+  "上線時間": "Up since",
+  "用戶端數": "Clients",
+  "DNS 區域": "DNS zones",
+  "快取項目": "Cached entries",
+  "目前沒有名稱伺服器資料。": "There's no nameserver data yet.",
+  "運作中": "Online",
+  "沒有最新資料": "No recent data",
+  "每小時查詢數": "Queries per hour",
+  "時間皆為台北時間。": "All times are in Taipei time."
 }

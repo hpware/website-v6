@@ -42,6 +42,12 @@ export function formatters(locale: string) {
 export const money = (formats: ReturnType<typeof formatters>, value: number) =>
     value > 0 && value < 10 ? formats.usdCents.format(value) : formats.usd.format(value);
 
+// Rounds a step up to 1, 2 or 5 times a power of ten, for gridlines on round numbers.
+export function niceStep(raw: number) {
+    const power = 10 ** Math.floor(Math.log10(raw));
+    return ([1, 2, 5, 10].find((m) => m * power >= raw) ?? 10) * power;
+}
+
 export const vendorColor: Record<Vendor, string> = {
     openai: "var(--series-openai)",
     anthropic: "var(--series-anthropic)",
