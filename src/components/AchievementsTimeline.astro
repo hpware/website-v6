@@ -1,47 +1,24 @@
 ---
+// Newest first, in the same simple list as the posts and projects on the home page.
 import { Award, BuildingComplex, Flag, Scroll } from "@lucide/astro";
 import { achievements } from "../data/achievements";
 import { postLocale } from "../lib/postLocale";
 
 const icons = { scroll: Scroll, award: Award, flag: Flag, building: BuildingComplex };
-const years = Map.groupBy(achievements, (item) => item.date);
 ---
 
-<div class="grid gap-4 md:grid-cols-2">
-    {[...years].map(([year, items]) => (
-        <section class="flex min-w-0 flex-col rounded-2xl border border-foreground/10 bg-foreground/5 p-5 sm:p-6">
-            <h3 class="mb-5 flex items-center gap-4 text-base font-bold tabular-nums after:h-px after:flex-1 after:bg-foreground/10">
-                {year}
-            </h3>
-            <ol class="grid flex-1 gap-6 md:auto-rows-fr">
-                {items.map((item) => {
-                    const Icon = icons[item.icon];
-                    return (
-                        <li class="relative flex gap-4">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
-                                <Icon class="size-5" />
-                            </span>
-                            <div class="min-w-0 wrap-anywhere">
-                                <h4 lang={postLocale(item.title)} class="text-lg leading-snug font-medium">
-                                    {item.title}
-                                </h4>
-                                <p lang={postLocale(item.description)} class="mt-1 text-sm leading-6 whitespace-pre-line text-muted-foreground">{item.description}</p>
-                            </div>
-                        </li>
-                    );
-                })}
-            </ol>
-        </section>
-    ))}
-</div>
-
-<style>
-    li:not(:last-child)::after {
-        content: "";
-        position: absolute;
-        /* Leave a small gap between the line and each icon. */
-        inset: 2.75rem auto -1.25rem 1.25rem;
-        width: 1px;
-        background: color-mix(in oklab, var(--foreground) 15%, transparent);
-    }
-</style>
+<ol class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
+    {achievements.toReversed().map(({ icon, title, description, date }) => {
+        const Icon = icons[icon];
+        return (
+            <li class="flex gap-3 py-4">
+                <Icon class="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div class="min-w-0 flex-1 wrap-anywhere">
+                    <h3 lang={postLocale(title)} class="text-lg leading-snug font-medium">{title}</h3>
+                    <p lang={postLocale(description)} class="mt-1 text-sm leading-6 text-muted-foreground">{description}</p>
+                </div>
+                <span class="shrink-0 text-sm leading-6 text-muted-foreground tabular-nums">{date}</span>
+            </li>
+        );
+    })}
+</ol>
