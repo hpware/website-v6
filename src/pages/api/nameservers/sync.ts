@@ -11,7 +11,7 @@ export const prerender = false;
 // POST /api/nameservers/sync   Authorization: Bearer <NAMESERVER_SYNC_TOKEN>
 // { name, info: { version, upSince, stats: {...}, hours: [{ time, total, blocked }] } }
 // Adds or replaces one DNS server on /data/nameservers/. See NameserverInfo in
-// src/lib/technitium.ts for the fields, and scripts/sync-nameservers.mjs for a client.
+// src/lib/technitium.ts for the fields, and docker/nameserver-sync for a client.
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 

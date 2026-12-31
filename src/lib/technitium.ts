@@ -1,7 +1,7 @@
 // Reads server info and query totals from Technitium DNS servers (https://technitium.com/dns/)
 // for the public nameservers page. The data is stored in Convex, which either pulls it from the
 // servers itself (convex/nameservers.ts) or gets it from a service that posts to
-// /api/nameservers/sync (such as scripts/sync-nameservers.mjs). API docs:
+// /api/nameservers/sync (such as docker/nameserver-sync). API docs:
 // https://github.com/TechnitiumSoftware/DnsServer/blob/master/APIDOCS.md
 
 export interface ServerConfig {
@@ -87,22 +87,26 @@ function parseConfig(config: string | undefined): ServerConfig[] {
     return [];
 }
 
-async function callApi<T extends { status: string }>(server: ServerConfig, path: string): Promise<T> {
-    const base = server.url.endsWith("/") ? server.url : `${server.url}/`;
-    const response = await fetch(new URL(path, base), {
-        headers: { Authorization: `Bearer ${server.token}` },
-    });
+// docker/nameserver-sync passes its own, because it runs without fetch.
+export type GetJson = (url: string, token: string) => Promise<unknown>;
+
+const fetchJson: GetJson = async (url, token) => {
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+};
+
+async function callApi<T extends { status: string }>(server: ServerConfig, path: string, getJson: GetJson): Promise<T> {
+    const body = (await getJson(`${server.url.replace(/\/$/, "")}/${path}`, server.token)) as T;
     // Errors such as an invalid token also come back as HTTP 200.
-    const body = (await response.json()) as T;
     if (body.status !== "ok") throw new Error(`API status "${body.status}"`);
     return body;
 }
 
-async function getInfo(server: ServerConfig): Promise<NameserverInfo> {
+async function getInfo(server: ServerConfig, getJson: GetJson): Promise<NameserverInfo> {
     const [session, { response }] = await Promise.all([
-        callApi<SessionResponse>(server, "api/user/session/get"),
-        callApi<StatsResponse>(server, "api/dashboard/stats/get?type=LastDay&utc=true"),
+        callApi<SessionResponse>(server, "api/user/session/get", getJson),
+        callApi<StatsResponse>(server, "api/dashboard/stats/get?type=LastDay&utc=true", getJson),
     ]);
     const { stats, mainChartData } = response;
     const series = (label: string) =>
@@ -125,11 +129,14 @@ async function getInfo(server: ServerConfig): Promise<NameserverInfo> {
 }
 
 // `config` is the TECHNITIUM_SERVERS environment variable.
-export async function getNameservers(config: string | undefined): Promise<Nameserver[]> {
+export async function getNameservers(
+    config: string | undefined,
+    getJson: GetJson = fetchJson,
+): Promise<Nameserver[]> {
     return Promise.all(
         parseConfig(config).map(async (server) => {
             try {
-                return { name: server.name, info: await getInfo(server) };
+                return { name: server.name, info: await getInfo(server, getJson) };
             } catch (error) {
                 console.error(
                     `Technitium server ${server.name}:`,

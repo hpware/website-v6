@@ -5,7 +5,9 @@
 #   docker compose logs -f
 services:
   nameserver-sync:
-    build: .
+    build:
+      context: ../..
+      dockerfile: docker/nameserver-sync/Dockerfile
     image: nameserver-sync
     env_file: .env
     init: true # Stops right away instead of after 10 seconds
