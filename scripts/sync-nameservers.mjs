@@ -1,6 +1,7 @@
 // Reads Technitium DNS servers and sends their stats to the website, for servers that Convex
 // can't reach itself. Run it every 5 minutes on a machine that can reach them:
 //   bun scripts/sync-nameservers.mjs
+// or use the container in docker/nameserver-sync, which does that for you.
 // Environment:
 //   TECHNITIUM_SERVERS     [{"name":"ns1","url":"http://10.0.0.2:5380","token":"..."}]
 //   NAMESERVER_SYNC_TOKEN  Same value as on the website
