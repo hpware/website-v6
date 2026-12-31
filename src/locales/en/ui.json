@@ -236,5 +236,8 @@
   "運作中": "Online",
   "沒有最新資料": "No recent data",
   "每小時查詢數": "Queries per hour",
+  "查詢來源網路（ASN）": "Queries by network (ASN)",
+  "其他 {count} 個網路": "{count} more networks",
+  "只計算過去 24 小時查詢最多的 1,000 個用戶端。": "Counts only the 1,000 busiest clients of the past 24 hours.",
   "時間皆為台北時間。": "All times are in Taipei time."
 }

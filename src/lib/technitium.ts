@@ -42,12 +42,22 @@ export interface HourQueries {
     blocked: number;
 }
 
+// Queries from one network (ASN, usually an internet or hosting provider).
+export interface AsnQueries {
+    asn: number;
+    name: string;
+    queries: number;
+}
+
 export interface NameserverInfo {
     version: string;
     upSince: string;
     // Totals for the past 24 hours, except zones and cachedEntries, which are current.
     stats: Stats;
     hours: HourQueries[];
+    // Only docker/nameserver-sync sends these. Covers the 1,000 busiest clients, which is as many
+    // as Technitium lists.
+    asns?: AsnQueries[];
 }
 
 export interface Nameserver {
@@ -66,7 +76,7 @@ function pickStats(stats: Stats): Stats {
     };
 }
 
-function parseConfig(config: string | undefined): ServerConfig[] {
+export function parseConfig(config: string | undefined): ServerConfig[] {
     if (!config) return [];
     try {
         const servers: unknown = JSON.parse(config);
@@ -126,6 +136,16 @@ async function getInfo(server: ServerConfig, getJson: GetJson): Promise<Nameserv
     };
 }
 
+// The busiest clients of the past 24 hours. These are IP addresses, so they mustn't be published.
+export async function getTopClients(server: ServerConfig, getJson: GetJson): Promise<{ name: string; hits: number }[]> {
+    const { response } = await callApi<{ status: string; response: { topClients: { name: string; hits: number }[] } }>(
+        server,
+        "api/dashboard/stats/getTop?type=LastDay&statsType=TopClients&limit=1000&utc=true",
+        getJson,
+    );
+    return response.topClients;
+}
+
 // `config` is the TECHNITIUM_SERVERS environment variable.
 export async function getNameservers(
     config: string | undefined,
@@ -153,12 +173,19 @@ const isCount = (value: unknown): value is number =>
 const isDate = (value: unknown): value is string =>
     typeof value === "string" && !Number.isNaN(Date.parse(value));
 
+const isAsn = (value: unknown) =>
+    isRecord(value) &&
+    isCount(value.asn) &&
+    isCount(value.queries) &&
+    typeof value.name === "string" &&
+    value.name.length <= 100;
+
 // Checks a body posted to /api/nameservers/sync. Unknown fields are dropped, so a service
 // that sends too much can't put it on the page. Returns null if it's not valid.
 export function parseSync(body: unknown): { name: string; info: NameserverInfo } | null {
     if (!isRecord(body) || !isRecord(body.info)) return null;
     const { name } = body;
-    const { version, upSince, stats, hours } = body.info;
+    const { version, upSince, stats, hours, asns } = body.info;
     if (typeof name !== "string" || name === "" || name.length > 100) return null;
     if (typeof version !== "string" || version.length > 50 || !isDate(upSince)) return null;
     if (!isRecord(stats) || !Array.isArray(hours) || hours.length > 48) return null;
@@ -168,6 +195,7 @@ export function parseSync(body: unknown): { name: string; info: NameserverInfo }
     if (!hours.every((hour) => isRecord(hour) && isDate(hour.time) && isCount(hour.total) && isCount(hour.blocked))) {
         return null;
     }
+    if (asns !== undefined && !(Array.isArray(asns) && asns.length <= 1000 && asns.every(isAsn))) return null;
     return {
         name,
         info: {
@@ -175,6 +203,7 @@ export function parseSync(body: unknown): { name: string; info: NameserverInfo }
             upSince,
             stats: picked,
             hours: hours.map(({ time, total, blocked }: HourQueries) => ({ time, total, blocked })),
+            ...(asns && { asns: asns.map(({ asn, name, queries }: AsnQueries) => ({ asn, name, queries })) }),
         },
     };
 }

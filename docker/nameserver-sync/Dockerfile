@@ -2,7 +2,7 @@
 FROM oven/bun:1.4-alpine AS build
 WORKDIR /app
 COPY src/lib/technitium.ts src/lib/
-COPY docker/nameserver-sync/sync.ts docker/nameserver-sync/
+COPY docker/nameserver-sync/*.ts docker/nameserver-sync/
 RUN bun build docker/nameserver-sync/sync.ts --outfile /sync.js
 
 FROM alpine:3.23
