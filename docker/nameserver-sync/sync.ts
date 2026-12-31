@@ -73,6 +73,7 @@ const databasePath = "/tmp/ip2asn.tsv.gz";
 let databaseTime = 0;
 let asnsTime = 0;
 const asnsByServer = new Map<string, AsnQueries[]>();
+const excludedIps = (std.getenv("EXCLUDE_IPS") ?? "").split(",").map((ip) => ip.trim());
 
 // Reading the database takes about 10 seconds, so this runs once an hour instead of on every sync.
 async function updateAsns(config: string | undefined) {
@@ -85,7 +86,7 @@ async function updateAsns(config: string | undefined) {
         databaseTime = Date.now();
     }
     for (const server of parseConfig(config)) {
-        const clients = await getTopClients(server, getJson);
+        const clients = (await getTopClients(server, getJson)).filter(({ name }) => !excludedIps.includes(name));
         const networks = run(["zcat", databasePath], (output) => {
             const found = findNetworks(clients.map(({ name }) => name), () => output.getline());
             while (output.getline() !== null); // Or zcat fails because nobody reads the rest
