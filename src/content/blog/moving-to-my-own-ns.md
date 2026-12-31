@@ -1,6 +1,6 @@
 ---
 title: "Moving to my own NS"
-description: "Goodbye Cloudflare, hello a bunch of other things I need to maintain!"
+description: "Goodbye Cloudflare, hello a bunch of other things I need to maintain"
 pubDate: 2026-12-31
 updatedDate: 2026-12-31
 author: "Howard Wu"
@@ -45,11 +45,11 @@ Some regions that does not have top tier support for my NS:
 ## What I've learned?
 
 DNS is hard. If you ping `2oo.dev` via `1.1.1.1` (Cloudflare's DNS server) it will report back **6** nameservers instead of the two I've set, well, thats querk on using Technitium clusters, each node MUST be there for some reason. but whatever. It works! At least porkbun won't just ban me and just nuke my `yuanhau.com` and `thme.cc` domains right? (pls don't) . This domain `yuanhau.com` and a few of my domains that I have used for a while like `hwtw.cc` and `hwtwco.uk` will be kept on Cloudflare for the time being, and yes, I still like Cloudflare, this is just fun and brings more DNS limits (since yhw.tw has been using like 170 DNS listing already)
-![[Pasted image 20261231215507.png]]
+!()[../../assets/blog/moving-to-my-own-ns-dig-2oo-dev.png]
 
 ## What will you get?
 
-Of course, cool graphs! I've vibed up a page here, and its https://yuanhau.com/data/nameservers! It includes all ASNs (providers) that have pinged my service! Its no longer boring graphs that Cloudflare provides now!
+Of course, cool graphs! I've vibed up a page here, and its https://yuanhau.com/data/nameservers ! It includes all ASNs (providers) that have pinged my service! Its no longer boring graphs that Cloudflare provides now!
 
 ### And happy New Years! Happy 2027!
 
