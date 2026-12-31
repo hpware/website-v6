@@ -32,6 +32,9 @@ export default defineConfig({
       ADMIN_SESSION_SECRET: optionalServerSecret(),
       // Shared with Convex (`npx convex env set ADMIN_API_SECRET ...`) for admin-only functions.
       ADMIN_API_SECRET: optionalServerSecret(),
+      // Bearer token for POST /api/nameservers/sync, for the service that sends in DNS server
+      // stats. Any long random string.
+      NAMESERVER_SYNC_TOKEN: optionalServerSecret(),
       // S3-compatible storage (Cloudflare R2, MinIO, ...) for admin uploads. Browsers upload
       // straight to it with presigned URLs, so the bucket needs CORS for PUT from this site.
       // R2: https://<account id>.r2.cloudflarestorage.com with S3_REGION=auto

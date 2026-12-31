@@ -1,0 +1,14 @@
+# Sends Technitium DNS stats to the website. Run it on a machine that can reach the DNS servers:
+#   cd docker/nameserver-sync
+#   cp .env.example .env    # then fill it in
+#   docker compose up -d --build
+#   docker compose logs -f
+services:
+  nameserver-sync:
+    build:
+      context: ../..
+      dockerfile: docker/nameserver-sync/Dockerfile
+    image: nameserver-sync
+    env_file: .env
+    init: true # Stops right away instead of after 10 seconds
+    restart: unless-stopped

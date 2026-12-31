@@ -25,6 +25,21 @@ export const slideFields = {
   url: v.string(),
 };
 
+// Matches NameserverInfo in src/lib/technitium.ts.
+export const nameserverInfo = v.object({
+  version: v.string(),
+  upSince: v.string(),
+  stats: v.object({
+    totalQueries: v.number(),
+    totalRefused: v.number(),
+    totalServerFailure: v.number(),
+    totalClients: v.number(),
+    zones: v.number(),
+    cachedEntries: v.number(),
+  }),
+  hours: v.array(v.object({ time: v.string(), total: v.number(), blocked: v.number() })),
+});
+
 export default defineSchema({
   pcbs: defineTable(pcbFields),
   slides: defineTable(slideFields),
@@ -153,6 +168,13 @@ export default defineSchema({
   })
     .index("by_platform_handle_status", ["platform", "handle", "status"])
     .index("by_platform_status", ["platform", "status"]),
+
+  // DNS servers shown at /data/nameservers/ (see convex/nameservers.ts). One row per server.
+  nameservers: defineTable({
+    name: v.string(),
+    info: nameserverInfo,
+    synced_at: v.number(),
+  }).index("by_name", ["name"]),
 
   todos: defineTable({
     title: v.string(),
