@@ -18,8 +18,7 @@ interface SessionResponse {
 
 interface Stats {
     totalQueries: number;
-    totalCached: number;
-    totalBlocked: number;
+    totalRefused: number;
     totalServerFailure: number;
     totalClients: number;
     zones: number;
@@ -59,8 +58,7 @@ export interface Nameserver {
 function pickStats(stats: Stats): Stats {
     return {
         totalQueries: stats.totalQueries,
-        totalCached: stats.totalCached,
-        totalBlocked: stats.totalBlocked,
+        totalRefused: stats.totalRefused,
         totalServerFailure: stats.totalServerFailure,
         totalClients: stats.totalClients,
         zones: stats.zones,

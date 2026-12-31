@@ -31,15 +31,14 @@ const percent = (part: number, whole: number) =>
 
 const tiles = ({ stats }: NameserverInfo) => [
     { label: T("查詢數"), value: formats.compact.format(stats.totalQueries) },
-    { label: T("快取命中"), value: percent(stats.totalCached, stats.totalQueries) },
-    { label: T("已封鎖"), value: percent(stats.totalBlocked, stats.totalQueries) },
+    { label: T("用戶端數"), value: formats.compact.format(stats.totalClients) },
+    { label: T("已拒絕"), value: percent(stats.totalRefused, stats.totalQueries) },
     { label: T("伺服器錯誤"), value: percent(stats.totalServerFailure, stats.totalQueries) },
 ];
 
 const details = ({ version, upSince, stats }: NameserverInfo, syncedAt: number) => [
     { label: T("版本"), value: version },
     { label: T("上線時間"), value: formatTime(upSince) },
-    { label: T("用戶端數"), value: formats.number.format(stats.totalClients) },
     { label: T("DNS 區域"), value: formats.number.format(stats.zones) },
     { label: T("快取項目"), value: formats.number.format(stats.cachedEntries) },
     { label: T("更新於"), value: formatTime(syncedAt) },

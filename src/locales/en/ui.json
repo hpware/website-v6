@@ -224,7 +224,7 @@
   "名稱伺服器": "Nameservers",
   "我的 Technitium DNS 伺服器狀態與過去 24 小時的查詢統計。": "The status of my Technitium DNS servers, with query stats for the past 24 hours.",
   "查詢數": "Queries",
-  "快取命中": "Answered from cache",
+  "已拒絕": "Refused",
   "已封鎖": "Blocked",
   "伺服器錯誤": "Server failures",
   "版本": "Version",

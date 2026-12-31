@@ -31,8 +31,7 @@ export const nameserverInfo = v.object({
   upSince: v.string(),
   stats: v.object({
     totalQueries: v.number(),
-    totalCached: v.number(),
-    totalBlocked: v.number(),
+    totalRefused: v.number(),
     totalServerFailure: v.number(),
     totalClients: v.number(),
     zones: v.number(),

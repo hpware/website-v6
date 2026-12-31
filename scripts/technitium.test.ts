@@ -16,7 +16,7 @@ const dashboard = {
     status: "ok",
     response: {
         stats: {
-            totalQueries: 30, totalCached: 15, totalBlocked: 3, totalServerFailure: 1,
+            totalQueries: 30, totalRefused: 15, totalServerFailure: 1,
             totalClients: 2, zones: 4, cachedEntries: 50, secretExtra: 1,
         },
         mainChartData: {
