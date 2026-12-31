@@ -5,8 +5,6 @@
 # with a new certs.pem when a certificate changes.
 services:
   nameserver-sync:
-    environment:
-      NODE_EXTRA_CA_CERTS: /certs.pem
     volumes:
       - ./certs.pem:/certs.pem:ro
     extra_hosts:
