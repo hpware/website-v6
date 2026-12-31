@@ -76,7 +76,9 @@ async function sync() {
                 std.getenv("NAMESERVER_SYNC_TOKEN") ?? "",
                 JSON.stringify(server),
             );
-            if (!reply.endsWith(" 200")) throw new Error(`website replied ${reply}`);
+            if (!reply.endsWith(" 200")) {
+                throw new Error(`website replied HTTP ${reply.slice(-3)}: ${reply.slice(0, -4).slice(0, 100)}`);
+            }
             console.log(`${server.name}: synced`);
         } catch (error) {
             console.error(`${server.name}:`, error instanceof Error ? error.message : "sync failed");
