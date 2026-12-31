@@ -1,5 +1,5 @@
 import { vendors, type MonthUsage, type Vendor } from "../../lib/tokscale";
-import { formatters, money, TipRow, useTooltip, vendorColor } from "./shared";
+import { formatters, money, niceStep, TipRow, useTooltip, vendorColor } from "./shared";
 
 type Props = {
     months: MonthUsage[];
@@ -8,12 +8,6 @@ type Props = {
 };
 
 const HEIGHT = 200;
-
-// Rounds a step up to 1, 2 or 5 times a power of ten, for gridlines on round numbers.
-function niceStep(raw: number) {
-    const power = 10 ** Math.floor(Math.log10(raw));
-    return ([1, 2, 5, 10].find((m) => m * power >= raw) ?? 10) * power;
-}
 
 // Spend per month as bars stacked by provider.
 export default function MonthlyChart({ months, locale, labels }: Props) {

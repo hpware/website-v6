@@ -78,6 +78,11 @@ export const GET: APIRoute = async ({ site }) => {
       priority: 0.5,
     },
     {
+      url: absoluteUrl(`/${locale}/data/nameservers/`),
+      changefreq: "daily" as const,
+      priority: 0.5,
+    },
+    {
       url: absoluteUrl(`/${locale}/slopblock/`),
       changefreq: "weekly" as const,
       priority: 0.5,
