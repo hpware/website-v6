@@ -58,18 +58,13 @@ const groups = [
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark" data-theme="dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <title>{title} | {SITE_NAME} admin</title>
-        <script is:inline>
-            // The old admin was always dark; keep it that way here.
-            document.documentElement.classList.add("dark");
-            document.documentElement.dataset.theme = "dark";
-        </script>
         <link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
     </head>
     <body>

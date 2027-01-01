@@ -29,7 +29,12 @@ async function fetchHtml(url: string, priority: RequestPriority): Promise<string
     }
 }
 
+// A client-side swap keeps the initial document's CSP. Server islands on
+// the home and projects pages need their destination's unique script hashes.
+const needsDocument = (path: string) => /^\/(en|zh-TW)(\/projects)?\/?$/.test(path);
+
 function prefetch(link: HTMLAnchorElement, priority: RequestPriority = "auto") {
+    if (needsDocument(link.pathname)) return;
     if (link.origin !== location.origin || !/^\/(en|zh-TW)\//.test(link.pathname)) return;
     if (link.dataset.astroPrefetch === "false") return;
     const url = pageUrl(link.href);
@@ -93,6 +98,10 @@ export function setUpPagePrefetch() {
 
     document.addEventListener("astro:before-preparation", (event) => {
         if (event.formData) return;
+        if (needsDocument(event.to.pathname)) {
+            event.preventDefault();
+            return;
+        }
         const load = event.loader;
         event.loader = async () => {
             const html = await fresh(pageUrl(event.to.href))?.html;

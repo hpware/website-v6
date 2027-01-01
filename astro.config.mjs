@@ -1,5 +1,7 @@
 // @ts-check
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
 import vercel from "@astrojs/vercel";
@@ -19,8 +21,50 @@ function optionalServerSecret() {
 export default defineConfig({
   site: "https://yuanhau.com",
   output: "server",
-  adapter: vercel(),
-  integrations: [mdx(), react(), prerenderedMarkdown()],
+  adapter: vercel({ staticHeaders: true }),
+  build: { inlineStylesheets: "never" },
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "base-uri 'none'",
+        "object-src 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'self'",
+        "img-src 'self' https: data:",
+      ],
+      scriptDirective: {
+        resources: ["'self'", "https://data.yuanhau.com/script.js"],
+        // These run before paint. Hash the same raw files the components inline.
+        hashes: ["initialPage.js", "filterList.js"].map((name) => {
+          const script = readFileSync(new URL(`./src/components/${name}`, import.meta.url));
+          return /** @type {const} */ (`sha256-${createHash("sha256").update(script).digest("base64")}`);
+        }),
+      },
+      // Shiki and dynamic layout values use style attributes.
+      styleDirective: {
+        resources: [{ kind: "attribute", resource: "'unsafe-inline'" }],
+      },
+    },
+  },
+  integrations: [
+    mdx(), react(), prerenderedMarkdown(),
+    {
+      name: "static-csp-paths",
+      hooks: {
+        // Vercel treats these keys as regexes. A page and its directory URL
+        // must get the same hashes without matching child pages.
+        "astro:build:generated"({ routeToHeaders }) {
+          for (const [path, entry] of [...routeToHeaders]) {
+            if (entry.route.type !== "page") continue;
+            routeToHeaders.delete(path);
+            const escaped = path.replace(/\/$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            routeToHeaders.set(`^${escaped}(?:/index\\.html|/)?$`, entry);
+          }
+        },
+      },
+    },
+  ],
   // src/lib/pagePrefetch.ts does this instead.
   prefetch: false,
   // Admin panel secrets (read at runtime on the server, never sent to the browser).
@@ -60,5 +104,7 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
+    // Avoid the client router's data: script for synchronizing inline modules.
+    build: { assetsInlineLimit: (path) => path.endsWith(".js") ? false : undefined },
   },
 });

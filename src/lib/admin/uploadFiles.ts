@@ -18,7 +18,7 @@ function isHeic(file: File) {
 /** Most browsers can't show HEIC and sharp can't read it, so upload a JPEG instead. */
 async function heicToJpeg(file: File) {
     // Only loaded when needed, the converter is about 3 MB.
-    const { heicTo } = await import("heic-to");
+    const { heicTo } = await import("heic-to/csp");
     const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.9 }).catch(() => {
         throw new Error(`Couldn't convert ${file.name} to JPEG.`);
     });
