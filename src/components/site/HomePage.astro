@@ -194,14 +194,24 @@ const posts = await publishedPosts();
                 </a>
             </div>
             <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
-                {latestProjects.map(({ slug, title, description }) => (
+                {latestProjects.map(({ slug, title, description, vibeCoded }) => (
                     <li>
                         <a
                             href={localizedPath(locale, `/project/${slug}/`)}
                             class="group -mx-3 block rounded-lg px-3 py-4 transition-[background-color,scale] duration-200 ease-out hover:bg-foreground/5 active:scale-[0.99] motion-reduce:transition-none"
                         >
-                            <span lang={postLocale(title)} class="block text-lg leading-snug font-medium wrap-anywhere transition-colors duration-200 group-hover:text-primary">
-                                {title}
+                            <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span lang={postLocale(title)} class="text-lg leading-snug font-medium wrap-anywhere transition-colors duration-200 group-hover:text-primary">
+                                    {title}
+                                </span>
+                                <span class:list={[
+                                    "rounded-full px-2 py-0.5 text-xs whitespace-nowrap",
+                                    vibeCoded
+                                        ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                        : "bg-foreground/5 text-foreground/75",
+                                ]}>
+                                    {vibeCoded ? T("Vibe Coding") : T("一般開發")}
+                                </span>
                             </span>
                             <span lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
                                 {description}
