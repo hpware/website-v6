@@ -1,6 +1,10 @@
 YUANHAU.COM STYLE GUIDE FOR AGENTS
 
-Use this when building a page that should look like https://yuanhau.com.
+This describes how https://yuanhau.com looks, so pages you build can feel like
+part of it. It is a starting point, not a list of limits: add colors, layouts,
+components and effects when the page calls for them.
+The one firm rule is that animations MUST be smooth (section 7).
+
 Source of truth: src/styles/global.css in https://github.com/hpware/website-v6
 Hex values are what a browser shows on an sRGB screen; the site itself uses oklch.
 
@@ -9,10 +13,10 @@ Hex values are what a browser shows on an sRGB screen; the site itself uses oklc
 
 - Light mode: near-white with a faint cyan tint, near-black text, blue accent.
 - Dark mode: deep navy-teal (not black or gray), off-white text, bright cyan accent.
-- One accent color. Everything else is the text color at low opacity.
-- Flat and quiet: thin borders, soft fills, lots of space. No gradient
-  backgrounds, no glows, no colored section backgrounds.
-- Every page supports both modes.
+- Blue or cyan is the main accent. Most other tones are the text color at low
+  opacity.
+- Mostly flat and quiet: thin borders, soft fills, lots of space.
+- Pages support both light and dark mode.
 
 
 2. COLORS
@@ -23,7 +27,7 @@ foreground           #09090b   #fafafa   Main text, icons
 muted-foreground     #686872   #9f9fa9   Descriptions, dates, captions
 primary              #0075bb   #00f6ff   Links, main button, focus ring
 primary-foreground   #fafafa   #18181b   Text on primary
-card                 #ffffff   #003f75   Floating panels only
+card                 #ffffff   #003f75   Floating panels
 muted                #f4f4f5   #003a71   Hover fill on outlined buttons
 secondary            #f4f4f5   #004047   Secondary fill
 border               #e4e4e7   #003a71   Borders on inputs and boxes
@@ -39,12 +43,14 @@ blue                 #2a78d6   #3987e5
 orange               #eb6834   #d95926
 green                #1baf7a   #199e70
 
-Logo only: #c5ceec circle with #143483 lettering.
+Logo: #c5ceec circle with #143483 lettering at 44% opacity (looks like
+#778abe).
 
-Contrast:
-- Dark mode text on primary must be dark (#18181b), never white.
-- In dark mode, use foreground for small text on card or muted.
-  muted-foreground is too faint there (about 4:1).
+Good to know about contrast:
+- In dark mode, primary is very bright, so dark text (#18181b) reads well on it
+  and white does not.
+- In dark mode, muted-foreground is a little faint on card and muted (about
+  4:1). foreground is easier to read there for small text.
 
 
 3. CSS TO COPY
@@ -100,8 +106,8 @@ body {
   outline-offset: 2px;
 }
 
-Inside the website-v6 repo, skip this block and use the existing Tailwind
-classes instead: bg-background, text-muted-foreground, bg-primary, card-soft.
+The website-v6 repo already has these as Tailwind classes: bg-background,
+text-muted-foreground, bg-primary, card-soft.
 Dark mode there is the .dark class on <html>.
 
 
@@ -126,14 +132,16 @@ Notes and captions   12px, muted-foreground
 - 32 to 48px between sections, 12 to 16px between items in a list.
 - Corners: 7px for buttons and inputs, 11px for cards, 16px for the nav bar.
   Avatars are circles.
-- Borders are 1px. Shadows only on things that float (nav bar, menus, popups).
+- Borders are 1px. Shadows are for things that float (nav bar, menus, popups).
 - Buttons, inputs and icon buttons are at least 44px tall.
 
 
 6. COMPONENTS
 
+How the site does the common ones. Make new ones whenever you need them.
+
 Main button      primary fill, primary-foreground text, 14px, 8px 16px padding,
-                 7px corners, 85% opacity on hover. One per section.
+                 7px corners, 85% opacity on hover.
 Other buttons    Transparent, 1px border, muted fill on hover.
 Soft card        foreground at 4%, 11px corners, 12 to 16px padding,
                  no border, no shadow.
@@ -144,12 +152,61 @@ Input            Transparent, 1px border, 16px text, border turns primary
 Link in text     primary, underlined with primary at 30%, full on hover.
 Link elsewhere   Text color, underline grows from the left on hover.
 Icons            Lucide outline icons, 20px, or 16px inside buttons.
-                 No emoji as icons.
 
 
-7. MOTION
+7. ANIMATION
 
-- Hover color changes: 200ms. Underlines: 300ms ease-out.
-- Entrances: fade in and rise 12px over 600ms,
-  cubic-bezier(0.22, 1, 0.36, 1), once per visit.
-- Turn movement off under prefers-reduced-motion.
+Animate as much as suits the page. Whatever you add MUST be smooth: no
+stutter, no jumps, no sudden starts or stops.
+
+How to keep it smooth:
+- Animate transform and opacity. Animating width, height, top, left or margin
+  makes the browser redo the layout on every frame, which stutters.
+- Ease the movement. Linear is for things that loop, such as spinners.
+- Let an animation be interrupted: if the pointer leaves halfway, it should
+  turn around from where it is. CSS transitions do this; keyframes restart.
+- Animate things out as well as in, so they do not just vanish.
+- Reserve space for images and late content so the page does not jump.
+- In JavaScript, use requestAnimationFrame or the Web Animations API, not
+  setInterval. Keep scroll handlers light and passive.
+- Large blurs and shadows are slow to animate. Fade a layer that already has
+  the effect instead.
+- Try it on a phone or with the CPU slowed down in the browser's dev tools.
+
+What the site uses:
+Hover colors         200ms ease-out
+Underlines, icons    300ms ease-out
+Menus and popups     200ms ease-out, fade with a slight scale from 95%
+Page change          200ms, new page fades in and rises 10px
+First entrance       600ms, fade in and rise 12px, each item 45ms after the last
+Theme switch         500ms, new theme grows as a circle from the button
+
+CSS to copy:
+
+:root {
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+a, button {
+  transition:
+    color 200ms ease-out,
+    background-color 200ms ease-out,
+    opacity 200ms ease-out,
+    transform 200ms var(--ease-smooth);
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+/* Set style="--i: 0", "--i: 1" and so on to stagger items. */
+.rise {
+  animation: rise-in 600ms var(--ease-smooth) both;
+  animation-delay: calc(min(var(--i, 0), 6) * 45ms);
+}
+
+/* For visitors who ask their device for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+  a, button { transition: none; }
+}
