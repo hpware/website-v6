@@ -310,7 +310,7 @@ const photos = await Promise.all(
                             <p class="line-clamp-2 text-sm" title={image.name}>{image.name || <span class="opacity-60">No alt text</span>}</p>
                             {image.cameraName && <p class="admin-hint mt-1 truncate">{image.cameraName}</p>}
                         </div>
-                        <form method="post" class="flex justify-between gap-1 p-2">
+                        <form method="post" class="flex flex-wrap justify-between gap-1 p-2">
                             <input type="hidden" name="image" value={image._id} />
                             <div class="flex gap-1">
                                 <button name="intent" value="move-up" title="Move earlier" aria-label="Move earlier" disabled={index === 0} class="admin-btn px-2">
@@ -391,26 +391,28 @@ const photos = await Promise.all(
         if (!button.value.startsWith("move-")) return;
         event.preventDefault();
         const tile = form.closest("li");
-        const earlier = button.value === "move-up";
-        const other = earlier ? tile?.previousElementSibling : tile?.nextElementSibling;
-        if (!tile || !other || moving) return;
+        if (!tile || moving) return;
 
         moving = true;
-        // A saved move answers with a redirect; anything else is an error page.
-        const response = await fetch(window.location.pathname, {
-            method: "POST",
-            body: new FormData(form, button),
-            redirect: "manual",
-        }).catch(() => null);
+        const saved = await fetch(window.location.pathname, { method: "POST", body: new FormData(form, button) })
+            .then(async (response) => {
+                // A saved move redirects back here. Anything else is an error, or the login page.
+                const back = response.redirected && new URL(response.url).pathname === window.location.pathname;
+                return back ? new DOMParser().parseFromString(await response.text(), "text/html") : null;
+            })
+            .catch(() => null);
         moving = false;
-        if (response?.type !== "opaqueredirect") {
-            alert("Couldn't move the photo. The page will reload to show the saved order.");
+
+        // Use the saved order, since another tab could have changed it too.
+        const order = [...(saved?.querySelectorAll<HTMLElement>("[data-photo]") ?? [])].map((item) => document.getElementById(item.id));
+        if (!saved || order.length !== grid.children.length || order.includes(null)) {
+            if (!saved) alert("Couldn't move the photo. The page will reload to show the saved order.");
             window.location.reload();
             return;
         }
-
-        if (earlier) other.before(tile);
-        else other.after(tile);
+        for (const [index, item] of order.entries()) {
+            if (item && grid.children[index] !== item) grid.insertBefore(item, grid.children[index]);
+        }
         const tiles = [...grid.children];
         for (const [index, item] of tiles.entries()) {
             const position = item.querySelector("[data-position]");
