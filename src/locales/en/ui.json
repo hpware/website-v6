@@ -38,6 +38,13 @@
   "此文章由 AI 模型 GPT6 Luna 從英文翻譯。": "This article was translated from Chinese by the AI model GPT6 Luna.",
   "顯示原文": "Show original",
   "顯示翻譯": "Show translation",
+  "學習歷程": {
+    "default": "Learning Journey",
+    "short": "Learning"
+  },
+  "從架網站到管理家裡的網路，這些是我邊做邊學的紀錄。": "What I learned while building this website and running my home network.",
+  "還沒有學習紀錄。": "No learning notes yet.",
+  "跳至年份": "Jump to year",
   "貢獻": {
     "default": "Contributions",
     "short": "Contrib."

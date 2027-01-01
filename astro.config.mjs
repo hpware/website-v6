@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
 import vercel from "@astrojs/vercel";
-import { defineConfig, envField } from "astro/config";
+import { defineConfig, envField, memoryCache } from "astro/config";
 
 import tailwindcss from "@tailwindcss/vite";
 
@@ -22,6 +22,11 @@ export default defineConfig({
   site: "https://yuanhau.com",
   output: "server",
   adapter: vercel({ staticHeaders: true }),
+  cache: { provider: memoryCache({ max: 32 }) },
+  routeRules: {
+    "/en/learning": { maxAge: 3600 },
+    "/zh-TW/learning": { maxAge: 3600 },
+  },
   build: { inlineStylesheets: "never" },
   security: {
     csp: {

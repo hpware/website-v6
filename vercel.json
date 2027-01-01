@@ -13,7 +13,7 @@
             "continue": true
         },
         {
-            "src": "^/(?:(?:_astro|blog|photos|pages|project)(?:/.*)?|abuse|slopblock(?:/submit)?|contributions|projects|favicon\\.(?:ico|svg)|robots\\.txt|rss\\.xml|.*/index\\.md)?$",
+            "src": "^/(?:(?:_astro|blog|photos|pages|project)(?:/.*)?|abuse|slopblock(?:/submit)?|contributions|projects|agents/colors\\.txt|favicon\\.(?:ico|svg)|robots\\.txt|rss\\.xml|.*/index\\.md)?$",
             "headers": {
                 "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'none'"
             },

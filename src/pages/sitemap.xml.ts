@@ -68,6 +68,11 @@ export const GET: APIRoute = async ({ site }) => {
       priority: 0.8,
     },
     {
+      url: absoluteUrl(`/${locale}/learning/`),
+      changefreq: "monthly" as const,
+      priority: 0.8,
+    },
+    {
       url: absoluteUrl(`/${locale}/projects/`),
       changefreq: "monthly" as const,
       priority: 0.8,

@@ -30,4 +30,17 @@ const food = defineCollection({
 		}),
 });
 
-export const collections = { blog, food };
+const lessonText = z.object({
+	title: z.string().trim().min(1),
+	summary: z.string().trim().min(1),
+});
+
+const learning = defineCollection({
+	loader: glob({ base: './src/content/learning', pattern: '*.md' }),
+	schema: z.object({
+		'zh-TW': lessonText,
+		en: lessonText,
+	}),
+});
+
+export const collections = { blog, food, learning };
