@@ -1,5 +1,6 @@
 // Browser helper: asks the server to sign uploads, then PUTs each file straight to S3.
-import { toCamera, type Camera } from "../camera";
+import { EXIF_OPTIONS, toCamera, type Camera } from "../camera";
+import { stripJpeg } from "../stripJpeg";
 import { postJson } from "./postJson";
 
 export type Uploaded = { key: string; publicUrl: string; name: string; camera?: Camera };
@@ -35,17 +36,33 @@ async function readCamera(file: File) {
     // Only loaded when needed, like the HEIC converter.
     const { default: exifr } = await import("exifr");
     const tags: unknown = await exifr
-        .parse(file, ["Make", "Model", "FocalLength", "FocalLengthIn35mmFormat", "FNumber", "ExposureTime", "ISO"])
+        .parse(file, EXIF_OPTIONS)
         .catch(() => undefined); // No EXIF, or a format exifr can't read.
     return toCamera(tags);
 }
 
-/** Shrinks a photo in the browser. Anything it can't make smaller is returned as is. */
+// These can't contain photo metadata.
+const NO_METADATA = ["image/gif", "image/svg+xml", "image/bmp", "image/x-icon", "image/vnd.microsoft.icon"];
+
+/**
+ * Shrinks a photo in the browser. The result never has metadata (like GPS coordinates):
+ * drawing it again drops that, and a JPEG that's already small gets it cut out instead.
+ */
 async function shrinkImage(file: File) {
     // PNG and WebP can have transparency, which JPEG would turn black.
     const type = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+    if (!file.type.startsWith("image/") || NO_METADATA.includes(file.type)) return file;
 
+    const redrawn = await redraw(file, type);
+    if (file.type === "image/jpeg" && (!redrawn || redrawn.size >= file.size)) {
+        return new File([stripJpeg(new Uint8Array(await file.arrayBuffer()))], file.name, { type });
+    }
+    if (!redrawn) throw new Error(`Couldn't remove the metadata from ${file.name}, so it wasn't uploaded.`);
+    return new File([redrawn], renamed(file.name, redrawn.type), { type: redrawn.type });
+}
+
+/** Draws a photo again at the size the site needs. Null if the browser can't. */
+async function redraw(file: File, type: string) {
     try {
         const bitmap = await createImageBitmap(file);
         const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -53,16 +70,14 @@ async function shrinkImage(file: File) {
         canvas.width = Math.round(bitmap.width * scale);
         canvas.height = Math.round(bitmap.height * scale);
         const context = canvas.getContext("2d");
-        if (!context) return file;
+        if (!context) return null;
         context.imageSmoothingQuality = "high";
         context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         bitmap.close();
 
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, SHRINK_QUALITY));
-        if (!blob || blob.size >= file.size) return file;
-        return new File([blob], renamed(file.name, blob.type), { type: blob.type });
+        return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, SHRINK_QUALITY));
     } catch {
-        return file; // The browser can't decode it, so upload the original.
+        return null; // The browser can't decode it.
     }
 }
 

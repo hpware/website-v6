@@ -239,6 +239,27 @@ const metaRunning = pack.meta_job?.status === "running";
             </div>
         </form>
 
+        {
+            pack.images.length > 0 && missingS3Env.length === 0 && (
+                <div class="admin-card mt-4 flex flex-col gap-3">
+                    <h3 class="text-sm font-medium">Photo metadata</h3>
+                    <span class="admin-hint">
+                        Saves each photo's camera info to the database, then removes everything from the file itself, GPS location included. This can't be undone. New uploads do this automatically.
+                    </span>
+                    <div>
+                        <button
+                            type="button"
+                            class="admin-btn"
+                            data-strip={JSON.stringify(pack.images.map((image) => image._id))}
+                        >
+                            Save and strip metadata
+                        </button>
+                    </div>
+                    <p class="admin-hint whitespace-pre-line" data-strip-status role="status" hidden></p>
+                </div>
+            )
+        }
+
         {pack.images.length === 0 && <p class="admin-hint mt-4">No photos yet.</p>}
         <ol class="mt-4 flex flex-col gap-2">
             {
@@ -288,7 +309,9 @@ const metaRunning = pack.meta_job?.status === "running";
 <script>
     import { api } from "../../../../convex/_generated/api";
     import { convex } from "../../../lib/convex";
+    import { postJson } from "../../../lib/admin/postJson";
     import { bindFileUpload } from "../../../lib/admin/uploadFiles";
+    import type { StripResult } from "../api/strip-photo";
 
     // While the meta tags are generating: show the progress, and refresh when it's done.
     const metaSlug = document.querySelector<HTMLElement>("[data-meta-job]")?.dataset.metaJob;
@@ -309,6 +332,33 @@ const metaRunning = pack.meta_job?.status === "running";
             }
         }, 3000);
     }
+
+    // One request per photo, so a big pack can't run into the server's time limit.
+    const strip = document.querySelector<HTMLButtonElement>("[data-strip]");
+    const stripStatus = document.querySelector<HTMLElement>("[data-strip-status]");
+    strip?.addEventListener("click", async () => {
+        if (!stripStatus || !confirm("Remove the metadata from all photos in this pack?")) return;
+        const ids: string[] = JSON.parse(strip.dataset.strip ?? "[]");
+        const counts = { stripped: 0, "already-clean": 0, elsewhere: 0, "not-jpeg": 0 };
+        const errors: string[] = [];
+        strip.disabled = true;
+        stripStatus.hidden = false;
+        for (const [index, id] of ids.entries()) {
+            stripStatus.textContent = `Photo ${index + 1} / ${ids.length}...`;
+            try {
+                counts[(await postJson<StripResult>("/system-admin/api/strip-photo", { id })).file]++;
+            } catch (error) {
+                errors.push(`Photo ${index + 1}: ${error instanceof Error ? error.message : String(error)}`);
+            }
+        }
+        stripStatus.textContent = [
+            `Stripped ${counts.stripped}, already clean ${counts["already-clean"]}.`,
+            counts.elsewhere && `${counts.elsewhere} not in this bucket: camera info saved, but the files still have their metadata.`,
+            counts["not-jpeg"] && `${counts["not-jpeg"]} not JPEG, so not changed.`,
+            ...errors,
+        ].filter(Boolean).join("\n");
+        strip.disabled = false;
+    });
 
     const addForm = document.querySelector<HTMLFormElement>("[data-add-photos]");
     const addSubmit = document.querySelector<HTMLButtonElement>("[data-add-photos-submit]");

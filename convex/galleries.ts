@@ -68,6 +68,11 @@ export const getImages = query({
   handler: (ctx, args) => imagesOf(ctx, args.galleryId),
 });
 
+export const getImage = query({
+  args: { id: v.id("gallery_images") },
+  handler: (ctx, { id }) => ctx.db.get(id),
+});
+
 export const getBySlugWithImages = query({
   args: { slug: v.string() },
   handler: async (ctx, args) => {
@@ -200,6 +205,17 @@ export const addImage = mutation({
       sort_order: maxOrder + 1,
       created_at: Date.now(),
     });
+  },
+});
+
+/** Saves camera info read from a photo's file (see src/pages/system-admin/api/strip-photo.ts). */
+export const setCamera = mutation({
+  args: { secret: v.string(), id: v.id("gallery_images"), camera: cameraValidator },
+  handler: async (ctx, { secret, id, camera }) => {
+    requireAdmin(secret);
+    const image = await ctx.db.get(id);
+    if (!image) throw new ConvexError("Image not found");
+    await ctx.db.patch(id, { camera: { ...image.camera, ...camera } });
   },
 });
 

@@ -5,6 +5,7 @@ type Props = HTMLAttributes<"div">;
 ---
 
 <div
+    data-zoom-images
     {...Astro.props}
     class="prose prose-slate max-w-none wrap-anywhere dark:prose-invert
     prose-headings:font-bold prose-headings:tracking-tight prose-headings:no-underline prose-headings:scroll-mt-24
@@ -17,6 +18,7 @@ type Props = HTMLAttributes<"div">;
     prose-code:before:content-none prose-code:after:content-none
     prose-pre:rounded-xl prose-pre:border prose-pre:border-foreground/10 prose-pre:text-sm prose-pre:leading-[1.6]
     prose-img:mx-auto prose-img:rounded-xl prose-img:shadow-lg
+    [&_img:not(a_img)]:cursor-zoom-in
     prose-hr:border-border
     prose-table:text-sm prose-th:text-left
     [&_pre_code]:bg-transparent [&_pre_code]:p-0"

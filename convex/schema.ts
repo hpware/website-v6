@@ -9,6 +9,8 @@ export const cameraValidator = v.object({
   f_number: v.optional(v.number()),
   exposure_time: v.optional(v.number()), // seconds
   iso: v.optional(v.number()),
+  lens: v.optional(v.string()),
+  taken_at: v.optional(v.string()), // YYYY-MM-DD HH:MM, in the camera's time zone
 });
 
 export const pcbFields = {
