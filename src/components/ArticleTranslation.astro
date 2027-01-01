@@ -29,7 +29,9 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
             >
                 <p class="flex items-start gap-2 font-bold">
                     <Languages class="mt-0.5 h-5 w-5 shrink-0" />
-                    {T("這篇文章是以英文撰寫的，要翻譯成中文嗎？")}
+                    {collection === "project"
+                        ? T("要將這個專案介紹翻譯成中文嗎？")
+                        : T("這篇文章是以英文撰寫的，要翻譯成中文嗎？")}
                 </p>
                 <p class="mt-2 text-sm text-muted-foreground">
                     {T("翻譯由 AI 模型 GPT6 Luna 處理，可能不完全正確。")}
@@ -64,7 +66,9 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
                 class="mb-6 flex flex-wrap items-center gap-x-2 rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"
             >
                 <Languages class="h-4 w-4" />
-                {T("此文章由 AI 模型 GPT6 Luna 從英文翻譯。")}
+                {collection === "project"
+                    ? T("此專案介紹由 GPT6 Luna 翻譯。")
+                    : T("此文章由 AI 模型 GPT6 Luna 從英文翻譯。")}
                 <button
                     type="button"
                     data-translation-toggle
@@ -254,16 +258,19 @@ const show = markdown !== undefined && postLocale(markdown) !== locale;
             return translation;
         }
 
-        function show(translation: { title: string; html: string }) {
+        function show(translation: Extract<Translation, { status: "done" }>) {
+            const originalTitleLang = title.lang;
             const original = { title: title.textContent ?? "", html: body.innerHTML, lang: body.lang };
             let showingTranslation = false;
             const swap = () => {
                 showingTranslation = !showingTranslation;
                 const shown = showingTranslation ? { ...translation, lang: locale } : original;
                 title.textContent = shown.title;
-                body.innerHTML = shown.html;
+                title.lang = showingTranslation ? locale : originalTitleLang;
+                if ("text" in shown) body.textContent = shown.text;
+                else body.innerHTML = shown.html;
                 const toc = document.querySelector<HTMLElement>("[data-toc-list]");
-                for (const element of [title, body, toc]) if (element) element.lang = shown.lang;
+                for (const element of [body, toc]) if (element) element.lang = shown.lang;
                 toggle.textContent =
                     (showingTranslation ? toggle.dataset.originalLabel : toggle.dataset.translatedLabel) ?? "";
                 // Tells ArticlePage's table of contents to watch the headings now in the body.

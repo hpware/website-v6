@@ -1,21 +1,40 @@
+import { allProjects } from "./projects";
 import { postLocale } from "./postLocale";
-// AI translations of the blog posts / food reviews, made and saved by convex/translations.ts.
+// AI translations of the blog posts, food reviews and projects, made and saved by convex/translations.ts.
 // The browser asks for them through /api/translate (see ArticleTranslation.astro).
-import { getEntry, type CollectionEntry } from "astro:content";
+import { getEntry } from "astro:content";
 import path from "node:path";
 import { api } from "../../convex/_generated/api";
 import type { Locale } from "../i18n";
 import { adminSecret } from "./admin/utils";
 import { renderMarkdown } from "./renderMarkdown";
 
-export const translatableCollections = ["blog", "food"] as const;
+export const translatableCollections = ["blog", "food", "project"] as const;
 export type TranslatableCollection = (typeof translatableCollections)[number];
+
+interface TranslationSource {
+    collection: TranslatableCollection;
+    id: string;
+    data: { title: string; description: string };
+    body?: string;
+    filePath?: string;
+}
 
 export type TranslationResult =
     | { status: "none" | "running" | "failed" }
-    | { status: "done"; title: string; html: string };
+    | { status: "done"; title: string; html: string }
+    | { status: "done"; title: string; text: string };
 
 async function publishedPost(collection: TranslatableCollection, slug: string) {
+    if (collection === "project") {
+        const project = allProjects.find(item => item.slug === slug);
+        if (!project) return;
+        // Projects have one plain-text description and no separate summary.
+        return {
+            collection, id: slug, body: project.description,
+            data: { title: project.title, description: "" },
+        };
+    }
     const post = await getEntry(collection, slug);
     return post?.data.status === "published" ? post : undefined;
 }
@@ -57,12 +76,15 @@ export async function getTranslation(
     if (!post?.body) return { status: "none" } as const;
     const result = await savedTranslation(post, locale);
     if (result.status !== "done") return result;
+    if (collection === "project") {
+        return { status: "done", title: result.title, text: result.markdown };
+    }
     const { html } = await renderMarkdown(result.markdown);
     return { status: "done", title: result.title, html };
 }
 
 export async function savedTranslation(
-    post: CollectionEntry<TranslatableCollection>,
+    post: TranslationSource,
     locale: Locale,
 ) {
     const { convex } = await import("./convex");

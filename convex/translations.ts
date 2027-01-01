@@ -1,6 +1,6 @@
-// Translates a blog post / food review with an AI model (through openrouter.ts), as a
+// Translates a post or project with an AI model (through openrouter.ts), as a
 // background job, when a reader asks for it. The website's server sends the post (it lives
-// in src/content, not here) and the result is saved, so each post and language is only
+// in the website repository) and the result is saved, so each post and language is only
 // translated once, until the post changes.
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
@@ -12,7 +12,7 @@ import { ask, errorText } from "./openrouter";
 const JOB_TIMEOUT_MS = 15 * 60 * 1000;
 
 const postArgs = {
-  collection: v.union(v.literal("blog"), v.literal("food")),
+  collection: v.union(v.literal("blog"), v.literal("food"), v.literal("project")),
   slug: v.string(),
   locale: v.union(v.literal("en"), v.literal("zh-TW")),
 };
@@ -115,7 +115,7 @@ async function translatePost(locale: keyof typeof LANGUAGES, post: Post) {
     `Translate this post from a personal website into ${LANGUAGES[locale]}. ` +
       "Keep the author's tone and the Markdown exactly as it is: headings, lists, links, HTML, " +
       "and image paths and URLs stay unchanged, and code blocks are not translated. " +
-      "Text already in the target language stays as it is. Don't add or leave out anything.",
+      "Keep project and product names unchanged. Text already in the target language stays as it is. Don't add or leave out anything.",
     [{ type: "text", text: JSON.stringify(post) }],
   );
   if (!result.title?.trim() || !result.markdown?.trim()) throw new Error("The model returned an empty translation.");
