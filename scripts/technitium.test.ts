@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, mock, test } from "node:test";
+import { findNetworks } from "../docker/nameserver-sync/asn.ts";
 import { getNameservers, parseSync } from "../src/lib/technitium.ts";
 
 const errors = mock.method(console, "error", () => {});
@@ -102,6 +103,37 @@ test("sync bodies are checked and stripped of unknown fields", async () => {
         { ...valid, info: { ...info, stats: { ...info.stats, zones: "4" } } },
         { ...valid, info: { ...info, stats: { totalQueries: 1 } } },
         { ...valid, info: { ...info, hours: [null] } },
+        { ...valid, info: { ...info, asns: [{ asn: "1", name: "x", queries: 1 }] } },
+        { ...valid, info: { ...info, asns: {} } },
         { ...valid, info: { ...info, hours: Array(49).fill(info.hours[0]) } },
     ]) assert.equal(parseSync(bad), null);
+});
+
+test("networks are synced without extra fields", async () => {
+    const asns = [{ asn: 13335, name: "Cloudflare", queries: 5 }];
+    const valid = { name: "ns1", info: { ...(await readInfo()), asns } };
+    assert.deepEqual(parseSync(valid), valid);
+    const withIps = { ...valid, info: { ...valid.info, asns: asns.map((asn) => ({ ...asn, ips: ["10.0.0.5"] })) } };
+    assert.deepEqual(parseSync(withIps), valid);
+});
+
+test("finds the network of IPv4 and IPv6 addresses", () => {
+    const lines = [
+        "1.0.0.0\t1.0.0.255\t13335\tUS\tCLOUDFLARE",
+        "1.0.1.0\t1.0.3.255\t0\tNone\tNot routed",
+        "9.0.0.0\t9.255.255.255\t9\tUS\tNINE",
+        "100.0.0.0\t100.0.0.255\t100\tUS\tHUNDRED",
+        "::\t::1\t0\tNone\tNot routed",
+        "2001:db8::\t2001:db8::ffff\t6\tUS\tSIX",
+        "2a00::\t2a00:ffff:ffff:ffff:ffff:ffff:ffff:ffff\t7\tUS\tSEVEN",
+    ].values();
+    const ips = [
+        "2a00:1::5", "100.0.0.255", "1.0.0.0", "9.200.0.1", "2001:db8::ffff",
+        "1.0.2.1", "10.0.0.5", "2001:db8::1:0", "::1", "not-an-ip", "300.1.1.1",
+    ];
+    const found = findNetworks(ips, () => lines.next().value ?? null);
+    assert.deepEqual(
+        Object.fromEntries([...found].map(([ip, { asn }]) => [ip, asn])),
+        { "2a00:1::5": 7, "100.0.0.255": 100, "1.0.0.0": 13335, "9.200.0.1": 9, "2001:db8::ffff": 6 },
+    );
 });

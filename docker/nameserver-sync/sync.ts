@@ -3,11 +3,13 @@
 //
 // To keep the image small this runs on QuickJS, which has no fetch, so curl makes the requests.
 // Docs for std and os: https://bellard.org/quickjs/quickjs.html
-import { getNameservers } from "../../src/lib/technitium";
+import { getNameservers, getTopClients, parseConfig, type AsnQueries, type GetJson } from "../../src/lib/technitium";
+import { findNetworks } from "./asn";
 
 interface QuickJsFile {
     puts(text: string): void;
     readAsString(): string;
+    getline(): string | null;
     close(): void;
 }
 
@@ -38,32 +40,81 @@ const caFile = std.open(caPath, "w");
 caFile.puts(`${std.loadFile("/etc/ssl/certs/ca-certificates.crt") ?? ""}\n${std.loadFile("/certs.pem") ?? ""}`);
 caFile.close();
 
+function run<T>(args: string[], readOutput: (output: QuickJsFile) => T, env: Record<string, string> = {}): T {
+    const [read, write] = os.pipe();
+    const pid = os.exec(args, { block: false, stdout: write, env: { ...std.getenviron(), ...env } });
+    os.close(write);
+    const output = std.fdopen(read, "r");
+    const result = readOutput(output);
+    output.close();
+    const [, status] = os.waitpid(pid, 0);
+    if (status !== 0) throw new Error(`${args[0]} failed`); // It already logged why
+    return result;
+}
+
 // The token and body go through the environment, since other users can see a command's arguments.
 function curl(args: string[], token: string, body = "") {
-    const [read, write] = os.pipe();
-    const pid = os.exec(
+    return run(
         [
             "curl", "-sS", "-m", "20",
             "--variable", "%token", "--expand-header", "Authorization: Bearer {{token}}",
             "--variable", "%body",
             ...args,
         ],
-        { block: false, stdout: write, env: { ...std.getenviron(), token, body } },
+        (output) => output.readAsString(),
+        { token, body },
     );
-    os.close(write);
-    const output = std.fdopen(read, "r");
-    const text = output.readAsString();
-    output.close();
-    const [, status] = os.waitpid(pid, 0);
-    if (status !== 0) throw new Error("request failed"); // curl already logged why
-    return text;
+}
+
+const getJson: GetJson = async (url, token) => JSON.parse(curl(["-f", "--cacert", caPath, url], token));
+
+const HOUR = 60 * 60_000;
+const databasePath = "/tmp/ip2asn.tsv.gz";
+let databaseTime = 0;
+let asnsTime = 0;
+const asnsByServer = new Map<string, AsnQueries[]>();
+const excludedIps = (std.getenv("EXCLUDE_IPS") ?? "").split(",").map((ip) => ip.trim());
+
+// Reading the database takes about 10 seconds, so this runs once an hour instead of on every sync.
+async function updateAsns(config: string | undefined) {
+    if (Date.now() - asnsTime < HOUR) return;
+    if (Date.now() - databaseTime > 24 * HOUR) {
+        run(
+            ["curl", "-sSfL", "-m", "120", "-o", databasePath, "https://iptoasn.com/data/ip2asn-combined.tsv.gz"],
+            () => {},
+        );
+        databaseTime = Date.now();
+    }
+    for (const server of parseConfig(config)) {
+        const clients = (await getTopClients(server, getJson)).filter(({ name }) => !excludedIps.includes(name));
+        const networks = run(["zcat", databasePath], (output) => {
+            const found = findNetworks(clients.map(({ name }) => name), () => output.getline());
+            while (output.getline() !== null); // Or zcat fails because nobody reads the rest
+            return found;
+        });
+        const totals = new Map<number, AsnQueries>();
+        for (const { name: ip, hits } of clients) {
+            const network = networks.get(ip);
+            if (!network) continue;
+            const { asn, name } = network;
+            const total = totals.get(asn) ?? { asn, name: name.slice(0, 100), queries: 0 };
+            total.queries += hits;
+            totals.set(asn, total);
+        }
+        asnsByServer.set(server.name, [...totals.values()].sort((a, b) => b.queries - a.queries));
+    }
+    asnsTime = Date.now();
 }
 
 async function sync() {
-    const servers = await getNameservers(std.getenv("TECHNITIUM_SERVERS"), async (url, token) =>
-        JSON.parse(curl(["-f", "--cacert", caPath, url], token)),
-    );
+    const config = std.getenv("TECHNITIUM_SERVERS");
+    const servers = await getNameservers(config, getJson);
     if (servers.length === 0) console.error("No servers to sync. Is TECHNITIUM_SERVERS set?");
+    try {
+        await updateAsns(config);
+    } catch (error) {
+        console.error("Networks not updated:", error instanceof Error ? error.message : "failed");
+    }
 
     for (const server of servers) {
         if (!server.info) continue; // getNameservers already logged why
@@ -74,7 +125,7 @@ async function sync() {
                     "--expand-data", "{{body}}", `${site}/api/nameservers/sync`,
                 ],
                 std.getenv("NAMESERVER_SYNC_TOKEN") ?? "",
-                JSON.stringify(server),
+                JSON.stringify({ name: server.name, info: { ...server.info, asns: asnsByServer.get(server.name) } }),
             );
             if (!reply.endsWith(" 200")) {
                 throw new Error(`website replied HTTP ${reply.slice(-3)}: ${reply.slice(0, -4).slice(0, 100)}`);

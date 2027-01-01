@@ -38,6 +38,7 @@ export const nameserverInfo = v.object({
     cachedEntries: v.number(),
   }),
   hours: v.array(v.object({ time: v.string(), total: v.number(), blocked: v.number() })),
+  asns: v.optional(v.array(v.object({ asn: v.number(), name: v.string(), queries: v.number() }))),
 });
 
 export default defineSchema({

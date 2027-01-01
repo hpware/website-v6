@@ -5,7 +5,7 @@ import QueryChart from "../nameservers/QueryChart";
 import Layout from "../../layouts/Default.astro";
 import { createTranslator, type Locale } from "../../i18n";
 import { convex } from "../../lib/convex";
-import type { NameserverInfo } from "../../lib/technitium";
+import type { AsnQueries, NameserverInfo } from "../../lib/technitium";
 
 interface Props {
     locale: Locale;
@@ -35,6 +35,11 @@ const tiles = ({ stats }: NameserverInfo) => [
     { label: T("已拒絕"), value: percent(stats.totalRefused, stats.totalQueries) },
     { label: T("伺服器錯誤"), value: percent(stats.totalServerFailure, stats.totalQueries) },
 ];
+
+// Names look like "CLOUDFLARENET - Cloudflare, Inc." or "OVH OVH SAS".
+const asnName = (name: string) => name.slice(name.indexOf(" - ") === -1 ? 0 : name.indexOf(" - ") + 3);
+const TOP_ASNS = 10;
+const asnGroups = (asns: AsnQueries[]) => ({ top: asns.slice(0, TOP_ASNS), rest: asns.slice(TOP_ASNS) });
 
 const details = ({ version, upSince, stats }: NameserverInfo, syncedAt: number) => [
     { label: T("版本"), value: version },
@@ -96,6 +101,43 @@ const details = ({ version, upSince, stats }: NameserverInfo, syncedAt: number) 
                         labels={{ chart: T("每小時查詢數"), total: T("查詢數"), blocked: T("已封鎖") }}
                     />
 
+                    {info.asns && info.asns.length > 0 && (() => {
+                        const { top, rest } = asnGroups(info.asns);
+                        const row = ({ asn, name: network, queries }: AsnQueries) => (
+                            <li class="py-1.5">
+                                <div class="flex justify-between gap-4">
+                                    <span class="min-w-0 wrap-anywhere">
+                                        {asnName(network)}{" "}
+                                        <a href={`https://bgp.tools/as/${asn}`} class="text-xs text-muted-foreground underline hover:text-foreground">AS{asn}</a>
+                                    </span>
+                                    <span class="tabular-nums">{formats.number.format(queries)}</span>
+                                </div>
+                                <div
+                                    class="mt-1 h-1.5 min-w-0.5 rounded-full bg-(--series-queries)"
+                                    style={`width: ${(queries / top[0].queries) * 100}%`}
+                                    aria-hidden="true"
+                                />
+                            </li>
+                        );
+                        return (
+                            <>
+                                <h3 class="mt-8 text-sm text-muted-foreground">{T("查詢來源網路（ASN）")}</h3>
+                                <ol class="mt-2 text-sm">{top.map(row)}</ol>
+                                {rest.length > 0 && (
+                                    <details class="text-sm">
+                                        <summary class="cursor-pointer py-2 text-muted-foreground hover:text-foreground">
+                                            {T("其他 {count} 個網路").replace("{count}", String(rest.length))}
+                                        </summary>
+                                        <ol>{rest.map(row)}</ol>
+                                    </details>
+                                )}
+                                <p class="mt-2 text-xs text-muted-foreground">
+                                    {T("只計算過去 24 小時查詢最多的 1,000 個用戶端。")}
+                                </p>
+                            </>
+                        );
+                    })()}
+
                     <dl class="mt-6 text-sm">
                         {details(info, synced_at).map((detail) => (
                             <div class="flex justify-between gap-4 border-b border-muted-foreground/10 py-2">
@@ -110,7 +152,8 @@ const details = ({ version, upSince, stats }: NameserverInfo, syncedAt: number) 
 
         <p class="mt-12 text-xs leading-5 text-muted-foreground">
             {T("資料來源：")}
-            <a href="https://technitium.com/dns/" class="underline hover:text-foreground">Technitium DNS Server</a>
+            <a href="https://technitium.com/dns/" class="underline hover:text-foreground">Technitium DNS Server</a>{", "}
+            <a href="https://iptoasn.com/" class="underline hover:text-foreground">IPtoASN</a>
             <br />
             {T("時間皆為台北時間。")}
         </p>
