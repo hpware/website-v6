@@ -2,7 +2,6 @@
 // Shared page for a blog post or food review.
 // The "meta" slot holds the dates, reading time and tag, and the info box of a food review.
 import type { ImageMetadata, MarkdownHeading } from "astro";
-import type { CollectionEntry } from "astro:content";
 import { Image } from "astro:assets";
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft } from "@lucide/astro";
 import ArticleTranslation from "./ArticleTranslation.astro";
@@ -11,7 +10,7 @@ import Prose from "./Prose.astro";
 import Layout from "../layouts/Default.astro";
 import { createTranslator, type Locale } from "../i18n";
 import { postLocale } from "../lib/postLocale";
-import type { TranslatableCollection } from "../lib/translations";
+import type { Post } from "../lib/posts";
 
 interface Neighbour {
     title: string;
@@ -20,11 +19,11 @@ interface Neighbour {
 
 interface Props {
     locale: Locale;
-    collection: TranslatableCollection;
+    collection: Post["collection"];
     slug: string;
     markdown: string | undefined;
     translationPath: string;
-    article: CollectionEntry<TranslatableCollection>;
+    article: Post;
     backHref: string;
     title: string;
     description: string;

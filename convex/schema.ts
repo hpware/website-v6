@@ -141,10 +141,10 @@ export default defineSchema({
     last_used_at: v.optional(v.number()),
   }).index("by_credential_id", ["credential_id"]),
 
-  // AI translations of the blog posts / food reviews (src/content), made when a reader asks
+  // AI translations of the blog posts, food reviews and projects, made when a reader asks
   // for one (see convex/translations.ts). One per post and language.
   translations: defineTable({
-    collection: v.union(v.literal("blog"), v.literal("food")),
+    collection: v.union(v.literal("blog"), v.literal("food"), v.literal("project")),
     slug: v.string(),
     locale: v.union(v.literal("en"), v.literal("zh-TW")), // The language it's translated to
     source_hash: v.string(), // Of the post it was translated from, so edits make it stale

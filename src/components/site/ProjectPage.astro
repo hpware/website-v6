@@ -1,5 +1,6 @@
 ---
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronLeft } from "@lucide/astro";
+import ArticleTranslation from "../ArticleTranslation.astro";
 import Link from "../Link.astro";
 import Pill from "../Pill.astro";
 import Layout from "../../layouts/Default.astro";
@@ -39,7 +40,7 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
         </Link>
 
         <article>
-            <h1 lang={postLocale(project.title)} class="text-3xl leading-tight font-bold wrap-anywhere sm:text-4xl">
+            <h1 data-article-title lang={postLocale(project.title)} class="text-3xl leading-tight font-bold wrap-anywhere sm:text-4xl">
                 {project.title}
             </h1>
             <p class="mt-2 text-sm text-muted-foreground">{T(group.title)}</p>
@@ -48,7 +49,13 @@ const otherLinks = project.links.filter((link) => link !== liveLink);
                     {project.categories.map((tag) => <Pill>{tag}</Pill>)}
                 </div>
             )}
-            <p lang={postLocale(project.description)} class="mt-5 text-lg leading-8 wrap-anywhere">{project.description}</p>
+            <ArticleTranslation
+                collection="project"
+                slug={project.slug}
+                locale={locale}
+                markdown={project.description}
+            />
+            <p data-article-body lang={postLocale(project.description)} class="mt-5 text-lg leading-8 wrap-anywhere">{project.description}</p>
 
             <div class="mt-6 flex flex-wrap items-center gap-3">
                 {liveLink && (
