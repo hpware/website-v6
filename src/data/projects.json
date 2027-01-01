@@ -540,6 +540,21 @@
     "description": null,
     "items": [
       {
+        "slug": "powerapi",
+        "title": "PowerAPI",
+        "description": "讓你用 PowerDNS 或 deSEC 的 API 管理 Technitium DNS Server 上的 DNS 記錄",
+        "isUnmaintained": false,
+        "categories": [
+          "Working on"
+        ],
+        "links": [
+          {
+            "label": "Github",
+            "url": "https://github.com/jsserve-org/technitium-dns-bridge"
+          }
+        ]
+      },
+      {
         "slug": "tpcu-monitor",
         "title": "tpcu monitor",
         "description": "台北城市科技大學內部系統的存取狀態頁，會定時自動檢查校務系統、Moodle 這些還活著沒",
