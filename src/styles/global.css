@@ -207,22 +207,58 @@
 /* Admin panel (src/layouts/Admin.astro and src/pages/system-admin/) */
 @layer components {
     .admin-title {
-        @apply text-[1.6rem] leading-tight font-bold wrap-anywhere min-[801px]:text-3xl;
+        @apply text-2xl leading-tight font-bold wrap-anywhere;
     }
     .admin-card {
-        @apply min-w-0 rounded-lg border border-[#3d3d3d] bg-[#2b2b2b] p-4 sm:p-5;
+        @apply min-w-0 rounded-lg border border-white/10 bg-[#1e1e1e] p-4 sm:p-5;
+    }
+    .admin-heading {
+        @apply text-base font-bold;
+    }
+    /* Rows in one box: <ul class="admin-list"> with <li> (add admin-row to what holds the row). */
+    .admin-list {
+        @apply divide-y divide-white/10 overflow-hidden rounded-lg border border-white/10 bg-[#1e1e1e] not-has-[li]:hidden;
+    }
+    .admin-row {
+        @apply flex min-h-14 items-center gap-3 px-4 py-2;
+    }
+    a.admin-row {
+        @apply transition-colors hover:bg-white/5;
+    }
+    /* A card that folds away: <details class="admin-fold"> with a <summary> and the content. */
+    .admin-fold {
+        @apply min-w-0 rounded-lg border border-white/10 bg-[#1e1e1e];
+    }
+    .admin-fold > summary {
+        @apply flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-lg px-4 py-2 transition-colors hover:bg-white/5 sm:px-5 [&::-webkit-details-marker]:hidden;
+    }
+    .admin-fold > :not(summary) {
+        @apply px-4 pt-2 pb-4 sm:px-5 sm:pb-5;
+    }
+    .admin-fold-arrow {
+        @apply ml-auto size-4 shrink-0 transition-transform;
+    }
+    .admin-fold[open] > summary .admin-fold-arrow {
+        @apply rotate-180;
+    }
+    /* The invisible file input covers the whole box, so it takes both clicks and dropped files. */
+    .admin-dropzone {
+        @apply relative flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-white/25 p-4 text-center transition-colors focus-within:border-[#75bfff] hover:border-[#75bfff] hover:bg-[#75bfff]/5;
+    }
+    .admin-dropzone > input {
+        @apply absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default;
     }
     .admin-label {
         @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium;
     }
     .admin-input {
-        @apply min-w-0 w-full rounded-md border border-white/20 bg-[#1a1a1a] px-3 py-2 text-base font-normal outline-none transition-colors focus:border-[#75bfff] focus:ring-2 focus:ring-[#75bfff]/25;
+        @apply min-w-0 w-full rounded-md border border-white/20 bg-[#141414] px-3 py-2 text-base font-normal outline-none transition-colors focus:border-[#75bfff] focus:ring-2 focus:ring-[#75bfff]/25;
     }
     .admin-hint {
-        @apply text-xs font-normal wrap-anywhere text-[#cbcbcb];
+        @apply text-xs font-normal wrap-anywhere text-[#a8a8a8];
     }
     .admin-btn {
-        @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-[#393939] px-3 py-2 text-sm font-medium transition-colors hover:bg-[#484848] sm:min-h-10 disabled:cursor-default disabled:opacity-50;
+        @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/15 bg-[#2a2a2a] px-3 py-2 text-sm font-medium transition-colors hover:bg-[#383838] sm:min-h-10 disabled:cursor-default disabled:opacity-50;
     }
     .admin-btn-primary {
         @apply border-transparent bg-[#75bfff] text-[#091c2b] hover:bg-[#9bd1ff];

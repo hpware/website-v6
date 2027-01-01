@@ -1,5 +1,6 @@
 ---
-import { Copy, Folder, Trash } from "@lucide/astro";
+import { Check, Copy, File, Folder, Trash, Upload } from "@lucide/astro";
+import PageHeader from "../../components/admin/PageHeader.astro";
 import Admin from "../../layouts/Admin.astro";
 import { cleanPrefix, deleteObject, listFolder, missingS3Env, publicUrl } from "../../lib/admin/s3";
 import { errorMessage, text } from "../../lib/admin/utils";
@@ -47,17 +48,16 @@ const formatSize = (bytes: number) =>
 ---
 
 <Admin title="Storage" error={error}>
-    <h1 class="admin-title">Storage</h1>
-    <p class="mt-1 text-sm opacity-70">Files in the S3 bucket. Uploads go straight from your browser to S3.</p>
+    <PageHeader title="Storage">Files in the S3 bucket. Uploads go straight from your browser to S3.</PageHeader>
 
     {
         missingS3Env.length > 0 ? (
-            <p class="admin-notice admin-notice-error mt-6">
+            <p class="admin-notice admin-notice-error">
                 Not configured yet. Missing env: {missingS3Env.join(", ")}
             </p>
         ) : (
             <>
-                <nav class="mt-6 flex flex-wrap items-center gap-1 text-sm">
+                <nav aria-label="Folders" class="flex flex-wrap items-center gap-1 text-sm">
                     <a href={browse("")} class="hover:underline">bucket</a>
                     {crumbs.map((crumb) => (
                         <>
@@ -67,34 +67,35 @@ const formatSize = (bytes: number) =>
                     ))}
                 </nav>
 
-                <div class="admin-card mt-4 flex flex-col gap-3" data-upload data-prefix={prefix}>
-                    <label class="admin-label">
-                        Upload to /{prefix}
-                        <input type="file" multiple data-upload-input class="admin-input text-sm" />
-                    </label>
-                    <p class="admin-hint" data-upload-status hidden></p>
+                <div class="admin-dropzone mt-4 min-h-24" data-upload data-prefix={prefix}>
+                    <p class="flex items-center gap-2 font-medium">
+                        <Upload class="size-4 text-[#75bfff]" aria-hidden="true" /> Drop files here, or click to choose
+                    </p>
+                    <p class="admin-hint">Uploads to /{prefix}</p>
+                    <p class="text-sm text-[#75bfff]" data-upload-status role="status" hidden></p>
+                    <input type="file" multiple aria-label="Upload files" data-upload-input />
                 </div>
 
-                <ul class="mt-4 flex flex-col gap-2">
+                <ul class="admin-list mt-4">
                     {folder?.folders.map((sub) => (
                         <li>
-                            <a href={browse(sub)} class="admin-card flex items-center gap-3 p-3 hover:bg-gray-500/10">
-                                <Folder class="size-5 shrink-0" aria-hidden="true" />
+                            <a href={browse(sub)} class="admin-row">
+                                <span class="flex size-10 shrink-0 items-center justify-center"><Folder class="size-5 text-[#75bfff]" aria-hidden="true" /></span>
                                 <span class="truncate">{sub.slice(prefix.length)}</span>
                             </a>
                         </li>
                     ))}
                     {folder?.files.map((file) => (
-                        <li class="admin-card flex items-center gap-3 p-2">
+                        <li class="admin-row">
                             {isImage(file.key) ? (
                                 <img
                                     src={publicUrl(file.key)}
                                     alt=""
                                     loading="lazy"
-                                    class="size-12 shrink-0 rounded-lg bg-gray-500/20 object-cover"
+                                    class="size-10 shrink-0 rounded bg-white/10 object-cover"
                                 />
                             ) : (
-                                <span class="size-12 shrink-0 rounded-lg bg-gray-500/20" />
+                                <span class="flex size-10 shrink-0 items-center justify-center rounded bg-white/10"><File class="size-4 opacity-60" aria-hidden="true" /></span>
                             )}
                             <div class="min-w-0 flex-1">
                                 <a href={publicUrl(file.key)} target="_blank" rel="noreferrer" class="block truncate text-sm font-medium hover:underline">
@@ -105,14 +106,16 @@ const formatSize = (bytes: number) =>
                             <button
                                 type="button"
                                 title="Copy URL"
+                                aria-label="Copy URL"
                                 data-copy={publicUrl(file.key)}
                                 class="admin-btn px-2"
                             >
-                                <Copy class="size-4" aria-hidden="true" />
+                                <Copy class="size-4 in-data-copied:hidden" aria-hidden="true" />
+                                <Check class="hidden size-4 text-green-400 in-data-copied:block" aria-hidden="true" />
                             </button>
                             <form method="post" data-confirm="Delete this file? Photo packs using it will show a broken image.">
                                 <input type="hidden" name="key" value={file.key} />
-                                <button name="intent" value="delete" title="Delete" class="admin-btn admin-btn-danger px-2">
+                                <button name="intent" value="delete" title="Delete" aria-label="Delete" class="admin-btn admin-btn-danger px-2">
                                     <Trash class="size-4" aria-hidden="true" />
                                 </button>
                             </form>
@@ -136,7 +139,12 @@ const formatSize = (bytes: number) =>
     for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
         button.addEventListener("click", async () => {
             await navigator.clipboard.writeText(button.dataset.copy ?? "");
-            button.title = "Copied!";
+            button.dataset.copied = "";
+            button.title = button.ariaLabel = "Copied!";
+            setTimeout(() => {
+                delete button.dataset.copied;
+                button.title = button.ariaLabel = "Copy URL";
+            }, 2000);
         });
     }
 </script>

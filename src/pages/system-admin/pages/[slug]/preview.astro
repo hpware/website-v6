@@ -1,7 +1,7 @@
 ---
 import { api } from "../../../../../convex/_generated/api";
 import Prose from "../../../../components/Prose.astro";
-import StatusBadge from "../../../../components/admin/StatusBadge.astro";
+import PageHeader from "../../../../components/admin/PageHeader.astro";
 import Admin from "../../../../layouts/Admin.astro";
 import { convex } from "../../../../lib/convex";
 import { renderMarkdown } from "../../../../lib/renderMarkdown";
@@ -13,20 +13,20 @@ const { html } = await renderMarkdown(page.markdown_content);
 ---
 
 <Admin title={`Preview: ${page.title}`}>
-    <div class="flex flex-wrap items-center gap-3">
-        <a href={`/system-admin/pages/${slug}`} class="text-sm opacity-70 hover:opacity-100">‹ Back to editing</a>
-        <StatusBadge status={page.status} />
-    </div>
+    <PageHeader
+        title={page.title}
+        status={page.status}
+        back={{ href: `/system-admin/pages/${slug}`, label: "Back to editing" }}
+    />
     {
         page.page_type === "landing" && page.landing_image && (
             <img
                 src={page.landing_image}
                 alt=""
-                class="mt-6 aspect-[21/9] w-full rounded-2xl object-cover shadow-lg"
+                class="aspect-[21/9] w-full rounded-2xl object-cover shadow-lg"
             />
         )
     }
-    <h1 class="mt-6 admin-title">{page.title}</h1>
     <article class="mt-6">
         <Prose>
             <Fragment set:html={html} />

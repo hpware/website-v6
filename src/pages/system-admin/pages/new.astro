@@ -1,6 +1,7 @@
 ---
 import { api } from "../../../../convex/_generated/api";
 import PageFields from "../../../components/admin/PageFields.astro";
+import PageHeader from "../../../components/admin/PageHeader.astro";
 import Admin from "../../../layouts/Admin.astro";
 import { convex } from "../../../lib/convex";
 import { readPageForm } from "../../../lib/admin/pageForm";
@@ -27,10 +28,9 @@ if (Astro.request.method === "POST") {
 ---
 
 <Admin title="New page" error={error}>
-    <a href="/system-admin/pages" class="text-sm opacity-70 hover:opacity-100">‹ Pages</a>
-    <h1 class="mt-2 admin-title">New page</h1>
+    <PageHeader title="New page" back={{ href: "/system-admin/pages", label: "Pages" }} />
 
-    <form method="post" class="admin-card mt-6 flex flex-col gap-4">
+    <form method="post" class="admin-card flex flex-col gap-4">
         <label class="admin-label">
             Slug
             <input

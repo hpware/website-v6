@@ -1,5 +1,6 @@
 ---
 import { api } from "../../../../convex/_generated/api";
+import PageHeader from "../../../components/admin/PageHeader.astro";
 import Admin from "../../../layouts/Admin.astro";
 import { convex } from "../../../lib/convex";
 import {
@@ -30,10 +31,9 @@ if (Astro.request.method === "POST") {
 ---
 
 <Admin title="New photo pack" error={error}>
-    <a href="/system-admin/photos" class="text-sm opacity-70 hover:opacity-100">‹ Photos</a>
-    <h1 class="mt-2 admin-title">New photo pack</h1>
+    <PageHeader title="New photo pack" back={{ href: "/system-admin/photos", label: "Photos" }} />
 
-    <form method="post" class="admin-card mt-6 flex max-w-xl flex-col gap-4">
+    <form method="post" class="admin-card flex max-w-xl flex-col gap-4">
         <label class="admin-label">
             Name
             <input name="name" required class="admin-input" />
