@@ -5,6 +5,7 @@ import Layout from "../../layouts/Default.astro";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import type { PhotoPack } from "../../lib/photoPacks";
 import { coverUrl } from "../../lib/photoUrl";
+import { viewerLabels } from "../../lib/viewerLabels";
 
 interface Props {
     locale: Locale;
@@ -28,29 +29,24 @@ const photos = await Promise.all(
     title={pack.title}
     description={pack.description ?? pack.metaDescription?.[locale === "en" ? "en" : "zh"]}
 >
-    <div class="mx-auto max-w-5xl pb-16">
+    <div class="mx-auto max-w-4xl pb-16">
         <a
             href={localizedPath(locale, "/photos/")}
-            class="-ml-1 inline-flex items-center gap-1 rounded-lg py-1 pr-2 text-sm opacity-70 transition-opacity hover:opacity-100"
+            class="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg py-1 pr-2 text-sm opacity-70 transition-opacity hover:opacity-100"
         >
             <ChevronLeft class="size-4" aria-hidden="true" />
             {T("圖片")}
         </a>
-        <h1 class="mt-2 text-2xl font-bold">{pack.title}</h1>
+        <h1 class="mt-2 text-2xl font-bold wrap-anywhere">{pack.title}</h1>
         <p class="mt-1 text-sm opacity-70">
             {`${pack.photos.length} ${T("張照片")}`}
             {pack.date && ` · ${pack.date}`}
         </p>
-        {pack.description && <p class="mt-2 opacity-80">{pack.description}</p>}
+        {pack.description && <p class="mt-2 wrap-anywhere opacity-80">{pack.description}</p>}
         <PhotoAlbum
             client:load
             photos={photos}
-            labels={{
-                close: T("關閉"),
-                previous: T("上一張"),
-                next: T("下一張"),
-                loadFailed: T("圖片載入失敗，點此重試"),
-            }}
+            labels={viewerLabels(T)}
         />
     </div>
     <p slot="page-end" class="px-4 pb-4 text-center text-xs opacity-50">

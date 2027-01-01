@@ -1,8 +1,11 @@
+import { postPath } from "../lib/posts";
 import { postLocale } from "../lib/postLocale";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { api } from "../../convex/_generated/api";
 import { locales } from "../i18n";
+import { allProjects } from "../lib/projects";
+import { archivePath, reports } from "../lib/zeroDay";
 
 type SitemapEntry = {
   url: string;
@@ -70,7 +73,17 @@ export const GET: APIRoute = async ({ site }) => {
       priority: 0.8,
     },
     {
+      url: absoluteUrl(`/${locale}/projects/`),
+      changefreq: "monthly" as const,
+      priority: 0.8,
+    },
+    {
       url: absoluteUrl(`/${locale}/tokens/`),
+      changefreq: "daily" as const,
+      priority: 0.5,
+    },
+    {
+      url: absoluteUrl(`/${locale}/data/nameservers/`),
       changefreq: "daily" as const,
       priority: 0.5,
     },
@@ -86,15 +99,31 @@ export const GET: APIRoute = async ({ site }) => {
     },
   ]);
 
+  for (const locale of locales) {
+    const root = `/${locale}${archivePath}`;
+    entries.push({ url: absoluteUrl(root) });
+    for (const { id } of reports) entries.push({ url: absoluteUrl(root + id + "/") });
+  }
+
   for (const collection of ["blog", "food"] as const) {
     const posts = await getCollection(collection, ({ data }) => data.status === "published");
     for (const post of posts) {
       entries.push({
-        url: absoluteUrl(`/${postLocale(post.body)}/${collection}/${post.id}/`),
+        url: absoluteUrl(`/${postLocale(post.body)}${postPath(post)}`),
         lastmod: post.data.updatedDate ?? post.data.pubDate,
       });
     }
   }
+
+  entries.push(
+    ...locales.flatMap((locale) =>
+      allProjects.map((project) => ({
+        url: absoluteUrl(`/${locale}/project/${project.slug}/`),
+        changefreq: "yearly" as const,
+        priority: 0.5,
+      })),
+    ),
+  );
 
   try {
     const { convex } = await import("../lib/convex");

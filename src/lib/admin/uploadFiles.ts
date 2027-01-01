@@ -1,7 +1,9 @@
 // Browser helper: asks the server to sign uploads, then PUTs each file straight to S3.
+import { EXIF_OPTIONS, toCamera, type Camera } from "../camera";
+import { stripJpeg } from "../stripJpeg";
 import { postJson } from "./postJson";
 
-export type Uploaded = { key: string; publicUrl: string; name: string };
+export type Uploaded = { key: string; publicUrl: string; name: string; camera?: Camera };
 
 type SignedUpload = { key: string; uploadUrl: string; publicUrl: string };
 
@@ -16,7 +18,7 @@ function isHeic(file: File) {
 /** Most browsers can't show HEIC and sharp can't read it, so upload a JPEG instead. */
 async function heicToJpeg(file: File) {
     // Only loaded when needed, the converter is about 3 MB.
-    const { heicTo } = await import("heic-to");
+    const { heicTo } = await import("heic-to/csp");
     const jpeg = await heicTo({ blob: file, type: "image/jpeg", quality: 0.9 }).catch(() => {
         throw new Error(`Couldn't convert ${file.name} to JPEG.`);
     });
@@ -28,12 +30,39 @@ function renamed(name: string, type: string) {
     return `${name.replace(/\.[^.]*$/, "")}.${extension}`;
 }
 
-/** Shrinks a photo in the browser. Anything it can't make smaller is returned as is. */
+/** Reads the camera info, which has to come from the original: shrinking drops the EXIF. */
+async function readCamera(file: File) {
+    if (!file.type.startsWith("image/") && !isHeic(file)) return undefined;
+    // Only loaded when needed, like the HEIC converter.
+    const { default: exifr } = await import("exifr");
+    const tags: unknown = await exifr
+        .parse(file, EXIF_OPTIONS)
+        .catch(() => undefined); // No EXIF, or a format exifr can't read.
+    return toCamera(tags);
+}
+
+// These can't contain photo metadata.
+const NO_METADATA = ["image/gif", "image/svg+xml", "image/bmp", "image/x-icon", "image/vnd.microsoft.icon"];
+
+/**
+ * Shrinks a photo in the browser. The result never has metadata (like GPS coordinates):
+ * drawing it again drops that, and a JPEG that's already small gets it cut out instead.
+ */
 async function shrinkImage(file: File) {
     // PNG and WebP can have transparency, which JPEG would turn black.
     const type = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+    if (!file.type.startsWith("image/") || NO_METADATA.includes(file.type)) return file;
 
+    const redrawn = await redraw(file, type);
+    if (file.type === "image/jpeg" && (!redrawn || redrawn.size >= file.size)) {
+        return new File([stripJpeg(new Uint8Array(await file.arrayBuffer()))], file.name, { type });
+    }
+    if (!redrawn) throw new Error(`Couldn't remove the metadata from ${file.name}, so it wasn't uploaded.`);
+    return new File([redrawn], renamed(file.name, redrawn.type), { type: redrawn.type });
+}
+
+/** Draws a photo again at the size the site needs. Null if the browser can't. */
+async function redraw(file: File, type: string) {
     try {
         const bitmap = await createImageBitmap(file);
         const scale = Math.min(1, MAX_IMAGE_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -41,16 +70,14 @@ async function shrinkImage(file: File) {
         canvas.width = Math.round(bitmap.width * scale);
         canvas.height = Math.round(bitmap.height * scale);
         const context = canvas.getContext("2d");
-        if (!context) return file;
+        if (!context) return null;
         context.imageSmoothingQuality = "high";
         context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
         bitmap.close();
 
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, SHRINK_QUALITY));
-        if (!blob || blob.size >= file.size) return file;
-        return new File([blob], renamed(file.name, blob.type), { type: blob.type });
+        return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, SHRINK_QUALITY));
     } catch {
-        return file; // The browser can't decode it, so upload the original.
+        return null; // The browser can't decode it.
     }
 }
 
@@ -84,12 +111,15 @@ async function uploadFiles(
 ): Promise<Uploaded[]> {
     // One at a time, since decoding several large photos at once uses a lot of memory.
     const files: File[] = [];
+    const cameras: (Camera | undefined)[] = [];
     for (const [index, file] of selected.entries()) {
         onProgress?.(`Preparing ${index + 1} / ${selected.length}...`);
+        cameras.push(await readCamera(file));
         files.push(await shrinkImage(isHeic(file) ? await heicToJpeg(file) : file));
     }
 
-    return uploadOriginalFiles(files, prefix, onProgress);
+    const uploaded = await uploadOriginalFiles(files, prefix, onProgress);
+    return uploaded.map((upload, index) => ({ ...upload, camera: cameras[index] }));
 }
 
 export async function uploadOriginalFiles(

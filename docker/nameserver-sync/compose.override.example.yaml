@@ -1,0 +1,11 @@
+# Only for DNS servers with a self-signed HTTPS certificate. Copy this to compose.override.yaml,
+# which Compose loads by itself, and save each server's certificate:
+#   openssl s_client -connect 10.0.0.2:53443 </dev/null | openssl x509 >> certs.pem
+# The URL in .env has to use the name in the certificate (CN), not the IP address. Run this again
+# with a new certs.pem when a certificate changes.
+services:
+  nameserver-sync:
+    volumes:
+      - ./certs.pem:/certs.pem:ro
+    extra_hosts:
+      - "ns1.example.com:10.0.0.2"

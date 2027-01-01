@@ -1,5 +1,7 @@
 ---
 import { api } from "../../../convex/_generated/api";
+import { ChevronDown, ExternalLink, Pencil, Trash } from "@lucide/astro";
+import PageHeader from "../../components/admin/PageHeader.astro";
 import Admin from "../../layouts/Admin.astro";
 import { convex } from "../../lib/convex";
 import { missingS3Env } from "../../lib/admin/s3";
@@ -42,43 +44,60 @@ const field = (name: "title" | "description" | "date" | "url") =>
 ---
 
 <Admin title="Slides" error={error}>
-    <h1 class="admin-title">Slides</h1>
-    <p class="admin-hint mt-2">Published slides appear under <a class="underline" href="/en/contributions/#slides">Contributions → Slides</a>.</p>
-    <form method="post" class="admin-card mt-6 flex flex-col gap-4 p-4">
-        <h2 class="text-xl">{slide ? "Edit slides" : "New slides"}</h2>
-        <label class="admin-label">Title
-            <input name="title" class="admin-input" required value={field("title")} />
-        </label>
-        <label class="admin-label">Description (optional)
-            <textarea name="description" class="admin-input" rows="2">{field("description")}</textarea>
-        </label>
-        <label class="admin-label">Date
-            <input name="date" type="date" class="admin-input" required value={field("date") ?? new Date().toISOString().slice(0, 10)} />
-        </label>
-        {missingS3Env.length > 0 ? (
-            <p class="admin-hint">Direct uploads require S3 configuration. You can still paste a public URL.</p>
-        ) : (
-            <label class="admin-label">Upload a PPTX or PDF, or paste a link below
-                <input type="file" id="slide-file" accept=".pptx,.ppt,.pdf" class="admin-input" />
-                <span id="slide-status" class="admin-hint" role="status">Choosing a file uploads it immediately and fills in the public URL.</span>
+    <PageHeader title="Slides">
+        Published slides appear under <a class="underline" href="/en/contributions/#slides">Contributions → Slides</a>.
+    </PageHeader>
+    <details class="admin-fold" open={Boolean(slide || form)}>
+        <summary>
+            <span class="font-bold">{slide ? "Edit slides" : "Add slides"}</span>
+            <ChevronDown class="admin-fold-arrow" aria-hidden="true" />
+        </summary>
+        <form method="post" class="flex flex-col gap-4">
+            <label class="admin-label">Title
+                <input name="title" class="admin-input" required value={field("title")} />
             </label>
-        )}
-        <label class="admin-label">Public URL
-            <input name="url" id="slide-url" type="url" required class="admin-input" value={field("url")} />
-        </label>
-        <div class="flex items-center gap-4">
-            <button id="slide-submit" class="admin-btn admin-btn-primary" type="submit">{slide ? "Save changes" : "Publish slides"}</button>
-            {slide && <a href={here}>Cancel</a>}
-        </div>
-    </form>
-    <ul class="mt-6 flex flex-col gap-3">
+            <label class="admin-label">Description (optional)
+                <textarea name="description" class="admin-input" rows="2">{field("description")}</textarea>
+            </label>
+            <label class="admin-label">Date
+                <input name="date" type="date" class="admin-input" required value={field("date") ?? new Date().toISOString().slice(0, 10)} />
+            </label>
+            {missingS3Env.length > 0 ? (
+                <p class="admin-hint">Direct uploads require S3 configuration. You can still paste a public URL.</p>
+            ) : (
+                <label class="admin-label">Upload a PPTX or PDF, or paste a link below
+                    <input type="file" id="slide-file" accept=".pptx,.ppt,.pdf" class="admin-input" />
+                    <span id="slide-status" class="admin-hint" role="status">Choosing a file uploads it immediately and fills in the public URL.</span>
+                </label>
+            )}
+            <label class="admin-label">Public URL
+                <input name="url" id="slide-url" type="url" required class="admin-input" value={field("url")} />
+            </label>
+            <div class="flex items-center gap-2">
+                <button id="slide-submit" class="admin-btn admin-btn-primary" type="submit">{slide ? "Save changes" : "Publish slides"}</button>
+                {slide && <a href={here} class="admin-btn">Cancel</a>}
+            </div>
+        </form>
+    </details>
+    <ul class="admin-list mt-4">
+        {slides.length === 0 && <li class="admin-hint p-4">Nothing here yet.</li>}
         {slides.map((item) => (
-            <li class="admin-card flex flex-wrap items-center gap-4 p-4">
-                <a class="mr-auto break-all underline" href={item.url}>{item.title} · {item.date}</a>
-                <a class="admin-btn" href={`${here}?edit=${item._id}`}>Edit</a>
-                <form method="post" action={here} onsubmit="return confirm('Remove these slides? The uploaded file will stay in place.')">
+            <li class="admin-row">
+                <div class="min-w-0 flex-1">
+                    <p class="font-medium wrap-anywhere">{item.title}</p>
+                    <p class="admin-hint">{item.date}</p>
+                </div>
+                <a class="admin-btn px-2" href={item.url} target="_blank" rel="noopener" title="Open" aria-label={`Open ${item.title}`}>
+                    <ExternalLink class="size-4" aria-hidden="true" />
+                </a>
+                <a class="admin-btn px-2" href={`${here}?edit=${item._id}`} title="Edit" aria-label={`Edit ${item.title}`}>
+                    <Pencil class="size-4" aria-hidden="true" />
+                </a>
+                <form method="post" action={here} data-confirm="Remove these slides? The uploaded file will stay in place.">
                     <input type="hidden" name="id" value={item._id} />
-                    <button class="admin-btn" name="intent" value="remove">Remove</button>
+                    <button class="admin-btn admin-btn-danger px-2" name="intent" value="remove" title="Remove" aria-label={`Remove ${item.title}`}>
+                        <Trash class="size-4" aria-hidden="true" />
+                    </button>
                 </form>
             </li>
         ))}

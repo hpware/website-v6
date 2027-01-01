@@ -1,6 +1,7 @@
 ---
 import { Images, KeyRound, NotebookText, Plus } from "@lucide/astro";
 import { api } from "../../../convex/_generated/api";
+import PageHeader from "../../components/admin/PageHeader.astro";
 import StatusBadge from "../../components/admin/StatusBadge.astro";
 import Admin from "../../layouts/Admin.astro";
 import { convex } from "../../lib/convex";
@@ -45,51 +46,49 @@ const stats = [
 ---
 
 <Admin title="Dashboard">
-    <h1 class="admin-title mb-4">Dashboard</h1>
+    <PageHeader title="Dashboard">
+        <Fragment slot="actions">
+            <a href="/system-admin/photos/new" class="admin-btn">
+                <Plus class="size-4" aria-hidden="true" /> New photo pack
+            </a>
+            <a href="/system-admin/pages/new" class="admin-btn admin-btn-primary">
+                <Plus class="size-4" aria-hidden="true" /> New page
+            </a>
+        </Fragment>
+    </PageHeader>
 
     {
         passkeys.length === 0 && (
-            <a href="/system-admin/passkeys" class="admin-notice admin-notice-error mb-6 flex items-center gap-2">
+            <a href="/system-admin/passkeys" class="admin-notice admin-notice-error mb-4 flex items-center gap-2">
                 <KeyRound class="size-4 shrink-0" aria-hidden="true" />
                 You signed in with the password. Add a passkey so you can sign in with that instead.
             </a>
         )
     }
 
-    <div class="glance">
-        <div class="items">
-            {
-                stats.map((stat, index) => (
-                    <a href={stat.url} class="item" style={`--order: ${index}`}>
-                        <span>{stat.label}</span>
-                        <span class="i2">{stat.value}</span>
-                        <span class="detail">{stat.detail}</span>
-                    </a>
-                ))
-            }
-        </div>
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {
+            stats.map((stat) => (
+                <a href={stat.url} class="admin-card transition-colors hover:border-white/30">
+                    <span class="block text-sm text-[#a8a8a8]">{stat.label}</span>
+                    <span class="mt-1 block text-3xl font-bold tabular-nums">{stat.value}</span>
+                    <span class="admin-hint mt-1 block">{stat.detail}</span>
+                </a>
+            ))
+        }
     </div>
 
-    <div class="actions">
-        <a href="/system-admin/pages/new" class="admin-btn admin-btn-primary">
-            <Plus class="size-4" aria-hidden="true" /> New page
-        </a>
-        <a href="/system-admin/photos/new" class="admin-btn">
-            <Plus class="size-4" aria-hidden="true" /> New photo pack
-        </a>
-    </div>
-
-    <div class="panels">
-        <section class="admin-card">
-            <h2>
+    <div class="mt-8 grid items-start gap-6 lg:grid-cols-2">
+        <section class="min-w-0">
+            <h2 class="admin-heading flex items-center gap-2">
                 <NotebookText class="size-4" aria-hidden="true" /> Latest pages
             </h2>
-            <ul>
-                {pages.length === 0 && <li class="empty">No pages yet.</li>}
+            <ul class="admin-list mt-3">
+                {pages.length === 0 && <li class="admin-hint p-4">No pages yet.</li>}
                 {
                     pages.slice(0, 5).map((page) => (
                         <li>
-                            <a href={`/system-admin/pages/${page.slug}`} class="row">
+                            <a href={`/system-admin/pages/${page.slug}`} class="admin-row justify-between">
                                 <span class="truncate">{page.title}</span>
                                 <StatusBadge status={page.status} />
                             </a>
@@ -98,19 +97,19 @@ const stats = [
                 }
             </ul>
         </section>
-        <section class="admin-card">
-            <h2>
+        <section class="min-w-0">
+            <h2 class="admin-heading flex items-center gap-2">
                 <Images class="size-4" aria-hidden="true" /> Latest photo packs
             </h2>
-            <ul>
-                {galleries.length === 0 && <li class="empty">No photo packs yet.</li>}
+            <ul class="admin-list mt-3">
+                {galleries.length === 0 && <li class="admin-hint p-4">No photo packs yet.</li>}
                 {
                     galleries.slice(0, 5).map((gallery) => (
                         <li>
-                            <a href={`/system-admin/photos/${gallery.slug}`} class="row">
-                                <span class="truncate">
-                                    {gallery.name}
-                                    <span class="date">{formatDate(gallery.created_at)}</span>
+                            <a href={`/system-admin/photos/${gallery.slug}`} class="admin-row justify-between">
+                                <span class="min-w-0">
+                                    <span class="block truncate">{gallery.name}</span>
+                                    <span class="admin-hint block">{formatDate(gallery.created_at)}</span>
                                 </span>
                                 <StatusBadge status={gallery.status} />
                             </a>
@@ -121,177 +120,3 @@ const stats = [
         </section>
     </div>
 </Admin>
-
-<style>
-    .glance {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .items {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px;
-        align-items: center;
-        justify-content: center;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 20px;
-    }
-
-    .item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        min-width: 140px;
-        margin: 10px;
-        padding: 12px 16px;
-        color: inherit;
-        text-decoration: none;
-        background-color: #2b2b2b;
-        border: 1px solid #454545;
-        border-radius: 7px;
-        transition: background-color 150ms ease-in-out;
-    }
-
-    .item:hover {
-        background-color: #393939;
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        .item {
-            animation: arrive 280ms ease-out calc(var(--order) * 45ms) backwards;
-        }
-    }
-
-    @keyframes arrive {
-        from {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-    }
-
-    .item > span:first-child {
-        margin: 0;
-        font-size: 0.9em;
-        color: #cbcbcb;
-    }
-
-    .i2 {
-        font-size: 1.2em;
-        color: #75bfff;
-    }
-
-    .detail {
-        margin-top: 4px;
-        font-size: 0.65em;
-        color: #d8d8d8;
-        text-align: center;
-        opacity: 0.8;
-    }
-
-    .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        padding: 0 20px;
-    }
-
-    .panels {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 1.5rem;
-        max-width: 1200px;
-        margin: 2rem auto 0;
-        padding: 0 20px;
-    }
-
-    .admin-card h2 {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        margin: 0;
-        font-size: 1.1em;
-        font-weight: 700;
-    }
-
-    .admin-card ul {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        margin: 0.75rem 0 0;
-        padding: 0;
-        list-style: none;
-    }
-
-    .row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin: 0 -0.5rem;
-        padding: 0.375rem 0.5rem;
-        color: inherit;
-        text-decoration: none;
-        border-radius: 7px;
-    }
-
-    .row:hover {
-        background-color: rgba(255, 255, 255, 0.08);
-    }
-
-    .empty {
-        font-size: 0.85rem;
-        opacity: 0.6;
-    }
-
-    .date {
-        margin-left: 0.25rem;
-        font-size: 0.75rem;
-        opacity: 0.6;
-    }
-
-    @media (max-width: 800px) {
-        .items {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            align-items: stretch;
-            width: 100%;
-            padding: 0.5rem 0 1rem;
-        }
-
-        .item {
-            min-width: 0;
-            margin: 0;
-            padding: 0.75rem 0.5rem;
-            justify-content: flex-start;
-        }
-
-        .i2 {
-            font-size: 1.6rem;
-            line-height: 1.25;
-        }
-
-        .detail {
-            font-size: 0.75rem;
-            text-wrap: balance;
-            opacity: 1;
-        }
-
-        .actions, .panels {
-            padding: 0;
-        }
-
-        .actions a {
-            flex: 1;
-            min-height: 44px;
-        }
-
-        .panels {
-            gap: 1rem;
-            margin-top: 1rem;
-        }
-    }
-</style>

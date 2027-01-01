@@ -19,7 +19,7 @@ export function prefersMarkdown(accept: string | null): boolean {
     return markdown > html;
 }
 
-function htmlToMarkdown(html: string): string {
+export function htmlToMarkdown(html: string): string {
     const converter = new TurndownService({
         headingStyle: "atx",
         codeBlockStyle: "fenced",

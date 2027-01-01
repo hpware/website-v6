@@ -1,6 +1,18 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+// A photo's camera info, read from its EXIF when uploading (see src/lib/camera.ts).
+export const cameraValidator = v.object({
+  make: v.optional(v.string()),
+  model: v.optional(v.string()),
+  focal_length: v.optional(v.number()), // mm, 35mm-equivalent when the camera records it
+  f_number: v.optional(v.number()),
+  exposure_time: v.optional(v.number()), // seconds
+  iso: v.optional(v.number()),
+  lens: v.optional(v.string()),
+  taken_at: v.optional(v.string()), // YYYY-MM-DD HH:MM, in the camera's time zone
+});
+
 export const pcbFields = {
   title: v.string(),
   description: v.string(),
@@ -14,6 +26,22 @@ export const slideFields = {
   date: v.string(), // YYYY-MM-DD
   url: v.string(),
 };
+
+// Matches NameserverInfo in src/lib/technitium.ts.
+export const nameserverInfo = v.object({
+  version: v.string(),
+  upSince: v.string(),
+  stats: v.object({
+    totalQueries: v.number(),
+    totalRefused: v.number(),
+    totalServerFailure: v.number(),
+    totalClients: v.number(),
+    zones: v.number(),
+    cachedEntries: v.number(),
+  }),
+  hours: v.array(v.object({ time: v.string(), total: v.number(), blocked: v.number() })),
+  asns: v.optional(v.array(v.object({ asn: v.number(), name: v.string(), queries: v.number() }))),
+});
 
 export default defineSchema({
   pcbs: defineTable(pcbFields),
@@ -80,6 +108,7 @@ export default defineSchema({
     name: v.string(),
     description: v.optional(v.string()),
     image_url: v.string(),
+    camera: v.optional(cameraValidator),
     sort_order: v.number(),
     created_at: v.union(v.number(), v.string()), // Can be number (new) or string (legacy from PostgreSQL)
   })
@@ -142,6 +171,13 @@ export default defineSchema({
   })
     .index("by_platform_handle_status", ["platform", "handle", "status"])
     .index("by_platform_status", ["platform", "status"]),
+
+  // DNS servers shown at /data/nameservers/ (see convex/nameservers.ts). One row per server.
+  nameservers: defineTable({
+    name: v.string(),
+    info: nameserverInfo,
+    synced_at: v.number(),
+  }).index("by_name", ["name"]),
 
   todos: defineTable({
     title: v.string(),

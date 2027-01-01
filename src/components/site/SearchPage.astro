@@ -1,10 +1,7 @@
 ---
-import { api } from "../../../convex/_generated/api";
 import { createTranslator, localizedPath, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
-import { contributionGroups } from "../../lib/contributions";
-import { postPath, publishedPosts } from "../../lib/posts";
-import { tryConvex } from "../../lib/tryConvex";
+import { searchGroups } from "../../lib/search";
 import FilterList from "../FilterList.astro";
 
 interface Props {
@@ -13,53 +10,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
-const [posts, packs, pages, contributions] = await Promise.all([
-    publishedPosts(),
-    tryConvex((convex) => convex.query(api.galleries.listPublishedWithImages, {})),
-    tryConvex((convex) => convex.query(api.pages.listPublished, {})),
-    contributionGroups(T),
-]);
-
-const groups = [
-    {
-        id: "posts",
-        title: T("貼文"),
-        items: posts.map((post) => ({
-            title: post.data.title,
-            href: postPath(post),
-            text: `${post.data.description} ${post.body}`,
-        })),
-    },
-    {
-        id: "photos",
-        title: T("圖片包"),
-        items: (packs ?? [])
-            .filter((pack) => pack.images.length > 0)
-            .map((pack) => ({
-                title: pack.name,
-                href: `/photos/${encodeURIComponent(pack.slug)}/`,
-                text: pack.description ?? "",
-            })),
-    },
-    {
-        id: "pages",
-        title: T("網頁"),
-        items: (pages ?? []).map((page) => ({
-            title: page.title,
-            href: `/pages/${page.slug}/`,
-            text: page.markdown_content,
-        })),
-    },
-    ...contributions.map((group) => ({
-        id: group.id,
-        title: group.title,
-        items: group.items.map((item) => ({
-            title: item.title,
-            href: `/contributions/#${item.id}`,
-            text: `${item.description} ${item.note}`,
-        })),
-    })),
-].filter((group) => group.items.length > 0);
+const groups = await searchGroups(locale);
 
 const filters = [
     {
@@ -76,7 +27,7 @@ const filters = [
     title={T("搜尋")}
     description={T("搜尋整個網站")}
 >
-    <div class="mx-auto max-w-3xl">
+    <div class="mx-auto max-w-4xl">
         <h1 class="text-3xl font-bold">{T("搜尋")}</h1>
         <FilterList searchLabel={T("搜尋整個網站")} emptyMessage={T("找不到東西。")} filters={filters}>
             {
@@ -89,11 +40,11 @@ const filters = [
                                     data-item
                                     data-type={group.id}
                                     data-search={`${group.title} ${item.title} ${item.text}`}
-                                    class="border-b border-foreground/15 py-3 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
+                                    class="border-b border-foreground/15 [&:nth-last-child(1_of_:not([hidden]))]:border-b-0"
                                 >
                                     <a
                                         href={localizedPath(locale, item.href)}
-                                        class="transition-colors duration-300 wrap-anywhere hover:text-primary"
+                                        class="block py-3 transition-colors duration-300 wrap-anywhere hover:text-primary"
                                     >
                                         {item.title}
                                     </a>

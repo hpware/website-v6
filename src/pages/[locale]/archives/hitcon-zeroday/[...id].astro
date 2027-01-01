@@ -1,0 +1,108 @@
+---
+import { ArrowLeft, ArrowUpRight } from "@lucide/astro";
+import Layout from "../../../../layouts/Default.astro";
+import { locales, type Locale } from "../../../../i18n";
+import { reports, archivePath } from "../../../../lib/zeroDay";
+
+export const prerender = true;
+
+interface Props {
+    locale: Locale;
+    report?: (typeof reports)[number];
+}
+
+export function getStaticPaths() {
+    return locales.flatMap(locale => [
+        { params: { locale, id: undefined }, props: { locale } },
+        ...reports.map(report => ({
+            params: { locale, id: report.id },
+            props: { locale, report },
+        })),
+    ]);
+}
+
+const { locale, report } = Astro.props;
+const en = locale === "en";
+const root = `/${locale}${archivePath}`;
+const profile = "https://zeroday.hitcon.org/user/hw49/vulnerability";
+const heading = en ? "HITCON ZeroDay archive" : "HITCON ZeroDay 通報存檔";
+const english = new Map([
+    ["低", "Low"], ["中", "Medium"], ["高", "High"], ["嚴重", "Critical"],
+    ["公開", "Disclosed"], ["審核未通過", "Rejected"],
+    ["新提交", "Submitted"], ["審核完成", "Review complete"], ["修補中", "Fix in progress"],
+    ["複測申請中", "Retest requested"], ["確認已修補", "Fix verified"], ["已修補", "Fixed"],
+    ["未修補完成", "Fix incomplete"], ["通報未回應", "No response"],
+]);
+const label = (value: string) => en ? english.get(value) ?? value : value;
+const titleFor = (item: (typeof reports)[number]) =>
+    item.status === "公開" ? item.title : (en ? "Confidential submission" : "保密通報");
+const description = en ? "My public report listings from HITCON ZeroDay." : "我在 HITCON ZeroDay 的公開通報紀錄。";
+---
+<Layout
+    locale={locale}
+    translationPath={archivePath + (report ? report.id + "/" : "")}
+    title={report ? `${report.id} · ${titleFor(report)}` : heading}
+    description={report ? titleFor(report) : description}
+>
+    <div class="mx-auto max-w-3xl pb-16">
+        {report ? (
+            <article>
+                <a class="inline-flex items-center gap-1.5 text-sm underline underline-offset-4" href={root}>
+                    <ArrowLeft class="size-4 shrink-0" aria-hidden="true" />
+                    {heading}
+                </a>
+                <p class="mt-10 font-mono text-sm text-muted-foreground">{report.id}</p>
+                <h1 lang={report.status === "公開" ? "zh-TW" : locale} class="mt-2 text-3xl font-bold leading-snug">{titleFor(report)}</h1>
+                <dl class="my-8 divide-y border-y">
+                    <div><dt>{en ? "Reporter" : "通報者"}</dt><dd><a class="underline" href={profile}>hw49</a></dd></div>
+                    <div><dt>{en ? "Last update" : "最後更新"}</dt><dd><time>{report.date}</time></dd></div>
+                    {report.status === "公開" && report.vendor && <div><dt>{en ? "Vendor" : "單位"}</dt><dd lang="zh-TW">{report.vendor}</dd></div>}
+                    <div><dt>{en ? "Risk" : "風險"}</dt><dd>{label(report.risk)}</dd></div>
+                    <div><dt>{en ? "Status" : "狀態"}</dt><dd>{label(report.status)}</dd></div>
+                </dl>
+                {report.history.length > 0 && (
+                    <section class="mb-8">
+                        <h2 class="mb-5 text-xl font-semibold">{en ? "Report history" : "處理歷程"}</h2>
+                        <ol class="ml-1 border-l">
+                            {report.history.map(event => (
+                                <li class="relative flex flex-col gap-1 pb-4 pl-5 last:pb-0 sm:flex-row sm:gap-6">
+                                    <span aria-hidden="true" class="absolute -left-1 top-2 size-2 rounded-full bg-current"></span>
+                                    <time datetime={event.at} class="font-mono text-sm leading-6 text-muted-foreground">{event.at.replace("T", " ")}</time>
+                                    <span>{label(event.status)}</span>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                )}
+                <a class="inline-flex items-center gap-1 font-medium underline underline-offset-4" href={`https://zeroday.hitcon.org/vulnerability/${report.id}`}>
+                    {en ? "View original on HITCON ZeroDay" : "查看 HITCON ZeroDay 原始通報"}
+                    <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" />
+                </a>
+            </article>
+        ) : (
+            <>
+                <h1 class="text-3xl font-bold">{heading}</h1>
+                <p class="mt-2 text-sm text-muted-foreground">{description} <a class="inline-flex items-center gap-0.5 align-middle underline" href={profile}>hw49 <ArrowUpRight class="size-4 shrink-0" aria-hidden="true" /></a></p>
+                <ul class="mt-8 divide-y border-y">
+                    {reports.map(item => (
+                        <li>
+                            <a class="group block py-5" href={root + item.id + "/"}>
+                                <div class="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                                    <span class="font-mono">{item.id}</span>
+                                    <time>{item.date}</time>
+                                    <span>{label(item.risk)} · {label(item.status)}</span>
+                                </div>
+                                <p lang={item.status === "公開" ? "zh-TW" : locale} class="mt-1 font-medium group-hover:underline">{titleFor(item)}</p>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </>
+        )}
+    </div>
+</Layout>
+
+<style>
+    dl div { display: grid; grid-template-columns: 7rem 1fr; padding-block: 0.85rem; }
+    dt { color: var(--muted-foreground); }
+</style>

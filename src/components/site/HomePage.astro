@@ -1,13 +1,19 @@
 ---
 import AchievementsTimeline from "../AchievementsTimeline.astro";
+import DiscordStatus from "../DiscordStatus.astro";
 import HomeActivity from "../HomeActivity.astro";
-import LatestCards from "../LatestCards.astro";
+import LatestPhotos from "../LatestPhotos.astro";
+import PostCard from "../PostCard.astro";
+import ProjectSummary from "../ProjectSummary.astro";
 import Layout from "../../layouts/Default.astro";
-import { createTranslator, type Locale } from "../../i18n";
-import { CheckIcon, CopyIcon } from "@lucide/astro";
+import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import { ArrowRight, CheckIcon, CopyIcon } from "@lucide/astro";
 import { preciseAge } from "../../lib/age";
+import { postLocale } from "../../lib/postLocale";
+import { publishedPosts } from "../../lib/posts";
+import { latestProjects } from "../../lib/projects";
 import { Image } from "astro:assets";
-import ProfilePicture from "../../assets/pfp.jpg";
+import type { ImageMetadata } from "astro";
 import Socials from "../Socials.tsx";
 
 interface Props {
@@ -16,25 +22,34 @@ interface Props {
 
 const { locale } = Astro.props;
 const T = createTranslator(locale);
+const pictures = Object.entries(import.meta.glob<ImageMetadata>(
+    "../../assets/pfp/*.{jpg,jpeg,png,webp,avif}",
+    { eager: true, import: "default" },
+)).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }));
 const age = preciseAge();
 // Each wheel is 0-9 plus a second 0, so 9 → 0 can keep rolling forward.
 const wheelDigits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
 const wheelOffset = (position: number | string) =>
     `translateY(calc(-100% * ${position} / ${wheelDigits.length}))`;
+
+const posts = await publishedPosts();
 ---
 
 <Layout locale={locale} translationPath="/" title={T("Howard Wu 的專案與部落格")}>
-    <section class="font-sans">
-        <div class="mx-auto flex w-full max-w-5xl flex-col-reverse gap-10 px-2 py-16 text-left sm:px-10 md:flex-row md:items-center md:justify-between">
-            <div>
-                <h1 class="text-3xl leading-[1.1] font-bold sm:text-4xl md:text-5xl">
-                    {T("嗨！")}
+    {/* Fills the first screen (below the 5rem the layout keeps free for the navbar), the rest shows up after scrolling. */}
+    <div data-first-screen class="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-4xl flex-col justify-center">
+        <section class="flex flex-col-reverse gap-8 pt-4 pb-8 md:flex-row md:items-center md:gap-10 md:pb-10">
+            <div class="@container min-w-0 md:flex-1">
+                {/* Both languages move to a second line at the same width, so switching doesn't shift the page. */}
+                <h1 data-rise style="--i: 0" class="text-4xl leading-[1.1] font-bold md:text-5xl">
+                    {T("你好! 我是")}{" "}
+                    <span class="whitespace-nowrap underline decoration-2 underline-offset-8 @max-[19.7rem]:block md:@max-[26.2rem]:block">{T("元皓")}</span>
                 </h1>
-                <p class="mt-6 text-xl leading-tight text-muted-foreground sm:text-2xl md:text-3xl">
-                    {T("這是元皓的網站！")}
+                <p data-rise style="--i: 1" class="mt-5 flex items-center text-xl leading-snug text-balance text-muted-foreground @max-[18.8rem]:min-h-[2lh] sm:text-2xl sm:@max-[22.6rem]:min-h-[2lh]">
+                    {T("最近在狂壓 LLM 與 Vibe 東西")}
                 </p>
-                <p class="mt-4 text-base text-muted-foreground sm:text-lg">
-                    <span class="sr-only">{age}</span>
+                <p data-rise style="--i: 2" class="mt-3 text-base text-muted-foreground">
+                    <span class="sr-only" data-age-text>{age}</span>
                     <span class="tabular-nums select-none" aria-hidden="true" data-age>
                         {age.split("").map((char) =>
                             char === "." ? (
@@ -57,11 +72,11 @@ const wheelOffset = (position: number | string) =>
                     </span>{" "}
                     {T("歲")}
                     {Number(age) >= 18 ? ` (${T("怎麼18了")})` : ""}
-                    {" · "}
-                    {T("五專生")}
+                    <span class="@max-[26rem]:hidden">{" · "}</span>
+                    <span class="@max-[26rem]:block">{T("五專生")}</span>
                 </p>
 
-                <div class="mt-8 flex w-fit max-w-full items-center gap-3 rounded-lg border border-foreground/15 px-4 py-2.5 sm:gap-4 sm:px-5">
+                <div data-rise style="--i: 3" class="mt-6 flex w-fit max-w-full items-center gap-1 rounded-lg border border-foreground/15 py-1 pr-1 pl-4 sm:gap-2 sm:pl-5">
                     <code
                         class="overflow-x-auto font-mono text-sm tracking-wide sm:text-base"
                         data-ssh-command
@@ -70,7 +85,7 @@ const wheelOffset = (position: number | string) =>
                     </code>
                     <button
                         type="button"
-                        class="shrink-0 rounded-md p-1.5 transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none"
+                        class="grid size-11 shrink-0 place-items-center rounded-md transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-foreground/50 focus-visible:outline-none"
                         aria-label={T("複製指令")}
                         data-ssh-copy
                     >
@@ -86,36 +101,120 @@ const wheelOffset = (position: number | string) =>
                         />
                     </button>
                 </div>
-                <Socials />
+                <div data-rise style="--i: 4" class="-mx-2"><Socials /></div>
             </div>
 
-            <Image
-                src={ProfilePicture}
-                width={288}
-                height={288}
-                densities={[1, 2]}
-                format="webp"
-                quality="mid"
-                alt={T("Howard 的大頭貼")}
-                draggable="false"
-                loading="eager"
-                class="size-32 shrink-0 rounded-full object-cover sm:size-40 md:size-72"
-            />
+            <div data-rise style="--i: 1" class="relative z-10">
+                <DiscordStatus locale={locale}>
+                    <button
+                        type="button"
+                        data-profile-pictures
+                        class="relative isolate block size-32 shrink-0 overflow-hidden rounded-full bg-foreground/5 enabled:cursor-pointer sm:size-40 md:size-72"
+                        aria-label={pictures.length > 1 ? T("下一張大頭貼") : T("Howard 的大頭貼")}
+                        disabled={pictures.length < 2}
+                    >
+                        {pictures.map(([, picture], index) => (
+                            <Image
+                                src={picture}
+                                widths={[160, 320, 576]}
+                                sizes="(min-width: 48rem) 18rem, 10rem"
+                                format="webp"
+                                quality="mid"
+                                alt={T("Howard 的大頭貼")}
+                                draggable="false"
+                                loading={index === 0 ? "eager" : "lazy"}
+                                hidden={index !== 0}
+                                class="absolute inset-0 size-full object-cover"
+                            />
+                        ))}
+                        {pictures.length > 1 && (
+                            <span class="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-1.5 bg-linear-to-t from-black/40 to-transparent pt-6 pb-2 md:pt-8 md:pb-4" aria-hidden="true">
+                                {pictures.map((_, index) => (
+                                    <span
+                                        data-picture-dot
+                                        data-active={index === 0 ? "" : undefined}
+                                        class="size-1.5 rounded-full bg-white/55 shadow-sm shadow-black/30 motion-safe:transition-[width,background-color] motion-safe:duration-300 data-active:w-4 data-active:bg-white"
+                                    ></span>
+                                ))}
+                            </span>
+                        )}
+                    </button>
+                </DiscordStatus>
+            </div>
+            {pictures.length > 1 && (
+                <span class="sr-only" role="status" data-picture-status={T("Howard 的大頭貼")}></span>
+            )}
+        </section>
+
+        <div class="flex flex-wrap gap-x-3 *:mb-3 [reading-flow:flex-visual] sm:gap-x-4 sm:*:mb-4">
+            <HomeActivity server:defer locale={locale}>
+                {/* Holds the space of the cards, so the page doesn't jump when the numbers arrive. */}
+                <Fragment slot="fallback">
+                    {[1, 2, 3].map(() => (
+                        <div class="-order-2 h-36 min-w-32 flex-1 rounded-2xl border border-foreground/10 bg-foreground/5" aria-hidden="true"></div>
+                    ))}
+                </Fragment>
+            </HomeActivity>
+            <ProjectSummary locale={locale} />
         </div>
-    </section>
+    </div>
 
-    <LatestCards locale={locale} />
+    <div class="mx-auto flex w-full max-w-4xl flex-col *:mb-3 sm:*:mb-4">
+        <section id="recent-posts" data-rise style="--i: 5" class="mt-8 w-full">
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <h2 class="text-2xl font-bold">{T("近期文章")}</h2>
+                <a
+                    href={localizedPath(locale, "/blog/")}
+                    class="group flex min-h-11 shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    {T("查看全部")}
+                    <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </a>
+            </div>
+            <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
+                {posts.slice(0, 5).map((post) => (
+                    <li><PostCard locale={locale} post={post} /></li>
+                ))}
+            </ul>
+        </section>
 
-    <HomeActivity server:defer locale={locale}>
-        <!-- Holds the space, so the page doesn't jump when the graphs arrive. -->
-        <div slot="fallback" class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-2 sm:px-10">
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
-            <div class="h-56 rounded-2xl bg-foreground/5"></div>
-        </div>
-    </HomeActivity>
+        <LatestPhotos server:defer locale={locale}>
+            <LatestPhotos slot="fallback" locale={locale} waiting />
+        </LatestPhotos>
 
-    <section class="mx-auto w-full max-w-2xl px-4 pt-20 pb-24 md:max-w-5xl md:px-10">
-        <h2 class="mb-10 text-center text-3xl font-bold">{T("成就")}</h2>
+        <section id="latest-projects" data-rise style="--i: 6" class="@container mt-8 w-full">
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <h2 class="text-2xl font-bold">{T("近期專案")}</h2>
+                <a
+                    href={localizedPath(locale, "/projects/")}
+                    class="group flex min-h-11 min-w-11 shrink-0 items-center justify-end gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    <span class="@max-[16rem]:sr-only">{T("查看全部")}</span>
+                    <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </a>
+            </div>
+            <ul class="flex flex-col divide-y divide-foreground/10 border-y border-foreground/10">
+                {latestProjects.map(({ slug, title, description }) => (
+                    <li>
+                        <a
+                            href={localizedPath(locale, `/project/${slug}/`)}
+                            class="group -mx-3 block rounded-lg px-3 py-4 transition-[background-color,scale] duration-200 ease-out hover:bg-foreground/5 active:scale-[0.99] motion-reduce:transition-none"
+                        >
+                            <span lang={postLocale(title)} class="block text-lg leading-snug font-medium wrap-anywhere transition-colors duration-200 group-hover:text-primary">
+                                {title}
+                            </span>
+                            <span lang={postLocale(description)} class="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+                                {description}
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    </div>
+
+    <section id="achievements" class="mx-auto w-full max-w-4xl pt-8 pb-20">
+        <h2 class="mb-6 text-2xl font-bold">{T("成就")}</h2>
         <AchievementsTimeline />
     </section>
 </Layout>
@@ -130,46 +229,157 @@ const wheelOffset = (position: number | string) =>
 <script>
     import { preciseAge } from "../../lib/age";
 
-    const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
-
-    function rollTo(wheel: HTMLElement, position: number) {
-        wheel.style.transform = `translateY(calc(-100% * ${position} / 11))`;
-    }
-
-    for (const wheel of wheels) {
-        // After rolling 9 → the extra 0 at the bottom, jump back to the top 0 without animating.
-        wheel.addEventListener("transitionend", () => {
-            if (wheel.dataset.digit !== "0") return;
-            wheel.style.transition = "none";
-            rollTo(wheel, 0);
-            void wheel.offsetHeight;
-            wheel.style.transition = "";
+    // Carry the selected photo into the translated page before its transition starts.
+    document.addEventListener("astro:before-swap", (event) => {
+        if (!event.sourceElement?.matches("header a[hreflang]")) return;
+        const dots = [...document.querySelectorAll("[data-picture-dot]")];
+        const selected = dots.findIndex((dot) => dot.hasAttribute("data-active"));
+        const profile = event.newDocument.querySelector("[data-profile-pictures]");
+        if (!profile || selected <= 0) return;
+        profile.querySelectorAll("img").forEach((image, i) => {
+            image.hidden = i !== selected;
+            if (!image.hidden) image.loading = "eager";
         });
-    }
+        profile.querySelectorAll("[data-picture-dot]").forEach((dot, i) =>
+            dot.toggleAttribute("data-active", i === selected));
+    });
 
-    window.setInterval(() => {
-        const digits = preciseAge().replace(".", "");
-        wheels.forEach((wheel, index) => {
-            const digit = digits[index];
-            if (digit === undefined || digit === wheel.dataset.digit) return;
-            wheel.dataset.digit = digit;
-            rollTo(wheel, digit === "0" ? 10 : Number(digit));
+    // The activity cards open their calendar, one at a time. They arrive late
+    // (HomeActivity is a server island), so listen on the document.
+    document.addEventListener("click", (event) => {
+        const clicked = event.target instanceof Element && event.target.closest("[data-activity]");
+        if (!clicked) return;
+        // Hold the cards where they are, or centering would move them while the calendar opens.
+        const screen = document.querySelector<HTMLElement>("[data-first-screen]")!;
+        const intro = screen.firstElementChild!;
+        screen.style.paddingTop = `${intro.getBoundingClientRect().top - screen.getBoundingClientRect().top}px`;
+        screen.style.justifyContent = "start";
+        for (const card of document.querySelectorAll("[data-activity]")) {
+            const panel = document.getElementById(card.getAttribute("aria-controls")!)!;
+            const open = card === clicked && !panel.hasAttribute("data-open");
+            card.setAttribute("aria-expanded", String(open));
+            panel.toggleAttribute("data-open", open);
+            panel.inert = !open;
+            if (!open) {
+                if (card !== clicked) continue;
+                // Closed again: go back to centering.
+                Promise.all(panel.getAnimations().map((animation) => animation.finished))
+                    .then(() => {
+                        if (!document.querySelector("[data-activity][aria-expanded=true]")) screen.removeAttribute("style");
+                    }, () => {});
+                continue;
+            }
+            // Once it's open, make sure it's on screen.
+            Promise.all(panel.getAnimations().map((animation) => animation.finished))
+                .then(() => panel.scrollIntoView({ block: "nearest" }), () => {});
+        }
+    });
+
+    // The client router runs this script only once, so set the page up again on
+    // every page load (and stop the previous home page's timer).
+    let ageTimer: number | undefined;
+    let ageObserver: IntersectionObserver | undefined;
+    document.addEventListener("astro:page-load", () => {
+        window.clearInterval(ageTimer);
+        ageObserver?.disconnect();
+
+        const profile = document.querySelector<HTMLButtonElement>("[data-profile-pictures]");
+        if (profile && !profile.disabled) {
+            const pictures = profile.querySelectorAll("img");
+            const dots = profile.querySelectorAll("[data-picture-dot]");
+            const status = document.querySelector<HTMLElement>("[data-picture-status]")!;
+            const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+            let index = [...pictures].findIndex((picture) => !picture.hidden);
+            let current = pictures[index];
+            let fade: Animation | undefined;
+            profile.addEventListener("click", async () => {
+                index = (index + 1) % pictures.length;
+                const next = pictures[index];
+                next.loading = "eager";
+                try {
+                    await next.decode();
+                } catch {
+                    return; // Keep the current picture if the next one fails to load.
+                }
+                if (pictures[index] !== next || current === next || !profile.isConnected) return;
+
+                fade?.finish();
+                const previous = current;
+                current = next;
+                previous.style.zIndex = "";
+                next.style.zIndex = "1";
+                next.hidden = false;
+                dots.forEach((dot, i) => dot.toggleAttribute("data-active", i === index));
+                status.textContent = `${status.dataset.pictureStatus} ${index + 1} / ${pictures.length}`;
+
+                if (!reducedMotion.matches) {
+                    fade = next.animate(
+                        [{ opacity: 0, transform: "scale(1.045)" }, { opacity: 1, transform: "scale(1)" }],
+                        { duration: 400, easing: "ease-out" },
+                    );
+                    await fade.finished;
+                }
+                if (previous !== current) previous.hidden = true;
+            });
+        }
+
+        const wheels = [...document.querySelectorAll<HTMLElement>("[data-digit]")];
+        if (wheels.length === 0) return;
+
+        function rollTo(wheel: HTMLElement, position: number) {
+            wheel.style.transform = `translateY(calc(-100% * ${position} / 11))`;
+        }
+
+        for (const wheel of wheels) {
+            // After rolling 9 → the extra 0 at the bottom, jump back to the top 0 without animating.
+            wheel.addEventListener("transitionend", () => {
+                if (wheel.dataset.digit !== "0") return;
+                wheel.style.transition = "none";
+                rollTo(wheel, 0);
+                void wheel.offsetHeight;
+                wheel.style.transition = "";
+            });
+        }
+
+        const updateAge = () => {
+            const digits = preciseAge().replace(".", "");
+            wheels.forEach((wheel, index) => {
+                const digit = digits[index];
+                if (digit === undefined || digit === wheel.dataset.digit) return;
+                wheel.dataset.digit = digit;
+                rollTo(wheel, digit === "0" ? 10 : Number(digit));
+            });
+        };
+        // The page is prerendered, so its age is from the last build.
+        const ageText = document.querySelector("[data-age-text]");
+        if (ageText) ageText.textContent = preciseAge();
+        // Only counts while it is on screen.
+        ageObserver = new IntersectionObserver(([entry]) => {
+            window.clearInterval(ageTimer);
+            if (entry.isIntersecting) ageTimer = window.setInterval(updateAge, 100);
         });
-    }, 100);
+        ageObserver.observe(wheels[0]);
 
-    const copyButton = document.querySelector("[data-ssh-copy]");
-    const command = document.querySelector("[data-ssh-command]");
-    const copyIcon = document.querySelector("[data-copy-icon]");
-    const copiedIcon = document.querySelector("[data-copied-icon]");
+        const copyButton = document.querySelector("[data-ssh-copy]");
+        const command = document.querySelector("[data-ssh-command]");
+        const copyIcon = document.querySelector("[data-copy-icon]");
+        const copiedIcon = document.querySelector("[data-copied-icon]");
 
-    copyButton?.addEventListener("click", async () => {
-        if (!(command instanceof HTMLElement)) return;
-        await navigator.clipboard.writeText(command.textContent?.trim() ?? "");
-        copyIcon?.classList.add("hidden");
-        copiedIcon?.classList.remove("hidden");
-        window.setTimeout(() => {
-            copyIcon?.classList.remove("hidden");
-            copiedIcon?.classList.add("hidden");
-        }, 1500);
+        copyButton?.addEventListener("click", async () => {
+            if (!(command instanceof HTMLElement)) return;
+            try {
+                await navigator.clipboard.writeText(command.textContent?.trim() ?? "");
+            } catch {
+                // Clipboard permissions vary in mobile and embedded browsers.
+                getSelection()?.selectAllChildren(command);
+                return;
+            }
+            copyIcon?.classList.add("hidden");
+            copiedIcon?.classList.remove("hidden");
+            window.setTimeout(() => {
+                copyIcon?.classList.remove("hidden");
+                copiedIcon?.classList.add("hidden");
+            }, 1500);
+        });
     });
 </script>

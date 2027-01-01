@@ -2,6 +2,7 @@
 // requests; files go straight from the browser to the bucket, never through Vercel.
 import {
     DeleteObjectCommand,
+    GetObjectCommand,
     ListObjectsV2Command,
     PutObjectCommand,
     S3Client,
@@ -54,6 +55,38 @@ function s3() {
 export function publicUrl(key: string) {
     const base = (S3_PUBLIC_URL ?? "").replace(/\/+$/, "");
     return `${base}/${key.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+/** The reverse of publicUrl(). Undefined for files that aren't in the bucket. */
+export function keyOfPublicUrl(url: string) {
+    if (!S3_PUBLIC_URL) return undefined;
+    const base = publicUrl("");
+    return url.startsWith(base) ? decodeURIComponent(url.slice(base.length)) : undefined;
+}
+
+type ObjectHeaders = { contentType?: string; cacheControl?: string };
+
+export async function readObject(key: string): Promise<ObjectHeaders & { bytes: Uint8Array }> {
+    const object = await s3().send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: key }));
+    if (!object.Body) throw new Error("The file is empty.");
+    return {
+        bytes: await object.Body.transformToByteArray(),
+        contentType: object.ContentType,
+        cacheControl: object.CacheControl,
+    };
+}
+
+/** Overwrites a file, keeping its URL. */
+export async function replaceObject(key: string, bytes: Uint8Array, headers: ObjectHeaders) {
+    await s3().send(
+        new PutObjectCommand({
+            Bucket: S3_BUCKET,
+            Key: key,
+            Body: bytes,
+            ContentType: headers.contentType,
+            CacheControl: headers.cacheControl,
+        }),
+    );
 }
 
 /** "My Photo (1).JPG" → "my-photo-1.jpg", so keys stay URL friendly. */

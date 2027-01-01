@@ -1,13 +1,14 @@
 ---
-// Import the global.css file here so that it is included on
-// all pages through the use of the <BaseHead /> component.
-import "../styles/global.css";
+import initialPage from "./initialPage.js?raw";
+// Give static and server-rendered pages the same stylesheet URL so the router
+// doesn't need another copy of Tailwind before it can show an article.
+import globalStyles from "../styles/global.css?url";
 import type { CollectionEntry } from "astro:content";
 import { postLocale } from "../lib/postLocale";
 import { socials } from "../data/about.json";
 import FallbackImage from "../assets/pfp.jpg";
 import { SITE_NAME } from "../consts";
-import { Font } from "astro:assets";
+import latinFont from "../assets/fonts/huninn/latin.woff2?url";
 import { locales, localizedPath, type Locale } from "../i18n";
 
 interface Props {
@@ -38,7 +39,7 @@ const person = {
     name: "Howard Wu",
     alternateName: SITE_NAME,
     url: home,
-    sameAs: socials.map(({ url }) => url),
+    sameAs: socials.map(({ url }) => url).filter((url) => url.startsWith("https:")),
 };
 const author = article?.author && !/^howard( wu)?$/i.test(article.author)
     ? { "@type": "Person", name: article.author }
@@ -74,7 +75,7 @@ const page = {
 
 <!-- Global Metadata -->
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" href="/favicon.ico" />
 <link rel="sitemap" href="/sitemap.xml" />
@@ -85,19 +86,11 @@ const page = {
     href={new URL("rss.xml", Astro.site)}
 />
 <meta name="generator" content={Astro.generator} />
-<script is:inline>
-    (() => {
-        const theme =
-            localStorage.getItem("theme") ??
-            (window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light");
-        document.documentElement.classList.toggle("dark", theme === "dark");
-        document.documentElement.dataset.theme = theme;
-    })();
-</script>
+<script is:inline set:html={initialPage}></script>
 
-<Font cssVariable="--font-atkinson" />
+<!-- Only the small Latin file: preloading the Chinese one too delays the first paint. -->
+<link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href={globalStyles} />
 
 <!-- Canonical URL -->
 {translationPath === "/404/" ? <meta name="robots" content="noindex" /> : (

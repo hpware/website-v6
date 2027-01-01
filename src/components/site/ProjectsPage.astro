@@ -1,0 +1,47 @@
+---
+import Layout from "../../layouts/Default.astro";
+import FilterList from "../FilterList.astro";
+import PcbList from "../PcbList.astro";
+import ProjectGraph from "../ProjectGraph.astro";
+import { createTranslator, type Locale } from "../../i18n";
+import { allProjects, projectGroups } from "../../lib/projects";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const filters = [{
+    name: "status",
+    label: T("全部狀態"),
+    options: projectGroups.map((group) => ({ value: group.id, label: T(group.title) })),
+}];
+---
+
+<Layout
+    locale={locale}
+    translationPath="/projects/"
+    title={T("專案")}
+    description={T("Howard 做過的專案，包含舊版網站上的作品。")}
+>
+    <div class="mx-auto max-w-4xl pb-12">
+        <h1 class="flex items-baseline gap-3 text-3xl font-bold">
+            {T("專案")}{" "}
+            <span class="font-mono text-base font-normal text-muted-foreground">({allProjects.length})</span>
+        </h1>
+
+        <section id="catalog" aria-label={T("依狀態分類的專案")} class="scroll-mt-24">
+            <FilterList searchLabel={T("搜尋專案")} emptyMessage={T("找不到東西。")} filters={filters}>
+                <ProjectGraph locale={locale} />
+            </FilterList>
+        </section>
+
+        <section id="pcbs" class="mt-12 scroll-mt-24" aria-labelledby="pcbs-heading">
+            <h2 id="pcbs-heading" class="text-2xl font-bold">PCBs</h2>
+            <PcbList server:defer locale={locale}>
+                <PcbList slot="fallback" locale={locale} />
+            </PcbList>
+        </section>
+    </div>
+</Layout>

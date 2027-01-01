@@ -8,7 +8,7 @@ type Props = {
     locale: string;
 };
 
-// From no activity to the most: GitHub's own greens, and the tokens page's blues.
+// From no activity to the most: GitHub's own greens, the tokens page's blues, and Hackatime's orange.
 const COLORS = {
     green: [
         "bg-foreground/10",
@@ -23,6 +23,13 @@ const COLORS = {
         "bg-[#6da7ec] dark:bg-[#256abf]",
         "bg-[#2a78d6] dark:bg-[#3987e5]",
         "bg-[#184f95] dark:bg-[#86b6ef]",
+    ],
+    orange: [
+        "bg-foreground/10",
+        "bg-[#fcd3a8] dark:bg-[#5a2a0c]",
+        "bg-[#f7a55a] dark:bg-[#96450f]",
+        "bg-[#df7420] dark:bg-[#dd6b1c]",
+        "bg-[#9c4a0c] dark:bg-[#fdae6b]",
     ],
 };
 

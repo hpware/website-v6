@@ -1,20 +1,43 @@
 import { api } from "../../convex/_generated/api";
-import sections from "../data/contributions.json";
+import data from "../data/contributions.json";
 import type { Translator } from "../i18n";
 import { tryConvex } from "./tryConvex";
 
-interface Group {
+// Shape of the Contributions and Projects JSON files.
+interface ContributionLink {
+    label: string;
+    url: string;
+}
+
+export interface ContributionItem {
+    slug: string;
+    title: string;
+    description: string;
+    isUnmaintained?: boolean;
+    categories: string[];
+    links: ContributionLink[];
+}
+
+export interface ContributionSection {
     id: string;
     title: string;
-    description?: string;
+    description: string | null;
+    items: ContributionItem[];
+}
+
+/** A section as the contributions page shows it. */
+export interface ContributionGroup {
+    id: string;
+    title: string;
+    description?: string | null;
     /** Shown instead of the list when there is nothing in it. */
     emptyMessage?: string;
     items: {
         id: string;
         title: string;
         description: string;
-        note: string;
-        links: { label: string; url: string }[];
+        tags: string[];
+        links: ContributionLink[];
     }[];
 }
 
@@ -30,36 +53,19 @@ function slideLinks(T: Translator, url: string) {
     ];
 }
 
-/** Everything on the contributions page: contributions.json, then the PCBs and slides from the admin panel. */
-export async function contributionGroups(T: Translator): Promise<Group[]> {
-    const [boards, slides] = await Promise.all([
-        tryConvex((convex) => convex.query(api.pcbs.list, {})),
-        tryConvex((convex) => convex.query(api.slides.list, {})),
-    ]);
+/** Everything on the contributions page: contributions.json, then the slides from the admin panel. */
+export async function contributionGroups(T: Translator): Promise<ContributionGroup[]> {
+    const slides = await tryConvex((convex) => convex.query(api.slides.list, {}));
 
     return [
-        ...sections.map((section) => ({
+        ...(data as ContributionSection[]).map((section) => ({
             ...section,
             items: section.items.map((item, index) => ({
                 ...item,
                 id: `${section.id}-${index + 1}-${item.slug}`,
-                note: [
-                    ...item.categories,
-                    ...("isUnmaintained" in item && item.isUnmaintained ? [T("已停止維護")] : []),
-                ].join(" · "),
+                tags: [...item.categories, ...(item.isUnmaintained ? [T("已停止維護")] : [])],
             })),
         })),
-        {
-            id: "pcbs",
-            title: "PCBs",
-            emptyMessage: boards ? T("目前還沒有公開的印刷電路板設計。") : T("暫時無法載入電路板設計。"),
-            items: (boards ?? []).map((board) => ({
-                ...board,
-                id: `pcbs-${board._id}`,
-                note: board.host,
-                links: [{ label: T("查看檔案"), url: board.url }],
-            })),
-        },
         {
             id: "slides",
             title: T("簡報"),
@@ -67,7 +73,7 @@ export async function contributionGroups(T: Translator): Promise<Group[]> {
             items: (slides ?? []).map((slide) => ({
                 ...slide,
                 id: `slides-${slide._id}`,
-                note: slide.date,
+                tags: [slide.date],
                 links: slideLinks(T, slide.url),
             })),
         },

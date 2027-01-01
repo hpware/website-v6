@@ -1,0 +1,124 @@
+---
+// Howard's live Discord status as a ring around the slot, plus a card with his account on hover (or tap).
+// Read from Lanyard in the browser, because the page is prerendered.
+import { createTranslator, type Locale } from "../i18n";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const USER_ID = "918723093646684180";
+---
+
+<div
+    data-discord
+    data-online={T("上線中")}
+    data-idle={T("閒置")}
+    data-dnd={T("請勿打擾")}
+    data-offline={T("離線")}
+    data-user={USER_ID}
+    class="relative m-1.5 w-fit shrink-0 rounded-full"
+>
+    <slot />
+    <span data-discord-text class="sr-only">Discord</span>
+    {/* Beside the picture on phones, under it on larger screens. The padding keeps it open while the mouse moves over. */}
+    <a
+        href={`https://discord.com/users/${USER_ID}`}
+        data-discord-card
+        class="absolute top-1/2 left-full w-max max-w-[calc(100vw-12.5rem)] -translate-y-1/2 pl-4 sm:max-w-72 md:top-full md:left-1/2 md:-translate-x-1/2 md:translate-y-0 md:pt-3 md:pl-0"
+    >
+        <span class="block rounded-xl border border-foreground/15 bg-background px-4 py-2.5 text-sm shadow-lg">
+            <span data-discord-user class="block truncate font-medium">Discord</span>
+            <span class="flex items-center gap-2 text-muted-foreground">
+                <span class="size-2 shrink-0 rounded-full bg-(--status)" aria-hidden="true"></span>
+                <span data-discord-label class="truncate">Discord</span>
+            </span>
+            <span data-discord-activity class="block truncate text-muted-foreground empty:hidden"></span>
+        </span>
+    </a>
+</div>
+
+<style>
+    [data-discord] {
+        --status: color-mix(in srgb, var(--foreground) 20%, transparent);
+        outline: 3px solid var(--status);
+        outline-offset: 3px;
+        transition: outline-color 300ms;
+    }
+    [data-discord][data-status="online"] { --status: #23a55a; }
+    [data-discord][data-status="idle"] { --status: #f0b232; }
+    [data-discord][data-status="dnd"] { --status: #f23f43; }
+
+    [data-discord-card] {
+        visibility: hidden;
+        opacity: 0;
+        transition: opacity 200ms, visibility 200ms;
+    }
+    [data-discord]:has(:focus-visible) [data-discord-card] { visibility: visible; opacity: 1; }
+    @media (hover: hover) {
+        [data-discord]:hover [data-discord-card] { visibility: visible; opacity: 1; }
+    }
+    @media (hover: none) {
+        [data-discord]:focus-within [data-discord-card] { visibility: visible; opacity: 1; }
+    }
+</style>
+
+<script>
+    const CUSTOM_STATUS = 4;
+
+    interface Presence {
+        discord_user: { username: string };
+        discord_status: "online" | "idle" | "dnd" | "offline";
+        activities: { type: number; name: string; details?: string; state?: string }[];
+    }
+
+    // Kept between pages, so switching languages shows the last status right away.
+    let presence: Presence | undefined;
+    let timer: number | undefined;
+
+    const render = () => {
+        const root = document.querySelector<HTMLElement>("[data-discord]");
+        if (!root) return;
+        const show = (part: string, text: string) => {
+            root.querySelector(`[data-discord-${part}]`)!.textContent = text;
+        };
+
+        const status = presence?.discord_status;
+        const label = (status && root.dataset[status]) ?? "Discord";
+        const playing = presence?.activities.find(({ type }) => type !== CUSTOM_STATUS);
+        const activity = playing
+            ? [playing.name, playing.details].filter(Boolean).join(" · ")
+            : presence?.activities[0]?.state ?? "";
+        root.dataset.status = status ?? "";
+        show("user", presence ? `@${presence.discord_user.username}` : "Howard");
+        show("label", label);
+        show("activity", activity);
+        show("text", [...new Set(["Discord", label, activity])].filter(Boolean).join(" · "));
+    };
+
+    const update = async () => {
+        const user = document.querySelector<HTMLElement>("[data-discord]")?.dataset.user;
+        if (document.hidden || !user) return;
+        try {
+            const response = await fetch(`https://api.lanyard.rest/v1/users/${user}`, { signal: AbortSignal.timeout(8000) });
+            if (!response.ok) throw new Error(`Lanyard: ${response.status}`);
+            presence = ((await response.json()) as { data: Presence }).data;
+        } catch {
+            presence = undefined; // Show no status rather than an old one.
+        }
+        render();
+    };
+
+    // Color the ring before the new page shows, so it doesn't blink when switching languages.
+    document.addEventListener("astro:after-swap", render);
+    document.addEventListener("astro:page-load", () => {
+        window.clearInterval(timer);
+        if (!document.querySelector("[data-discord]")) return;
+        render();
+        update();
+        timer = window.setInterval(update, 30_000);
+    });
+    document.addEventListener("visibilitychange", update);
+</script>

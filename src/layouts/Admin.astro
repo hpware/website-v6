@@ -1,11 +1,11 @@
 ---
 import "../styles/global.css";
-import { Font } from "astro:assets";
+import latinFont from "../assets/fonts/huninn/latin.woff2?url";
 import {
     Ban,
     CircuitBoard,
     HardDrive,
-    House,
+    ExternalLink,
     Images,
     KeyRound,
     LayoutDashboard,
@@ -13,7 +13,6 @@ import {
     Menu,
     X,
     NotebookText,
-    Plus,
     Presentation,
 } from "@lucide/astro";
 import { SITE_NAME } from "../consts";
@@ -31,73 +30,49 @@ const { toast } = Astro.locals;
 const path = Astro.url.pathname;
 const here = path.replace(/\/+$/, "") || "/";
 
-const isActive = (url: string) => {
-    if (url === "/system-admin") return here === "/system-admin";
-    if (url === "/system-admin/pages") {
-        return here.startsWith(url) && here !== "/system-admin/pages/new";
-    }
-    if (url === "/system-admin/photos") {
-        return here.startsWith(url) && here !== "/system-admin/photos/new";
-    }
-    return here === url || here.startsWith(`${url}/`);
-};
+const isActive = (url: string) =>
+    here === url || (url !== "/system-admin" && here.startsWith(`${url}/`));
 
 const groups = [
     {
-        title: "後台系統",
+        links: [{ name: "Dashboard", icon: LayoutDashboard, url: "/system-admin" }],
+    },
+    {
+        title: "Content",
         links: [
-            { name: "主頁", icon: LayoutDashboard, url: "/system-admin" },
-            { name: "通行密鑰", icon: KeyRound, url: "/system-admin/passkeys" },
+            { name: "Pages", icon: NotebookText, url: "/system-admin/pages" },
+            { name: "Photos", icon: Images, url: "/system-admin/photos" },
+            { name: "PCBs", icon: CircuitBoard, url: "/system-admin/pcbs" },
+            { name: "Slides", icon: Presentation, url: "/system-admin/slides" },
         ],
     },
     {
-        title: "網頁系統",
+        title: "Tools",
         links: [
-            { name: "全部頁面", icon: NotebookText, url: "/system-admin/pages" },
-            { name: "新增頁面", icon: Plus, url: "/system-admin/pages/new" },
-            { name: "電路板", icon: CircuitBoard, url: "/system-admin/pcbs" },
-            { name: "簡報", icon: Presentation, url: "/system-admin/slides" },
-        ],
-    },
-    {
-        title: "相片系統",
-        links: [
-            { name: "全部相簿", icon: Images, url: "/system-admin/photos" },
-            { name: "新增相簿", icon: Plus, url: "/system-admin/photos/new" },
-        ],
-    },
-    {
-        title: "系統工具",
-        links: [
-            { name: "儲存空間", icon: HardDrive, url: "/system-admin/storage" },
+            { name: "Storage", icon: HardDrive, url: "/system-admin/storage" },
             { name: "Slopblock", icon: Ban, url: "/system-admin/slopblock" },
+            { name: "Passkeys", icon: KeyRound, url: "/system-admin/passkeys" },
         ],
     },
 ];
-const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en" class="dark" data-theme="dark">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <meta name="robots" content="noindex, nofollow" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <title>{title} | {SITE_NAME} admin</title>
-        <script is:inline>
-            // The old admin was always dark; keep it that way here.
-            document.documentElement.classList.add("dark");
-            document.documentElement.dataset.theme = "dark";
-        </script>
-        <Font cssVariable="--font-atkinson" />
+        <link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
     </head>
     <body>
         {
             !bare && (
                 <aside class="sidebar">
                     <div class="sidebar-header">
-                        <h1>管理中心</h1>
+                        <a href="/system-admin" class="brand">{SITE_NAME} <span>admin</span></a>
                         <button
                             type="button"
                             class="menu-toggle"
@@ -107,15 +82,13 @@ const year = new Date().getFullYear();
                         >
                             <Menu class="size-5" aria-hidden="true" />
                             <X class="size-5" aria-hidden="true" />
-                            選單
+                            Menu
                         </button>
-                        <p>嗨！管理員，歡迎回來~</p>
                     </div>
-                    <hr />
-                    <nav id="admin-nav" class="nav" aria-label="管理中心">
+                    <nav id="admin-nav" class="nav" aria-label="Admin">
                         {groups.map((group) => (
                             <div class="nav-group">
-                                <h4>{group.title}</h4>
+                                {group.title && <h2>{group.title}</h2>}
                                 {group.links.map((link) => (
                                     <a
                                         href={link.url}
@@ -126,34 +99,30 @@ const year = new Date().getFullYear();
                                         <span>{link.name}</span>
                                     </a>
                                 ))}
-                                <hr />
                             </div>
                         ))}
-                        <div class="nav-group">
-                            <h4>其他</h4>
+                        <div class="nav-group nav-end">
                             <a href="/" class="nav-link">
-                                <House class="size-4 shrink-0" aria-hidden="true" />
-                                <span>返回首頁</span>
+                                <ExternalLink class="size-4 shrink-0" aria-hidden="true" />
+                                <span>View site</span>
                             </a>
                             <form method="post" action="/system-admin/logout">
-                                <button type="submit" class="nav-link w-full cursor-pointer">
+                                <button type="submit" class="nav-link">
                                     <LogOut class="size-4 shrink-0" aria-hidden="true" />
-                                    <span>登出</span>
+                                    <span>Sign out</span>
                                 </button>
                             </form>
                         </div>
-                        <footer class="sidebar-footer">
-                            <span>&copy; {year} yuanhau.com</span>
-                            <span>v6</span>
-                        </footer>
                     </nav>
                 </aside>
             )
         }
 
         <main class:list={["main-content", { bare }]}>
-            {error && <p class="admin-notice admin-notice-error mb-6">{error}</p>}
-            <slot />
+            <div class="content">
+                {error && <p role="alert" class="admin-notice admin-notice-error mb-6">{error}</p>}
+                <slot />
+            </div>
         </main>
 
         {toast && <p role="status" class="admin-toast">{toast}</p>}
@@ -189,134 +158,101 @@ const year = new Date().getFullYear();
     :global(body) {
         color-scheme: dark;
         margin: 0;
+        color: #ededed;
+        background: #141414;
     }
 
     .sidebar {
         position: fixed;
-        top: 0;
-        left: 0;
-        z-index: 999;
+        inset: 0 auto 0 0;
+        z-index: 50;
         display: flex;
         flex-direction: column;
-        gap: 1rem;
-        width: 250px;
-        height: 100vh;
-        padding: 1.5rem;
+        width: 220px;
+        padding: 1.25rem 0.75rem;
         overflow-y: auto;
-        color: #fff;
-        background-color: #1a1a1a;
-        border-right: 1px solid #333;
-        scrollbar-width: none;
+        background: #1a1a1a;
+        border-right: 1px solid rgb(255 255 255 / 0.1);
+    }
+
+    .sidebar-header {
+        padding: 0 0.75rem 1rem;
+    }
+
+    .brand {
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .brand span {
+        font-weight: 400;
+        color: #a8a8a8;
     }
 
     .menu-toggle {
         display: none;
     }
 
-    .sidebar-header {
-        text-align: left;
-    }
-
-    .sidebar-header h1 {
-        margin: 0;
-        font-size: 1.2rem;
-        font-weight: 700;
-    }
-
-    .sidebar-header p {
-        margin: 0.25rem 0 0;
-        font-size: 0.85rem;
-        color: #cbcbcb;
-    }
-
-    .sidebar hr {
-        width: 95%;
-        margin: 4px auto;
-        padding: 0;
-        border: 0;
-        border-top: 1px solid #3a3a3a;
-    }
-
     .nav {
         display: flex;
+        flex: 1;
         flex-direction: column;
-        align-items: center;
-        width: 100%;
+        gap: 1.25rem;
     }
 
     .nav-group {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        width: 100%;
+        gap: 2px;
     }
 
-    .nav-group h4 {
-        align-self: flex-start;
-        margin: 0.75rem 0 0.25rem 0.4rem;
-        font-size: 0.85rem;
-        font-weight: 700;
-        color: #cbcbcb;
+    .nav-group h2 {
+        padding: 0 0.75rem 0.25rem;
+        font-size: 0.75rem;
+        color: #a8a8a8;
     }
 
-    .nav-group form {
-        display: flex;
-        justify-content: center;
-        width: 100%;
+    .nav-end {
+        margin-top: auto;
     }
 
     .nav-link {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        width: 95%;
-        margin: 5px 0;
-        padding: 0.75rem 1.5rem;
-        font-family: inherit;
-        font-size: 0.9em;
-        color: #fff;
-        text-align: left;
-        text-decoration: none;
-        background-color: #7b7b7b60;
-        border: 0;
-        border-left: 3px solid transparent;
-        border-radius: 0;
-        transition: background-color 150ms, border-color 150ms, color 150ms;
+        gap: 0.65rem;
+        width: 100%;
+        min-height: 40px;
+        padding: 0 0.75rem;
+        font-size: 0.9rem;
+        color: #d0d0d0;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: background-color 150ms, color 150ms;
     }
 
     .nav-link:hover {
-        color: #e0e0e0;
-        background: rgba(255, 255, 255, 0.1);
-        border-left-color: #e0e0e0;
+        color: #fff;
+        background: rgb(255 255 255 / 0.06);
     }
 
     .nav-link.active {
         color: #75bfff;
-        background: rgba(255, 255, 255, 0.05);
-        border-left-color: #75bfff;
-    }
-
-    .sidebar-footer {
-        display: flex;
-        justify-content: space-between;
-        width: 95%;
-        margin: 1rem 0 2rem;
-        font-size: 0.75rem;
-        color: #8b8b8b;
+        background: rgb(117 191 255 / 0.12);
     }
 
     .main-content {
-        flex: 1;
         min-height: 100vh;
-        width: calc(100% - 250px);
-        margin-left: 250px;
-        padding: 20px;
+        margin-left: 220px;
+        padding: 2rem;
+    }
+
+    .content {
+        max-width: 1120px;
+        margin: 0 auto;
     }
 
     .main-content.bare {
-        width: 100%;
         margin-left: 0;
-        padding: 20px;
     }
 
     @media (max-width: 800px) {
@@ -324,15 +260,12 @@ const year = new Date().getFullYear();
             position: sticky;
             display: grid;
             grid-template-rows: auto 1fr;
-            overflow: hidden;
-            max-height: 85dvh;
-            overscroll-behavior: contain;
-            gap: 0;
-            padding: 0 1rem;
             width: 100%;
-            height: auto;
+            max-height: 85dvh;
+            padding: 0 1rem;
+            overflow: hidden;
             border-right: 0;
-            border-bottom: 1px solid #333;
+            border-bottom: 1px solid rgb(255 255 255 / 0.1);
         }
 
         .sidebar-header {
@@ -340,7 +273,7 @@ const year = new Date().getFullYear();
             align-items: center;
             justify-content: space-between;
             min-height: 56px;
-            background: #1a1a1a;
+            padding: 0;
         }
 
         .menu-toggle:not([hidden]) {
@@ -352,15 +285,15 @@ const year = new Date().getFullYear();
             cursor: pointer;
         }
 
-        .sidebar-header p,
-        .sidebar hr,
         .menu-toggle[aria-expanded="false"] svg:last-of-type,
         .menu-toggle[aria-expanded="true"] svg:first-of-type {
             display: none;
         }
 
         .nav {
+            gap: 0.75rem;
             min-height: 0;
+            padding-bottom: 1rem;
             overflow-y: auto;
             overscroll-behavior: contain;
         }
@@ -370,6 +303,7 @@ const year = new Date().getFullYear();
         }
 
         .sidebar:has(.menu-toggle:not([hidden])[aria-expanded="false"]) .nav {
+            padding-bottom: 0;
             visibility: hidden;
             opacity: 0;
         }
@@ -382,44 +316,25 @@ const year = new Date().getFullYear();
             .sidebar:has([data-interacted]) .nav {
                 transition: opacity 180ms ease, visibility 180ms;
             }
-
-            .menu-toggle svg {
-                animation: turn-in 180ms ease-out;
-            }
-        }
-
-        @keyframes turn-in {
-            from { transform: rotate(-60deg) scale(0.7); }
         }
 
         .nav-group {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0.5rem;
         }
 
-        .nav-group h4 {
+        .nav-group h2 {
             grid-column: 1 / -1;
-            margin: 0.75rem 0 0;
         }
 
         .nav-link {
-            width: 100%;
             min-height: 44px;
-            margin: 0;
-            padding: 0.5rem;
-        }
-
-        .sidebar-footer {
-            width: 100%;
-            margin: 1rem 0;
         }
 
         .main-content {
-            padding: 1rem;
-            width: 100%;
             min-height: 0;
             margin-left: 0;
+            padding: 1.25rem 1rem 2rem;
         }
     }
 </style>

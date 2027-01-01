@@ -2,6 +2,7 @@ import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { query, mutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { requireAdmin } from "./adminAuth";
+import { cameraValidator } from "./schema";
 
 export function imagesOf(ctx: QueryCtx, galleryId: Id<"galleries">) {
   return ctx.db
@@ -65,6 +66,11 @@ export const getBySlug = query({
 export const getImages = query({
   args: { galleryId: v.id("galleries") },
   handler: (ctx, args) => imagesOf(ctx, args.galleryId),
+});
+
+export const getImage = query({
+  args: { id: v.id("gallery_images") },
+  handler: (ctx, { id }) => ctx.db.get(id),
 });
 
 export const getBySlugWithImages = query({
@@ -186,6 +192,7 @@ export const addImage = mutation({
     name: v.string(),
     description: v.optional(v.string()),
     image_url: v.string(),
+    camera: v.optional(cameraValidator),
   },
   handler: async (ctx, { secret, ...args }) => {
     await requireGallery(ctx, secret, args.gallery_id);
@@ -198,6 +205,17 @@ export const addImage = mutation({
       sort_order: maxOrder + 1,
       created_at: Date.now(),
     });
+  },
+});
+
+/** Saves camera info read from a photo's file (see src/pages/system-admin/api/strip-photo.ts). */
+export const setCamera = mutation({
+  args: { secret: v.string(), id: v.id("gallery_images"), camera: cameraValidator },
+  handler: async (ctx, { secret, id, camera }) => {
+    requireAdmin(secret);
+    const image = await ctx.db.get(id);
+    if (!image) throw new ConvexError("Image not found");
+    await ctx.db.patch(id, { camera: { ...image.camera, ...camera } });
   },
 });
 

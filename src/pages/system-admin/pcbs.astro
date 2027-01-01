@@ -1,6 +1,8 @@
 ---
 import { api } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
+import { ChevronDown, ExternalLink, Pencil, Trash } from "@lucide/astro";
+import PageHeader from "../../components/admin/PageHeader.astro";
 import Admin from "../../layouts/Admin.astro";
 import { convex } from "../../lib/convex";
 import { missingS3Env } from "../../lib/admin/s3";
@@ -44,49 +46,66 @@ const field = (name: "title" | "description" | "host" | "url") =>
 ---
 
 <Admin title="PCBs" error={error}>
-    <h1 class="admin-title">PCBs</h1>
-    <p class="admin-hint mt-2">Published boards appear under <a class="underline" href="/en/contributions/#pcbs">Projects → PCBs</a>.</p>
-    <form method="post" class="admin-card mt-6 flex flex-col gap-4 p-4">
-        <h2 class="text-xl">{board ? "Edit PCB" : "New PCB"}</h2>
-        <label class="admin-label">Board name
-            <input name="title" class="admin-input" required value={field("title")} />
-        </label>
-        <label class="admin-label">Description (optional)
-            <textarea name="description" class="admin-input" rows="2">{field("description")}</textarea>
-        </label>
-        <label class="admin-label">Host
-            <select name="host" id="pcb-host" class="admin-input" required>
-                <option value="">Select a host</option>
-                {hosts.map(host => <option selected={field("host") === host}>{host}</option>)}
-            </select>
-        </label>
-        <div id="pcb-upload" hidden={field("host") !== "R2/S3"}>
-            {missingS3Env.length ? (
-                <p class="admin-hint">Direct uploads require S3 configuration. You can still paste a public URL.</p>
-            ) : (
-                <label class="admin-label">Upload a file to R2/S3 or paste a link below
-                    <input type="file" class="admin-input" />
-                    <span class="admin-hint" role="status">Choosing a file uploads it immediately and fills in the public URL.</span>
-                </label>
-            )}
-        </div>
-        <label class="admin-label">Public URL
-            <input name="url" id="pcb-url" type="url" required class="admin-input" value={field("url")} />
-            <span class="admin-hint">Use a public file, folder or repository link. FTP links may require a separate client.</span>
-        </label>
-        <div class="flex items-center gap-4">
-            <button class="admin-btn admin-btn-primary" type="submit">{board ? "Save changes" : "Publish PCB"}</button>
-            {board && <a href={here}>Cancel</a>}
-        </div>
-    </form>
-    <ul class="mt-6 flex flex-col gap-3">
-        {boards.map(item => (
-            <li class="admin-card flex flex-wrap items-center gap-4 p-4">
-                <a class="mr-auto break-all underline" href={item.url}>{item.title} · {item.host}</a>
-                <a class="admin-btn" href={here + "?edit=" + item._id}>Edit</a>
-                <form method="post" action={here} onsubmit="return confirm('Remove this listing? The hosted files will stay in place.')">
+    <PageHeader title="PCBs">
+        Published boards appear under <a class="underline" href="/en/projects/#pcbs">Projects → PCBs</a>.
+    </PageHeader>
+    <details class="admin-fold" open={Boolean(board || form)}>
+        <summary>
+            <span class="font-bold">{board ? "Edit PCB" : "Add PCB"}</span>
+            <ChevronDown class="admin-fold-arrow" aria-hidden="true" />
+        </summary>
+        <form method="post" class="flex flex-col gap-4">
+            <label class="admin-label">Board name
+                <input name="title" class="admin-input" required value={field("title")} />
+            </label>
+            <label class="admin-label">Description (optional)
+                <textarea name="description" class="admin-input" rows="2">{field("description")}</textarea>
+            </label>
+            <label class="admin-label">Host
+                <select name="host" id="pcb-host" class="admin-input" required>
+                    <option value="">Select a host</option>
+                    {hosts.map(host => <option selected={field("host") === host}>{host}</option>)}
+                </select>
+            </label>
+            <div id="pcb-upload" hidden={field("host") !== "R2/S3"}>
+                {missingS3Env.length ? (
+                    <p class="admin-hint">Direct uploads require S3 configuration. You can still paste a public URL.</p>
+                ) : (
+                    <label class="admin-label">Upload a file to R2/S3 or paste a link below
+                        <input type="file" class="admin-input" />
+                        <span class="admin-hint" role="status">Choosing a file uploads it immediately and fills in the public URL.</span>
+                    </label>
+                )}
+            </div>
+            <label class="admin-label">Public URL
+                <input name="url" id="pcb-url" type="url" required class="admin-input" value={field("url")} />
+                <span class="admin-hint">Use a public file, folder or repository link. FTP links may require a separate client.</span>
+            </label>
+            <div class="flex items-center gap-2">
+                <button class="admin-btn admin-btn-primary" type="submit">{board ? "Save changes" : "Publish PCB"}</button>
+                {board && <a href={here} class="admin-btn">Cancel</a>}
+            </div>
+        </form>
+    </details>
+    <ul class="admin-list mt-4">
+        {boards.length === 0 && <li class="admin-hint p-4">Nothing here yet.</li>}
+        {boards.map((item) => (
+            <li class="admin-row">
+                <div class="min-w-0 flex-1">
+                    <p class="font-medium wrap-anywhere">{item.title}</p>
+                    <p class="admin-hint">{item.host}</p>
+                </div>
+                <a class="admin-btn px-2" href={item.url} target="_blank" rel="noopener" title="Open" aria-label={`Open ${item.title}`}>
+                    <ExternalLink class="size-4" aria-hidden="true" />
+                </a>
+                <a class="admin-btn px-2" href={`${here}?edit=${item._id}`} title="Edit" aria-label={`Edit ${item.title}`}>
+                    <Pencil class="size-4" aria-hidden="true" />
+                </a>
+                <form method="post" action={here} data-confirm="Remove this listing? The hosted files will stay in place.">
                     <input type="hidden" name="id" value={item._id} />
-                    <button class="admin-btn" name="intent" value="remove">Remove</button>
+                    <button class="admin-btn admin-btn-danger px-2" name="intent" value="remove" title="Remove" aria-label={`Remove ${item.title}`}>
+                        <Trash class="size-4" aria-hidden="true" />
+                    </button>
                 </form>
             </li>
         ))}
