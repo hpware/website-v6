@@ -171,6 +171,8 @@ How to keep it smooth:
   setInterval. Keep scroll handlers light and passive.
 - Large blurs and shadows are slow to animate. Fade a layer that already has
   the effect instead.
+- Under prefers-reduced-motion, switch off movement in everything you add, not
+  just the examples below. Simple fades and color changes are fine to keep.
 - Try it on a phone or with the CPU slowed down in the browser's dev tools.
 
 What the site uses:
@@ -181,7 +183,8 @@ Page change          200ms, new page fades in and rises 10px
 First entrance       600ms, fade in and rise 12px, each item 45ms after the last
 Theme switch         500ms, new theme grows as a circle from the button
 
-CSS to copy:
+CSS to copy for pages outside the website-v6 repo. Inside it, use Tailwind's
+transition classes, and data-rise with style="--i: 0" for entrances.
 
 :root {
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
@@ -192,7 +195,9 @@ a, button {
     color 200ms ease-out,
     background-color 200ms ease-out,
     opacity 200ms ease-out,
-    transform 200ms var(--ease-smooth);
+    transform 200ms var(--ease-smooth),
+    translate 200ms var(--ease-smooth),
+    scale 200ms var(--ease-smooth);
 }
 
 @keyframes rise-in {
