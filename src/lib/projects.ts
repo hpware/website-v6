@@ -28,7 +28,9 @@ export const allProjects: ContributionItem[] = projectSections.flatMap(
 
 // projects.json has no dates, but each section lists its newest first.
 const newest = (id: string, count: number) =>
-    projectSections.find((section) => section.id === id)?.items.slice(0, count) ?? [];
+    (projectSections.find((section) => section.id === id)?.items ?? [])
+        .slice(0, count)
+        .map((item) => ({ ...item, vibeCoded: id === "vibes" }));
 export const latestProjects = [...newest("vibes", 3), ...newest("projects", 2)];
 
 // Only the current section is split by maintenance. The others stay as they are.
