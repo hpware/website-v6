@@ -123,11 +123,13 @@ export default defineSchema({
   comments: defineTable({
     article_id: v.string(),
     clerk_user: v.string(),
+    author: v.optional(v.string()),
     comment: v.string(),
     parent_id: v.optional(v.id("comments")),
     created_at: v.number(),
   })
     .index("by_article", ["article_id"])
+    .index("by_author", ["clerk_user"])
     .index("by_parent", ["parent_id"]),
 
   // Passkeys that can sign in to the website's /admin (see convex/adminPasskeys.ts).
