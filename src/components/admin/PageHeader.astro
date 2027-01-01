@@ -1,0 +1,27 @@
+---
+// The top of every admin page: back link, title and status, a line of description (the
+// default slot), and the page's buttons (slot="actions").
+import StatusBadge from "./StatusBadge.astro";
+
+interface Props {
+    title: string;
+    status?: "draft" | "published" | "archived";
+    back?: { href: string; label: string };
+}
+
+const { title, status, back } = Astro.props;
+---
+
+<header class="mb-6">
+    {back && <a href={back.href} class="mb-2 inline-block text-sm text-[#a8a8a8] hover:text-white">‹ {back.label}</a>}
+    <div class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-3">
+                <h1 class="admin-title">{title}</h1>
+                {status && <StatusBadge status={status} />}
+            </div>
+            {Astro.slots.has("default") && <p class="mt-1 text-sm wrap-anywhere text-[#a8a8a8]"><slot /></p>}
+        </div>
+        {Astro.slots.has("actions") && <div class="flex flex-wrap gap-2"><slot name="actions" /></div>}
+    </div>
+</header>

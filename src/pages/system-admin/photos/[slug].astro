@@ -1,8 +1,8 @@
 ---
-import { ArrowDown, ArrowUp, ExternalLink, Trash } from "@lucide/astro";
+import { ArrowLeft, ArrowRight, ChevronDown, ExternalLink, ImagePlus, ShieldCheck, Trash } from "@lucide/astro";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import StatusBadge from "../../../components/admin/StatusBadge.astro";
+import PageHeader from "../../../components/admin/PageHeader.astro";
 import Admin from "../../../layouts/Admin.astro";
 import { convex } from "../../../lib/convex";
 import { startPhotoMeta } from "../../../lib/admin/photoMeta";
@@ -16,7 +16,8 @@ import {
     text,
 } from "../../../lib/admin/utils";
 import { setToast } from "../../../lib/admin/session";
-import { toCamera } from "../../../lib/camera";
+import { describeCamera, toCamera } from "../../../lib/camera";
+import { coverUrl } from "../../../lib/photoUrl";
 
 /** The hidden "cameras" field: JSON of photo URL -> camera info. Bad JSON just means no camera info. */
 function parseCameras(json: string): Record<string, unknown> {
@@ -96,11 +97,15 @@ if (Astro.request.method === "POST") {
                     id: imageId,
                     direction: text(form, "intent") === "move-up" ? "up" : "down",
                 });
-                return Astro.redirect(`${base}#photos`, 303);
-            case "remove-photo":
+                return Astro.redirect(`${base}#photo-${imageId}`, 303);
+            case "remove-photo": {
+                const index = before.images.findIndex((image) => image._id === imageId);
+                // Go back to where the photo was, instead of the top of the grid.
+                const neighbour = before.images[index + 1] ?? before.images[index - 1];
                 await convex.mutation(api.galleries.removeImage, { secret, id: imageId });
                 setToast(Astro.cookies, "Photo removed.");
-                return Astro.redirect(`${base}#photos`, 303);
+                return Astro.redirect(`${base}#${neighbour ? `photo-${neighbour._id}` : "photos"}`, 303);
+            }
         }
     } catch (caught) {
         error = errorMessage(caught);
@@ -109,190 +114,224 @@ if (Astro.request.method === "POST") {
 
 const pack = (await convex.query(api.galleries.getBySlugWithImages, { slug })) ?? before;
 const metaRunning = pack.meta_job?.status === "running";
+const metaFailed = pack.meta_job?.status === "failed";
+const photos = await Promise.all(
+    pack.images.map(async (image) => ({
+        ...image,
+        thumb: await coverUrl(image.image_url, 400),
+        cameraName: image.camera && describeCamera(image.camera).body,
+    })),
+);
 ---
 
 <Admin title={pack.name} error={error}>
-    <a href="/system-admin/photos" class="text-sm opacity-70 hover:opacity-100">‹ Photos</a>
-    <div class="mt-2 flex flex-wrap items-center gap-3">
-        <h1 class="admin-title">{pack.name}</h1>
-        <StatusBadge status={pack.status} />
-    </div>
-    <p class="admin-hint mt-1">
-        /photos/{pack.slug}/ · {pack.images.length} photos · created {formatDate(pack.created_at)}
-    </p>
-
-    <div class="mt-4 flex flex-wrap gap-2">
+    <PageHeader title={pack.name} status={pack.status} back={{ href: "/system-admin/photos", label: "Photos" }}>
+        /photos/{pack.slug}/ · {photos.length} photos · created {formatDate(pack.created_at)}
         {
             pack.status === "published" ? (
-                <>
-                    <a href={`/en/photos/${pack.slug}/`} class="admin-btn">
-                        <ExternalLink class="size-4" aria-hidden="true" /> View live
-                    </a>
+                <Fragment slot="actions">
                     <form method="post">
                         <button name="intent" value="unpublish" class="admin-btn">Unpublish</button>
                     </form>
-                </>
+                    <a href={`/en/photos/${pack.slug}/`} class="admin-btn admin-btn-primary">
+                        <ExternalLink class="size-4" aria-hidden="true" /> View live
+                    </a>
+                </Fragment>
             ) : (
-                <form method="post">
+                <form method="post" slot="actions">
                     <button name="intent" value="publish" class="admin-btn admin-btn-primary">Publish</button>
                 </form>
             )
         }
-        <form method="post" data-confirm="Delete this photo pack and all its photos?">
-            <button name="intent" value="delete" class="admin-btn admin-btn-danger">Delete</button>
-        </form>
-    </div>
+    </PageHeader>
     {
-        pack.status === "published" && pack.images.length === 0 && (
-            <p class="admin-notice admin-notice-error mt-4">
+        pack.status === "published" && photos.length === 0 && (
+            <p class="admin-notice admin-notice-error mb-4">
                 Published, but it has no photos, so it's hidden on the site.
             </p>
         )
     }
 
-    <form method="post" class="admin-card mt-6 flex flex-col gap-4">
-        <h2 class="font-bold">Details</h2>
-        <div class="grid gap-4 sm:grid-cols-2">
-            <label class="admin-label">
-                Name
-                <input name="name" required value={pack.name} class="admin-input" />
-            </label>
-            <label class="admin-label">
-                Cover image URL
-                <input
-                    name="index_image"
-                    type="url"
-                    value={pack.index_image}
-                    placeholder="Defaults to the first photo"
-                    class="admin-input"
-                />
-            </label>
-        </div>
-        <label class="admin-label">
-            Description
-            <input name="description" value={pack.description} class="admin-input" />
-        </label>
-        <div>
-            <button name="intent" value="save" class="admin-btn admin-btn-primary">Save details</button>
-        </div>
-    </form>
-
-    <form method="post" class="admin-card mt-4 flex flex-col gap-3" data-meta-job={metaRunning ? pack.slug : undefined}>
-        <h2 class="font-bold">Meta tags</h2>
-        {
-            pack.meta_description ? (
-                <div class="text-sm">
-                    <p>{pack.meta_description.zh}</p>
-                    <p class="mt-1">{pack.meta_description.en}</p>
+    <div class="flex flex-col gap-2">
+        <details class="admin-fold" open={Boolean(error)}>
+            <summary>
+                <span class="shrink-0 font-bold">Details</span>
+                <span class="admin-hint truncate">Name, cover and description</span>
+                <ChevronDown class="admin-fold-arrow" aria-hidden="true" />
+            </summary>
+            <form method="post" class="flex flex-col gap-4">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <label class="admin-label">
+                        Name
+                        <input name="name" required value={pack.name} class="admin-input" />
+                    </label>
+                    <label class="admin-label">
+                        Cover image URL
+                        <input
+                            name="index_image"
+                            type="url"
+                            value={pack.index_image}
+                            placeholder="Defaults to the first photo"
+                            class="admin-input"
+                        />
+                    </label>
                 </div>
-            ) : (
-                !metaRunning && <p class="admin-hint">Not generated yet. This happens automatically on the first publish.</p>
-            )
-        }
-        {metaRunning && <p class="text-sm" data-meta-status>Generating in the background: {pack.meta_job?.done} / {pack.meta_job?.total} photos...</p>}
-        {pack.meta_job?.status === "failed" && <p class="admin-notice admin-notice-error">{pack.meta_job.error}</p>}
-        <span class="admin-hint">
-            AI writes these from the photos, and fills in photos with no alt text. You can leave this page while it runs. A description you typed above is used instead if there is one.
-        </span>
-        <div>
-            <button name="intent" value="generate-meta" class="admin-btn" disabled={metaRunning}>
-                {pack.meta_description ? "Regenerate" : "Generate"}
-            </button>
-        </div>
-    </form>
+                <label class="admin-label">
+                    Description
+                    <input name="description" value={pack.description} class="admin-input" />
+                </label>
+                <div>
+                    <button name="intent" value="save" class="admin-btn admin-btn-primary">Save details</button>
+                </div>
+            </form>
+        </details>
+
+        <details class="admin-fold" open={metaRunning || metaFailed}>
+            <summary>
+                <span class="shrink-0 font-bold">Meta tags</span>
+                <span class="admin-hint truncate">
+                    {metaRunning ? "Generating..." : metaFailed ? "Failed" : pack.meta_description ? "Generated" : "Not generated yet"}
+                </span>
+                <ChevronDown class="admin-fold-arrow" aria-hidden="true" />
+            </summary>
+            <form method="post" class="flex flex-col gap-3" data-meta-job={metaRunning ? pack.slug : undefined}>
+                {
+                    pack.meta_description && (
+                        <div class="text-sm">
+                            <p>{pack.meta_description.zh}</p>
+                            <p class="mt-1">{pack.meta_description.en}</p>
+                        </div>
+                    )
+                }
+                {metaRunning && <p class="text-sm" data-meta-status>Generating in the background: {pack.meta_job?.done} / {pack.meta_job?.total} photos...</p>}
+                {metaFailed && <p class="admin-notice admin-notice-error">{pack.meta_job?.error}</p>}
+                <span class="admin-hint">
+                    AI writes these from the photos, and fills in photos with no alt text. It runs automatically on the first publish, and you can leave this page while it does. A description you typed above is used instead if there is one.
+                </span>
+                <div>
+                    <button name="intent" value="generate-meta" class="admin-btn" disabled={metaRunning}>
+                        {pack.meta_description ? "Regenerate" : "Generate"}
+                    </button>
+                </div>
+            </form>
+        </details>
+
+        <details class="admin-fold">
+            <summary>
+                <span class="shrink-0 font-bold">Add photos by URL</span>
+                <span class="admin-hint truncate">For photos hosted somewhere else</span>
+                <ChevronDown class="admin-fold-arrow" aria-hidden="true" />
+            </summary>
+            <form method="post" class="flex flex-col gap-3" data-add-photos>
+                <input type="hidden" name="cameras" data-cameras />
+                <label class="admin-label">
+                    Photo URLs
+                    <textarea
+                        name="photos"
+                        required
+                        rows="4"
+                        placeholder={"https://.../01.jpg\nhttps://.../02.jpg | Shibuya at night"}
+                        class="admin-input font-mono text-sm"
+                    ></textarea>
+                    <span class="admin-hint">One URL per line. Add " | alt text" after a URL to describe it.</span>
+                </label>
+                <div>
+                    <button name="intent" value="add-photos" class="admin-btn admin-btn-primary" data-add-photos-submit>Add</button>
+                </div>
+            </form>
+        </details>
+    </div>
 
     <section id="photos" class="mt-8 scroll-mt-24">
-        <h2 class="text-xl font-bold">Photos</h2>
-
-        <div class="admin-card mt-4 flex flex-col gap-3" data-upload data-prefix={`photos/${pack.slug}`}>
-            <h3 class="text-sm font-medium">Upload photos</h3>
-            {
-                missingS3Env.length > 0 ? (
-                    <p class="admin-hint">S3 isn't configured. Missing env: {missingS3Env.join(", ")}</p>
-                ) : (
-                    <>
-                        <input type="file" accept="image/*" multiple data-upload-input class="admin-input text-sm" />
-                        <span class="admin-hint">
-                            Goes straight from your browser to S3 (photos/{pack.slug}/), then gets added to this pack.
-                        </span>
-                        <p class="admin-hint" data-upload-status hidden></p>
-                    </>
-                )
-            }
-        </div>
-
-        <form method="post" class="admin-card mt-4 flex flex-col gap-3" data-add-photos>
-            <input type="hidden" name="cameras" data-cameras />
-            <label class="admin-label">
-                Add photos by URL
-                <textarea
-                    name="photos"
-                    required
-                    rows="4"
-                    placeholder={"https://.../01.jpg\nhttps://.../02.jpg | Shibuya at night"}
-                    class="admin-input font-mono text-sm"
-                ></textarea>
-                <span class="admin-hint">One URL per line. Add " | alt text" after a URL to describe it.</span>
-            </label>
-            <div>
-                <button name="intent" value="add-photos" class="admin-btn admin-btn-primary" data-add-photos-submit>Add</button>
-            </div>
-        </form>
+        <h2 class="admin-heading">Photos <span class="font-normal opacity-60">{photos.length}</span></h2>
 
         {
-            pack.images.length > 0 && missingS3Env.length === 0 && (
-                <div class="admin-card mt-4 flex flex-col gap-3">
-                    <h3 class="text-sm font-medium">Photo metadata</h3>
-                    <span class="admin-hint">
-                        Saves each photo's camera info to the database, then removes everything from the file itself, GPS location included. This can't be undone. New uploads do this automatically.
-                    </span>
-                    <div>
-                        <button
-                            type="button"
-                            class="admin-btn"
-                            data-strip={JSON.stringify(pack.images.map((image) => image._id))}
-                        >
-                            Save and strip metadata
-                        </button>
+            missingS3Env.length > 0 ? (
+                <p class="admin-card admin-hint mt-4">S3 isn't configured. Missing env: {missingS3Env.join(", ")}</p>
+            ) : (
+                <div class="mt-4 grid items-stretch gap-4 lg:grid-cols-2">
+                    <div
+                        class="admin-dropzone min-h-36"
+                        data-upload
+                        data-prefix={`photos/${pack.slug}`}
+                    >
+                        <ImagePlus class="size-7 text-[#75bfff]" aria-hidden="true" />
+                        <p class="font-medium">Drop photos here, or click to choose</p>
+                        <p class="admin-hint">Shrunk and stripped of metadata before uploading. Camera info is saved.</p>
+                        <p class="text-sm text-[#75bfff]" data-upload-status role="status" hidden></p>
+                        <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            aria-label="Upload photos"
+                            data-upload-input
+                        />
                     </div>
-                    <p class="admin-hint whitespace-pre-line" data-strip-status role="status" hidden></p>
+
+                    {photos.length > 0 && (
+                        <div class="admin-card flex flex-col justify-center gap-3">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <h3 class="flex items-center gap-2 font-medium">
+                                    <ShieldCheck class="size-5 text-[#75bfff]" aria-hidden="true" /> Remove metadata
+                                </h3>
+                                <button type="button" class="admin-btn" data-strip>Save and strip metadata</button>
+                            </div>
+                            <p class="admin-hint">
+                                Saves each photo's camera info here, then removes everything from the file, GPS location included. This can't be undone. Only needed for older photos.
+                            </p>
+                            <progress class="h-2 w-full appearance-none overflow-hidden rounded-full bg-black/40 [&::-moz-progress-bar]:bg-[#75bfff] [&::-webkit-progress-bar]:bg-black/40 [&::-webkit-progress-value]:bg-[#75bfff]" aria-label="Photos checked" data-strip-progress hidden></progress>
+                            <p class="text-sm whitespace-pre-line" data-strip-status role="status" hidden></p>
+                        </div>
+                    )}
                 </div>
             )
         }
 
-        {pack.images.length === 0 && <p class="admin-hint mt-4">No photos yet.</p>}
-        <ol class="mt-4 flex flex-col gap-2">
+        {photos.length === 0 && <p class="admin-hint mt-4">No photos yet.</p>}
+        <ol class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-photos>
             {
-                pack.images.map((image, index) => (
-                    <li class="admin-card flex flex-wrap items-center gap-3 p-2">
-                        <img
-                            src={image.image_url}
-                            alt=""
-                            loading="lazy"
-                            class="size-16 shrink-0 rounded-lg bg-gray-500/20 object-cover"
-                        />
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate text-sm font-medium">{image.name || <span class="opacity-50">No alt text</span>}</p>
-                            <p class="admin-hint truncate">{image.image_url}</p>
+                photos.map((image, index) => (
+                    <li
+                        id={`photo-${image._id}`}
+                        data-photo={image._id}
+                        class="flex min-w-0 scroll-mt-24 flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1e1e1e] target:border-[#75bfff]"
+                    >
+                        <a href={image.image_url} target="_blank" rel="noopener" class="relative block" title="Open the original">
+                            <img
+                                src={image.thumb}
+                                alt={image.name || `Photo ${index + 1}`}
+                                loading="lazy"
+                                class="aspect-square w-full bg-gray-500/20 object-cover text-xs"
+                            />
+                            <span class="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-xs tabular-nums" data-position>{index + 1}</span>
+                            <span class="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-xs" data-strip-result hidden></span>
+                        </a>
+                        <div class="min-w-0 flex-1 px-3 pt-2">
+                            <p class="line-clamp-2 text-sm" title={image.name}>{image.name || <span class="opacity-60">No alt text</span>}</p>
+                            {image.cameraName && <p class="admin-hint mt-1 truncate">{image.cameraName}</p>}
                         </div>
-                        <form method="post" class="flex w-full shrink-0 justify-end gap-1 sm:w-auto">
+                        <form method="post" class="flex flex-wrap justify-between gap-1 p-2">
                             <input type="hidden" name="image" value={image._id} />
-                            <button name="intent" value="move-up" title="Move up" disabled={index === 0} class="admin-btn px-2">
-                                <ArrowUp class="size-4" aria-hidden="true" />
-                            </button>
-                            <button
-                                name="intent"
-                                value="move-down"
-                                title="Move down"
-                                disabled={index === pack.images.length - 1}
-                                class="admin-btn px-2"
-                            >
-                                <ArrowDown class="size-4" aria-hidden="true" />
-                            </button>
+                            <div class="flex gap-1">
+                                <button name="intent" value="move-up" title="Move earlier" aria-label="Move earlier" disabled={index === 0} class="admin-btn px-2">
+                                    <ArrowLeft class="size-4" aria-hidden="true" />
+                                </button>
+                                <button
+                                    name="intent"
+                                    value="move-down"
+                                    title="Move later"
+                                    aria-label="Move later"
+                                    disabled={index === photos.length - 1}
+                                    class="admin-btn px-2"
+                                >
+                                    <ArrowRight class="size-4" aria-hidden="true" />
+                                </button>
+                            </div>
                             <button
                                 name="intent"
                                 value="remove-photo"
                                 title="Remove"
+                                aria-label="Remove"
                                 data-confirm="Remove this photo?"
                                 class="admin-btn admin-btn-danger px-2"
                             >
@@ -304,6 +343,15 @@ const metaRunning = pack.meta_job?.status === "running";
             }
         </ol>
     </section>
+
+    <form
+        method="post"
+        data-confirm="Delete this photo pack and all its photos?"
+        class="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-5"
+    >
+        <p class="admin-hint">Deletes the pack and its photo list. This can't be undone.</p>
+        <button name="intent" value="delete" class="admin-btn admin-btn-danger">Delete photo pack</button>
+    </form>
 </Admin>
 
 <script>
@@ -333,28 +381,112 @@ const metaRunning = pack.meta_job?.status === "running";
         }, 3000);
     }
 
+    // Reorder without reloading the page. Without JavaScript the forms still work.
+    const grid = document.querySelector<HTMLElement>("[data-photos]");
+    let moving = false;
+    grid?.addEventListener("submit", async (event) => {
+        const button = event.submitter;
+        const form = event.target;
+        if (!(button instanceof HTMLButtonElement) || !(form instanceof HTMLFormElement)) return;
+        if (!button.value.startsWith("move-")) return;
+        event.preventDefault();
+        const tile = form.closest("li");
+        if (!tile || moving) return;
+
+        moving = true;
+        const saved = await fetch(window.location.pathname, { method: "POST", body: new FormData(form, button) })
+            .then(async (response) => {
+                // A saved move redirects back here. Anything else is an error, or the login page.
+                const back = response.redirected && new URL(response.url).pathname === window.location.pathname;
+                return back ? new DOMParser().parseFromString(await response.text(), "text/html") : null;
+            })
+            .catch(() => null);
+        moving = false;
+
+        // Use the saved order, since another tab could have changed it too.
+        const order = [...(saved?.querySelectorAll<HTMLElement>("[data-photo]") ?? [])].map((item) => document.getElementById(item.id));
+        if (!saved || order.length !== grid.children.length || order.includes(null)) {
+            if (!saved) alert("Couldn't move the photo. The page will reload to show the saved order.");
+            window.location.reload();
+            return;
+        }
+        for (const [index, item] of order.entries()) {
+            if (item && grid.children[index] !== item) grid.insertBefore(item, grid.children[index]);
+        }
+        const tiles = [...grid.children];
+        for (const [index, item] of tiles.entries()) {
+            const position = item.querySelector("[data-position]");
+            if (position) position.textContent = String(index + 1);
+            const up = item.querySelector<HTMLButtonElement>('[value="move-up"]');
+            const down = item.querySelector<HTMLButtonElement>('[value="move-down"]');
+            if (up) up.disabled = index === 0;
+            if (down) down.disabled = index === tiles.length - 1;
+        }
+        // Moving the tile drops the focus. At either end this button is disabled, so use the other one.
+        const next = button.disabled ? form.querySelector<HTMLButtonElement>('[value^="move-"]:enabled') : button;
+        next?.focus({ preventScroll: true });
+        tile.scrollIntoView({ block: "nearest" });
+    });
+
     // One request per photo, so a big pack can't run into the server's time limit.
+    const RESULT_LABELS: Record<StripResult["file"], string> = {
+        stripped: "✓ Stripped",
+        "already-clean": "✓ Clean",
+        elsewhere: "Other host",
+        "not-jpeg": "Not a JPEG",
+    };
     const strip = document.querySelector<HTMLButtonElement>("[data-strip]");
     const stripStatus = document.querySelector<HTMLElement>("[data-strip-status]");
+    const stripProgress = document.querySelector<HTMLProgressElement>("[data-strip-progress]");
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
     strip?.addEventListener("click", async () => {
-        if (!stripStatus || !confirm("Remove the metadata from all photos in this pack?")) return;
-        const ids: string[] = JSON.parse(strip.dataset.strip ?? "[]");
+        const tiles = [...document.querySelectorAll<HTMLElement>("[data-photo]")];
+        if (!stripStatus || !stripProgress) return;
+        if (!confirm(`Remove the metadata from all ${tiles.length} photos in this pack? This can't be undone.`)) return;
+
         const counts = { stripped: 0, "already-clean": 0, elsewhere: 0, "not-jpeg": 0 };
         const errors: string[] = [];
+        let done = 0;
+        const showProgress = () => {
+            stripProgress.value = done;
+            stripStatus.textContent = `Checked ${done} / ${tiles.length}. Keep this page open.`;
+        };
         strip.disabled = true;
-        stripStatus.hidden = false;
-        for (const [index, id] of ids.entries()) {
-            stripStatus.textContent = `Photo ${index + 1} / ${ids.length}...`;
-            try {
-                counts[(await postJson<StripResult>("/system-admin/api/strip-photo", { id })).file]++;
-            } catch (error) {
-                errors.push(`Photo ${index + 1}: ${error instanceof Error ? error.message : String(error)}`);
+        stripProgress.max = tiles.length;
+        stripProgress.hidden = stripStatus.hidden = false;
+        showProgress();
+        window.addEventListener("beforeunload", warnBeforeLeaving);
+
+        const queue = [...tiles];
+        const work = async () => {
+            for (let tile = queue.shift(); tile; tile = queue.shift()) {
+                const label = tile.querySelector<HTMLElement>("[data-strip-result]");
+                let result: string;
+                try {
+                    const { file } = await postJson<StripResult>("/system-admin/api/strip-photo", { id: tile.dataset.photo });
+                    counts[file]++;
+                    result = RESULT_LABELS[file];
+                } catch (error) {
+                    result = "✗ Failed";
+                    const position = tile.querySelector("[data-position]")?.textContent;
+                    errors.push(`Photo ${position}: ${error instanceof Error ? error.message : String(error)}`);
+                }
+                if (label) {
+                    label.textContent = result;
+                    label.hidden = false;
+                }
+                done++;
+                showProgress();
             }
-        }
+        };
+        await Promise.all([work(), work(), work()]);
+
+        window.removeEventListener("beforeunload", warnBeforeLeaving);
         stripStatus.textContent = [
-            `Stripped ${counts.stripped}, already clean ${counts["already-clean"]}.`,
-            counts.elsewhere && `${counts.elsewhere} not in this bucket: camera info saved, but the files still have their metadata.`,
+            `Done. Stripped ${counts.stripped}, already clean ${counts["already-clean"]}.`,
+            counts.elsewhere && `${counts.elsewhere} on another host: camera info saved, but the files still have their metadata.`,
             counts["not-jpeg"] && `${counts["not-jpeg"]} not JPEG, so not changed.`,
+            errors.length && `${errors.length} failed. Press the button again to retry.`,
             ...errors,
         ].filter(Boolean).join("\n");
         strip.disabled = false;

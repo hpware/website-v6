@@ -1,6 +1,7 @@
 ---
 import { Plus } from "@lucide/astro";
 import { api } from "../../../../convex/_generated/api";
+import PageHeader from "../../../components/admin/PageHeader.astro";
 import StatusBadge from "../../../components/admin/StatusBadge.astro";
 import Admin from "../../../layouts/Admin.astro";
 import { convex } from "../../../lib/convex";
@@ -15,23 +16,20 @@ const packs = await Promise.all(
 ---
 
 <Admin title="Photos">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 class="admin-title">Photo packs</h1>
-            <p class="mt-1 text-sm opacity-70">Published packs with photos show up at /photos/.</p>
-        </div>
-        <a href="/system-admin/photos/new" class="admin-btn admin-btn-primary">
+    <PageHeader title="Photos">
+        Published packs with photos show up at /photos/.
+        <a slot="actions" href="/system-admin/photos/new" class="admin-btn admin-btn-primary">
             <Plus class="size-4" aria-hidden="true" /> New photo pack
         </a>
-    </div>
+    </PageHeader>
 
-    {packs.length === 0 && <p class="admin-hint mt-6">No photo packs yet.</p>}
-    <ul class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    {packs.length === 0 && <p class="admin-hint">No photo packs yet.</p>}
+    <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {
             packs.map((pack) => (
                 <li>
-                    <a href={`/system-admin/photos/${pack.slug}`} class="block">
-                        <div class="aspect-square overflow-hidden rounded-lg border border-white/10 bg-[#2b2b2b]">
+                    <a href={`/system-admin/photos/${pack.slug}`} class="group block">
+                        <div class="aspect-square overflow-hidden rounded-lg border border-white/10 bg-[#1e1e1e] transition-colors group-hover:border-white/40">
                             {pack.coverSrc && (
                                 <img
                                     src={pack.coverSrc}

@@ -2,6 +2,7 @@
 import { KeyRound, Trash } from "@lucide/astro";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import PageHeader from "../../components/admin/PageHeader.astro";
 import Admin from "../../layouts/Admin.astro";
 import { convex } from "../../lib/convex";
 import { adminSecret, errorMessage, formatDate, text } from "../../lib/admin/utils";
@@ -25,27 +26,26 @@ const passkeys = await convex.query(api.adminPasskeys.list, { secret: adminSecre
 ---
 
 <Admin title="Passkeys" error={error}>
-    <h1 class="admin-title">Passkeys</h1>
-    <p class="mt-1 text-sm opacity-70">
+    <PageHeader title="Passkeys">
         Passkeys only work on the domain they were added on ({Astro.url.hostname}).
-    </p>
+    </PageHeader>
 
-    <div class="admin-card mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+    <div class="admin-card flex flex-col gap-3 sm:flex-row sm:items-end">
         <label class="admin-label flex-1">
             Name
             <input data-passkey-name placeholder="MacBook, iPhone, YubiKey..." class="admin-input" />
         </label>
-        <button type="button" data-passkey-add class="admin-btn admin-btn-primary py-2.5">
+        <button type="button" data-passkey-add class="admin-btn admin-btn-primary">
             <KeyRound class="size-4" aria-hidden="true" /> Add a passkey
         </button>
     </div>
     <p data-passkey-error class="mt-2 text-sm text-red-600 dark:text-red-400" hidden></p>
 
-    <ul class="mt-6 flex flex-col gap-2">
-        {passkeys.length === 0 && <li class="admin-hint">No passkeys yet.</li>}
+    <ul class="admin-list mt-4">
+        {passkeys.length === 0 && <li class="admin-hint p-4">No passkeys yet.</li>}
         {
             passkeys.map((passkey) => (
-                <li class="admin-card flex items-center gap-3 py-3">
+                <li class="admin-row">
                     <KeyRound class="size-5 shrink-0 opacity-60" aria-hidden="true" />
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-medium">{passkey.name}</p>
@@ -56,7 +56,7 @@ const passkeys = await convex.query(api.adminPasskeys.list, { secret: adminSecre
                     </div>
                     <form method="post" data-confirm="Remove this passkey?">
                         <input type="hidden" name="id" value={passkey._id} />
-                        <button title="Remove" class="admin-btn admin-btn-danger px-2">
+                        <button title="Remove" aria-label={`Remove ${passkey.name}`} class="admin-btn admin-btn-danger px-2">
                             <Trash class="size-4" aria-hidden="true" />
                         </button>
                     </form>
