@@ -3,6 +3,7 @@ import AchievementsTimeline from "../AchievementsTimeline.astro";
 import DiscordStatus from "../DiscordStatus.astro";
 import HomeActivity from "../HomeActivity.astro";
 import LatestPhotos from "../LatestPhotos.astro";
+import LearningTimeline from "../LearningTimeline.astro";
 import PostCard from "../PostCard.astro";
 import ProjectSummary from "../ProjectSummary.astro";
 import Layout from "../../layouts/Default.astro";
@@ -212,6 +213,8 @@ const posts = await publishedPosts();
             </ul>
         </section>
     </div>
+
+    <LearningTimeline locale={locale} />
 
     <section id="achievements" class="mx-auto w-full max-w-4xl pt-8 pb-20">
         <h2 class="mb-6 text-2xl font-bold">{T("成就")}</h2>

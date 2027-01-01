@@ -1,0 +1,41 @@
+---
+import { ArrowRight, CodeXml, GraduationCap, Network, Shield } from "@lucide/astro";
+import { createTranslator, localizedPath, type Locale } from "../i18n";
+import { publishedLessons } from "../lib/learning";
+import Timeline from "./Timeline.astro";
+
+interface Props {
+    locale: Locale;
+}
+
+const { locale } = Astro.props;
+const T = createTranslator(locale);
+const month = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" });
+const icons = { dev: CodeXml, homelab: Network, security: Shield, life: GraduationCap, food: GraduationCap };
+
+// Follow the same chronological direction as the achievements below.
+const latest = (await publishedLessons(locale)).slice(0, 4).reverse();
+const items = latest.map(({ title, summary, href, date, tag }) => ({
+    title,
+    description: summary,
+    href,
+    date: month.format(date),
+    icon: tag ? icons[tag] : GraduationCap,
+}));
+---
+
+{items.length > 0 && (
+    <section id="learning" class="@container mx-auto w-full max-w-4xl pt-8 pb-4">
+        <div class="mb-6 flex items-center justify-between gap-2">
+            <h2 class="text-2xl font-bold">{T("學習歷程")}</h2>
+            <a
+                href={localizedPath(locale, "/learning/")}
+                class="group flex min-h-11 min-w-11 shrink-0 items-center justify-end gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+                <span class="@max-[18rem]:sr-only">{T("查看全部")}</span>
+                <ArrowRight class="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+            </a>
+        </div>
+        <Timeline items={items} locale={locale} />
+    </section>
+)}

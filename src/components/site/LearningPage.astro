@@ -1,9 +1,8 @@
 ---
-import { getCollection, getEntry } from "astro:content";
 import { tagLabels } from "../../data/postTags";
-import { createTranslator, localizedPath, type Locale } from "../../i18n";
+import { createTranslator, type Locale } from "../../i18n";
 import Layout from "../../layouts/Default.astro";
-import { postPath, tagOf } from "../../lib/posts";
+import { publishedLessons } from "../../lib/learning";
 
 interface Props {
     locale: Locale;
@@ -12,19 +11,7 @@ interface Props {
 const { locale } = Astro.props;
 const T = createTranslator(locale);
 const description = T("從架網站到管理家裡的網路，這些是我邊做邊學的紀錄。");
-const lessons = await getCollection("learning");
-const cards = await Promise.all(lessons.map(async ({ id, data }) => {
-    const post = await getEntry("blog", id);
-    if (post?.data.status !== "published") return;
-    return {
-        ...data[locale],
-        date: post.data.pubDate,
-        href: localizedPath(locale, postPath(post)),
-        tag: tagOf(post),
-    };
-}));
-const published = cards.filter((card) => card !== undefined)
-    .sort((a, b) => b.date.getTime() - a.date.getTime());
+const published = await publishedLessons(locale);
 const years = Map.groupBy(published, ({ date }) => date.getUTCFullYear());
 const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" });
 ---
